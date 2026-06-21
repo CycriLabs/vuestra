@@ -1,0 +1,17 @@
+name: Backend - Main - Release on push
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  release:
+    name: Release
+    uses: CycriLabs/eam-gha-workflows/.github/workflows/be_push_branch_release.yml@2
+    secrets: inherit
+    with:
+      java-version: 25
+      node-js-version: 24.x
+      author-name: Marc Scheib
+      author-email: marc.scheib@cycrilabs.com

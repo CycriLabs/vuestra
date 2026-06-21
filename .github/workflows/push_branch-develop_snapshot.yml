@@ -1,0 +1,15 @@
+name: Backend - Develop - Publish snapshot on push
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+
+jobs:
+  publish:
+    name: Publish
+    uses: CycriLabs/eam-gha-workflows/.github/workflows/be_push_branch_snapshot.yml@2
+    secrets: inherit
+    with:
+      java-version: 25

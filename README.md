@@ -1,2 +1,14 @@
 # Vuestra
 
+__Vuestra__ is the working name for an enterprise administration and management platform that brings
+core business functions into one unified application.
+
+The name is inspired by the idea of a focused view on everything an organization needs to operate,
+combined with the concept of an orchestra: many different parts working together in a coordinated
+way. It also carries a subtle Spanish meaning, where vuestra can be understood as “your” or “yours”,
+reinforcing the idea of a platform that belongs to and adapts to the organization using it.
+
+The platform vision is to provide one integrated workspace for project management, HR, CRM, ERP,
+accounting, service desk processes, and other administrative workflows. Instead of separating
+business operations across many disconnected tools, Vuestra aims to offer a unified, structured, and
+extensible view of the entire organization.
