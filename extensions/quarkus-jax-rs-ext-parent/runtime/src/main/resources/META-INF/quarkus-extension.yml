@@ -1,0 +1,7 @@
+name: "Quarkus JAX-RS-Extension"
+description: "Wraps the JAX-RS extension for Quarkus"
+metadata:
+  categories:
+    - "integration"
+  status:
+    - "stable"

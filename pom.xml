@@ -9,6 +9,9 @@
     <version>1.0.0-SNAPSHOT</version>
     <packaging>pom</packaging>
 
+    <name>Vuestra :: ${project.artifactId}</name>
+    <description>Vuestra Platform Parent</description>
+
     <scm>
         <url>https://github.com/CycriLabs/vuestra</url>
         <connection>scm:git:git://github.com/CycriLabs/vuestra.git</connection>
@@ -22,6 +25,10 @@
             <url>https://maven.pkg.github.com/CycriLabs/vuestra</url>
         </repository>
     </distributionManagement>
+
+    <modules>
+        <module>extensions</module>
+    </modules>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

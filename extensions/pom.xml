@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.cycrilabs.vuestra</groupId>
+        <artifactId>platform-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>extensions</artifactId>
+    <packaging>pom</packaging>
+
+    <name>Vuestra Extensions :: ${project.artifactId}</name>
+    <description>Vuestra Extensions Parent</description>
+
+    <modules>
+        <module>jax-rs-ext</module>
+        <module>quarkus-jax-rs-ext-parent</module>
+        <module>jpa-ext</module>
+        <module>security-ext</module>
+        <module>service-registry-ext</module>
+        <module>utility-ext</module>
+        <module>validation-ext</module>
+    </modules>
+
+    <properties>
+        <!-- Dependency versions -->
+        <icu4j.version>78.3</icu4j.version>
+        <slugify.version>4.0.0</slugify.version>
+        <!-- /Dependency versions -->
+
+        <!-- Plugin versions -->
+        <jandex.plugin.version>3.4.0</jandex.plugin.version>
+        <!-- /Plugin versions -->
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!--
+            This dependency is required as a workaround for using the slugify library in a Quarkus application
+            in native mode to avoid org.graalvm.compiler.java.BytecodeParser$BytecodeParserError:
+            com.oracle.graal.pointsto.constraints.UnresolvedElementException
+            -->
+            <dependency>
+                <groupId>com.ibm.icu</groupId>
+                <artifactId>icu4j</artifactId>
+                <version>${icu4j.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.github.slugify</groupId>
+                <artifactId>slugify</artifactId>
+                <version>${slugify.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>jax-rs-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>quarkus-jax-rs-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>jpa-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>security-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>service-registry-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>utility-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.cycrilabs.vuestra</groupId>
+                <artifactId>validation-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-params</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter-engine</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>io.smallrye</groupId>
+                    <artifactId>jandex-maven-plugin</artifactId>
+                    <version>${jandex.plugin.version}</version>
+                    <executions>
+                        <execution>
+                            <id>make-index</id>
+                            <goals>
+                                <goal>jandex</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>io.smallrye</groupId>
+                <artifactId>jandex-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>
