@@ -1,0 +1,174 @@
+package com.cycrilabs.vuestra.projects.core.projects.boundary;
+
+import java.text.MessageFormat;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.NoResultException;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
+import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
+import com.cycrilabs.vuestra.service.api.common.SortOrder;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
+import com.cycrilabs.vuestra.utility.strings.Slugifier;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class ProjectsRepository {
+    private final EntityManager entityManager;
+    private final RequestExecutionContext requestExecutionContext;
+
+    @Transactional
+    public void persistProject(final Project entity) throws DuplicateEntityKeyException {
+        final String slug = Slugifier.slugify(entity.getTitle());
+        final Project existingEntity = find(slug);
+        if (existingEntity != null) {
+            throw new DuplicateEntityKeyException(
+                    MessageFormat.format("Project \"{0}\" already exists.", slug));
+        }
+
+        if (!requestExecutionContext.isValidateOnly()) {
+            entityManager.persist(entity);
+        }
+    }
+
+    @NotNull
+    public Project findBySlug(@NotNull final String slug) throws DataNotFoundException {
+        final Project entity = find(slug);
+        if (entity == null || entity.isDeleted()) {
+            throw new DataNotFoundException(
+                    MessageFormat.format("Project \"{0}\" not found.", slug));
+        }
+        return entity;
+    }
+
+    public Project find(@NotNull final String slug) {
+        try {
+            final Project project =
+                    entityManager.createNamedQuery(Project.FIND_BY_SLUG, Project.class)
+                            .setParameter(Project.COLUMN_SLUG, slug)
+                            .getSingleResult();
+            if (project.isDeleted()) {
+                return null;
+            }
+            return project;
+        } catch (final NoResultException e) {
+            return null;
+        }
+    }
+
+    @NotNull
+    public List<Project> findByFilter(final ProjectsRequestDTO filterParams) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Project> cq = cb.createQuery(Project.class);
+        final Root<Project> root = cq.from(Project.class);
+
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams);
+
+        cq.select(root).where(predicates.toArray(Predicate[]::new))
+                .orderBy(createOrderByClauses(cb, root, filterParams));
+
+        final TypedQuery<Project> query = entityManager.createQuery(cq);
+        query.setFirstResult(filterParams.getSkip().intValue());
+        if (filterParams.getTop().intValue() > 0) {
+            query.setMaxResults(filterParams.getTop().intValue());
+        }
+        return query.getResultList();
+    }
+
+    @NotNull
+    public Long countByFilter(final ProjectsRequestDTO filterParams) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+
+        final CriteriaQuery<Long> query = cb.createQuery(Long.class);
+        final Root<Project> root = query.from(Project.class);
+
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams);
+
+        query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
+
+        return entityManager.createQuery(query).getSingleResult();
+    }
+
+    private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Project> root,
+            final ProjectsRequestDTO filterParams) {
+        final Set<Predicate> predicates = new HashSet<>();
+        if (Objects.nonNull(filterParams.getTitle()) && !filterParams.getTitle()
+                .isBlank()) {
+            predicates.add(cb.like(cb.lower(root.get(Project_.TITLE)),
+                    "%" + filterParams.getTitle().toLowerCase() + "%"));
+        }
+        if (Objects.nonNull(filterParams.getStates()) && !filterParams.getStates().isEmpty()) {
+            predicates.add(root.get(Project_.STATE).in(filterParams.getStates()));
+        }
+        if (Objects.nonNull(filterParams.getTypes()) && !filterParams.getTypes().isEmpty()) {
+            predicates.add(root.get(Project_.TYPE).in(filterParams.getTypes()));
+        }
+        predicates.add(cb.equal(root.get(Project_.DELETED), Boolean.FALSE));
+        return predicates;
+    }
+
+    private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Project> root,
+            final ProjectsRequestDTO filterParams) {
+        final Order issueDateOrder = cb.desc(root.get(Project_.CREATED));
+
+        if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {
+            return List.of(issueDateOrder);
+        }
+
+        return filterParams.getSort()
+                .stream()
+                .map(sortParams -> sortParams.getOrder() == SortOrder.DESC
+                                   ? cb.desc(root.get(sortParams.getField()))
+                                   : cb.asc(root.get(sortParams.getField()))
+                )
+                .toList();
+    }
+
+    public List<String> findProjectAssignees(final Project entity,
+            final PageRequestDTO requestParams) {
+        final String query =
+                "SELECT DISTINCT i.assignee FROM Issue i WHERE i.project = :project AND i.assignee IS NOT NULL ORDER BY i.assignee ASC";
+        final TypedQuery<String> typedQuery = entityManager.createQuery(query, String.class);
+        typedQuery.setParameter("project", entity);
+        typedQuery.setFirstResult(requestParams.getSkip().intValue());
+        if (requestParams.getTop().intValue() > 0) {
+            typedQuery.setMaxResults(requestParams.getTop().intValue());
+        }
+        return typedQuery.getResultList();
+    }
+
+    public Long countProjectAssignees(final Project entity) {
+        final String query =
+                "SELECT COUNT(DISTINCT i.assignee) FROM Issue i WHERE i.project = :project AND i.assignee IS NOT NULL";
+        final TypedQuery<Long> typedQuery = entityManager.createQuery(query, Long.class);
+        typedQuery.setParameter("project", entity);
+        return typedQuery.getSingleResult();
+    }
+
+    public void softDeleteProjectIssues(@NotNull final Project entity) {
+        final String query =
+                "UPDATE Issue i SET i.deleted = true WHERE i.project = :project";
+        entityManager.createQuery(query)
+                .setParameter("project", entity)
+                .executeUpdate();
+    }
+}

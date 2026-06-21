@@ -1,0 +1,62 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
+
+import java.text.MessageFormat;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import org.cibseven.bpm.engine.delegate.BpmnError;
+
+import com.cycrilabs.vuestra.accounting.api.institutions.boundary.InstitutionsService;
+import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
+import com.cycrilabs.vuestra.accounting.api.institutions.entity.UpdateInstitutionDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.utility.json.JsonUtil;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
+
+import io.quarkus.logging.Log;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskUpdateInstitution extends ServiceTask {
+    private final InstitutionsService institutionsService;
+
+    @Override
+    protected void execute() throws Exception {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
+        final UUID institutionId = getVariable(ProcessConstants.ENTITY_ID, UUID.class);
+        final UpdateInstitutionDTO payload =
+                generalVariableAccessor.getPayload(UpdateInstitutionDTO.class);
+
+        if (validateOnly) {
+            final List<APIErrorDetailDTO> validationResult =
+                    beanValidationService.validate(payload);
+            if (!validationResult.isEmpty()) {
+                Log.infof("Validation failed: %s", JsonUtil.toJson(validationResult));
+                throw new BpmnError("VALIDATION_ERROR", JsonUtil.toJson(validationResult));
+            }
+
+            final InstitutionDTO result = institutionsService.read(institutionId);
+            if (result == null) {
+                throw new BpmnError("VALIDATION_ERROR",
+                        MessageFormat.format("Institution with ID \"{0}\" not found.",
+                                institutionId));
+            }
+        }
+
+        if (!validateOnly) {
+            try {
+                institutionsService.update(institutionId, payload);
+            } catch (final Exception e) {
+                throw new BpmnError("VALIDATION_ERROR",
+                        MessageFormat.format("Could not update institution: {0}", e.getMessage()));
+            }
+        }
+    }
+}

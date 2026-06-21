@@ -4,7 +4,8 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.ConstraintViolationMapper;
 
 /**
  * Maps {@link ConstraintViolationException} thrown explicitly to the {@link APIErrorDTO} entity.
@@ -20,7 +21,7 @@ public class ConstraintViolationExceptionMapper
 
     /**
      * {@inheritDoc}
-     *
+     * <p>
      * The entity is built from the {@link ConstraintViolationException} and contains the details of
      * the violations.
      */

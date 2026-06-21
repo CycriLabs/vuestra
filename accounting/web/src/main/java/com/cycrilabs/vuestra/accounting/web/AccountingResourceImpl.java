@@ -1,0 +1,75 @@
+package com.cycrilabs.vuestra.accounting.web;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.client.rest.Resources;
+import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountBalancesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.merchants.boundary.MerchantsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.TagsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.AccountTransactionsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionTagsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class AccountingResourceImpl implements Resources {
+    private final AccountsResource accountsResource;
+    private final AccountBalancesResource accountBalancesResource;
+    private final AccountTransactionsResource accountTransactionsResource;
+    private final TransactionsResource transactionsResource;
+    private final TransactionTagsResource transactionTagsResource;
+    private final CategoriesResource categoriesResource;
+    private final InstitutionsResource institutionsResource;
+    private final MerchantsResource merchantsResource;
+    private final TagsResource tagsResource;
+
+    @Override
+    public AccountsResource accounts() {
+        return accountsResource;
+    }
+
+    @Override
+    public AccountBalancesResource accountBalances() {
+        return accountBalancesResource;
+    }
+
+    @Override
+    public AccountTransactionsResource accountTransactions() {
+        return accountTransactionsResource;
+    }
+
+    @Override
+    public TransactionsResource transactions() {
+        return transactionsResource;
+    }
+
+    @Override
+    public TransactionTagsResource transactionTags() {
+        return transactionTagsResource;
+    }
+
+    @Override
+    public CategoriesResource categories() {
+        return categoriesResource;
+    }
+
+    @Override
+    public InstitutionsResource institutions() {
+        return institutionsResource;
+    }
+
+    @Override
+    public MerchantsResource merchants() {
+        return merchantsResource;
+    }
+
+    @Override
+    public TagsResource tags() {
+        return tagsResource;
+    }
+}

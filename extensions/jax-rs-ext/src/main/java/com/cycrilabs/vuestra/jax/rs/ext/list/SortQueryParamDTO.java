@@ -6,6 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import com.cycrilabs.vuestra.service.api.common.SortOrder;
+
 /**
  * Represents a sort query parameter in the format "field,asc" as a DTO.
  */
@@ -39,15 +41,6 @@ public class SortQueryParamDTO {
         } else {
             return new SortQueryParamDTO(split[0], SortOrder.ASC);
         }
-    }
-
-    /**
-     * Returns true if the sort order is ascending.
-     *
-     * @return true if the sort order is ascending
-     */
-    public boolean isAscending() {
-        return SortOrder.ASC == order;
     }
 
     /**

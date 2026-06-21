@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_17i4djd" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.40.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="Collaboration_1mczf90">
+    <bpmn:participant id="Participant_0n32g84" name="Delete transaction categories" processRef="delete-transaction-category" />
+  </bpmn:collaboration>
+  <bpmn:process id="delete-transaction-category" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_1ue0l4f</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:endEvent id="Event_0mt4qge">
+      <bpmn:incoming>Flow_1pmm0ve</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:exclusiveGateway id="Gateway_0pubcjx">
+      <bpmn:incoming>Flow_1mtsdmf</bpmn:incoming>
+      <bpmn:outgoing>Flow_1c7x8t5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1dx0wmg</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Event_18om4k2">
+      <bpmn:incoming>Flow_1r0ppu3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Event_0z5a2te">
+      <bpmn:incoming>Flow_18hnkhu</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1ue0l4f" sourceRef="StartEvent_1" targetRef="Activity_0esgwp8" />
+    <bpmn:sequenceFlow id="Flow_1mtsdmf" sourceRef="Activity_0esgwp8" targetRef="Gateway_0pubcjx" />
+    <bpmn:sequenceFlow id="Flow_1pmm0ve" sourceRef="Event_0sj8x8x" targetRef="Event_0mt4qge" />
+    <bpmn:sequenceFlow id="Flow_1c7x8t5" sourceRef="Gateway_0pubcjx" targetRef="Activity_0p93dur">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${payload.jsonPath("$.category") != null}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1dx0wmg" sourceRef="Gateway_0pubcjx" targetRef="Activity_0t768mw">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${payload.jsonPath("$.category") == null}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1r0ppu3" sourceRef="Activity_0p93dur" targetRef="Event_18om4k2" />
+    <bpmn:sequenceFlow id="Flow_18hnkhu" sourceRef="Activity_0t768mw" targetRef="Event_0z5a2te" />
+    <bpmn:serviceTask id="Activity_0esgwp8" name="Validation transaction category deletion" camunda:delegateExpression="#{taskValidateTransactionCategoryDeletion}">
+      <bpmn:incoming>Flow_1ue0l4f</bpmn:incoming>
+      <bpmn:outgoing>Flow_1mtsdmf</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Event_0sj8x8x" attachedToRef="Activity_0esgwp8">
+      <bpmn:outgoing>Flow_1pmm0ve</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_13f7dv7" errorRef="Error_1t5d32a" />
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="Activity_0p93dur" name="Delete transaction category" camunda:delegateExpression="#{taskDeleteTransactionCategory}">
+      <bpmn:incoming>Flow_1c7x8t5</bpmn:incoming>
+      <bpmn:outgoing>Flow_1r0ppu3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_0t768mw" name="Delete all transaction categories" camunda:delegateExpression="#{taskDeleteAllTransactionCategories}">
+      <bpmn:incoming>Flow_1dx0wmg</bpmn:incoming>
+      <bpmn:outgoing>Flow_18hnkhu</bpmn:outgoing>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmn:error id="Error_1t5d32a" name="Validation Error" errorCode="VALIDATION_ERROR" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1mczf90">
+      <bpmndi:BPMNShape id="Participant_0n32g84_di" bpmnElement="Participant_0n32g84" isHorizontal="true">
+        <dc:Bounds x="132" y="80" width="696" height="400" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="182" y="252" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0mt4qge_di" bpmnElement="Event_0mt4qge">
+        <dc:Bounds x="412" y="372" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_0pubcjx_di" bpmnElement="Gateway_0pubcjx" isMarkerVisible="true">
+        <dc:Bounds x="481" y="245" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_18om4k2_di" bpmnElement="Event_18om4k2">
+        <dc:Bounds x="748" y="132" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0z5a2te_di" bpmnElement="Event_0z5a2te">
+        <dc:Bounds x="748" y="362" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0oe8t2n_di" bpmnElement="Activity_0esgwp8">
+        <dc:Bounds x="270" y="230" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1gusqai_di" bpmnElement="Activity_0p93dur">
+        <dc:Bounds x="586" y="110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1u2vn3h_di" bpmnElement="Activity_0t768mw">
+        <dc:Bounds x="586" y="340" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_16zcpql_di" bpmnElement="Event_0sj8x8x">
+        <dc:Bounds x="322" y="292" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1ue0l4f_di" bpmnElement="Flow_1ue0l4f">
+        <di:waypoint x="218" y="270" />
+        <di:waypoint x="270" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1mtsdmf_di" bpmnElement="Flow_1mtsdmf">
+        <di:waypoint x="370" y="270" />
+        <di:waypoint x="481" y="270" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1pmm0ve_di" bpmnElement="Flow_1pmm0ve">
+        <di:waypoint x="340" y="328" />
+        <di:waypoint x="340" y="390" />
+        <di:waypoint x="412" y="390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1c7x8t5_di" bpmnElement="Flow_1c7x8t5">
+        <di:waypoint x="506" y="245" />
+        <di:waypoint x="506" y="150" />
+        <di:waypoint x="586" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1dx0wmg_di" bpmnElement="Flow_1dx0wmg">
+        <di:waypoint x="506" y="295" />
+        <di:waypoint x="506" y="380" />
+        <di:waypoint x="586" y="380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1r0ppu3_di" bpmnElement="Flow_1r0ppu3">
+        <di:waypoint x="686" y="150" />
+        <di:waypoint x="748" y="150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18hnkhu_di" bpmnElement="Flow_18hnkhu">
+        <di:waypoint x="686" y="380" />
+        <di:waypoint x="748" y="380" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

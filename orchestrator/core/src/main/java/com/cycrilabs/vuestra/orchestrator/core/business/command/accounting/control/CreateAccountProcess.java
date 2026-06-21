@@ -1,0 +1,28 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control;
+
+import java.util.Map;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
+
+@RequestScoped
+public class CreateAccountProcess extends BpmnProcess<CreateAccountDTO, AccountDTO> {
+    public static final String BPMN_PROCESS_ID = "create-account";
+
+    @Override
+    public String getProcessId() {
+        return BPMN_PROCESS_ID;
+    }
+
+    @Override
+    public AccountDTO createResponseData(final ProcessInstanceResult processResult) {
+        final Map<String, Object> variables = processResult.getVariablesAsMap();
+        return processVariableConverter.deserialize(variables.get(ProcessConstants.PROCESS_RESULT),
+                AccountDTO.class);
+    }
+}

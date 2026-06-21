@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import com.cycrilabs.vuestra.service.api.execution.ValidationMode;
+
 /**
  * Generic execution parameters for any endpoint.
  */

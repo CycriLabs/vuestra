@@ -15,13 +15,12 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 
 import lombok.extern.java.Log;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 /**
  * Basic exception mapper that logs the exception and returns a {@link APIErrorDTO} entity.
  *
- * @param <T>
- *         the exception type
+ * @param <T> the exception type
  */
 @Log
 public abstract class AbstractExceptionMapper<T extends Throwable> implements ExceptionMapper<T> {
@@ -53,8 +52,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
     /**
      * Builds the {@link APIErrorDTO} entity based on the given exception.
      *
-     * @param exception
-     *         exception to map
+     * @param exception exception to map
      * @return exception mapped to {@link APIErrorDTO} within a {@link Response}
      */
     @Override
@@ -66,8 +64,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
     /**
      * Logs the message and the exception details depending on the configured {@link LogType}.
      *
-     * @param exception
-     *         mapped exception
+     * @param exception mapped exception
      */
     private void logException(final T exception) {
         switch (getLogType()) {
@@ -118,8 +115,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
     /**
      * Builds the {@link APIErrorDTO} entity based on the given exception.
      *
-     * @param exception
-     *         exception to map
+     * @param exception exception to map
      * @return exception mapped to {@link APIErrorDTO}
      */
     protected APIErrorDTO buildEntity(final T exception) {
@@ -132,8 +128,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
     /**
      * Builds the {@link Response} based on the given entity.
      *
-     * @param entity
-     *         entity to return
+     * @param entity entity to return
      * @return response with the given entity
      */
     protected Response buildResponse(final Object entity) {
@@ -147,8 +142,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
     /**
      * Returns the message of the exception.
      *
-     * @param exception
-     *         the exception to get the message from
+     * @param exception the exception to get the message from
      * @return the message of the exception
      */
     protected String getMessage(final T exception) {

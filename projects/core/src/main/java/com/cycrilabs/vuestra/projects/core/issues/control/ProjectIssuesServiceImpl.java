@@ -1,0 +1,269 @@
+package com.cycrilabs.vuestra.projects.core.issues.control;
+
+import java.text.MessageFormat;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
+import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
+import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
+import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
+import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
+import com.cycrilabs.vuestra.projects.core.milestones.boundary.MilestoneRepository;
+import com.cycrilabs.vuestra.projects.core.milestones.entity.Milestone;
+import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@Transactional
+@RequestScoped
+public class ProjectIssuesServiceImpl implements ProjectIssuesService {
+    private final IssuesService issuesService;
+    private final IssuesRepository repository;
+    private final IssueMapper mapper;
+    private final ProjectsRepository projectsRepository;
+    private final MilestoneRepository milestoneRepository;
+
+    @Override
+    public IssueDTO create(@NotNull final String projectSlug, @NotNull final CreateIssueDTO issue)
+            throws DataNotFoundException {
+        final Issue entity = mapper.fromDTO(issue);
+        final Project project = projectsRepository.findBySlug(projectSlug);
+        validateProjectWorkflowAssigned(project);
+        entity.setProject(project);
+        setMilestoneFromId(entity, issue.getMilestoneId());
+        setParentFromId(entity, issue.getParentId());
+        if (issue.getWorkflowStateId() != null) {
+            resolveWorkflowState(entity, issue.getWorkflowStateId(), project.getWorkflow());
+        } else if (project.getWorkflow() != null) {
+            entity.setWorkflowState(project.getWorkflow().resolveInitialState());
+        }
+        return mapper.toDTO(entity);
+    }
+
+    private void validateProjectWorkflowAssigned(final Project project) {
+        if (project == null || project.getWorkflow() == null) {
+            throw new BadRequestException(
+                    "Project has no workflow assigned yet. Assign a workflow before creating issues.");
+        }
+    }
+
+    @Override
+    public ListDTO<IssueDTO> read(@NotNull final String projectSlug,
+            @NotNull final IssuesRequestDTO requestParams) {
+        final List<IssueDTO> issues = repository.findByFilter(projectSlug, requestParams)
+                .map(mapper::toDTO)
+                .toList();
+        final Long issuesCount = repository.countByFilter(projectSlug, requestParams);
+        return new ListDTO<>(issues, issuesCount);
+    }
+
+    @Override
+    public IssueDTO read(@NotNull final String projectSlug, @NotNull final String businessId)
+            throws DataNotFoundException {
+        final Issue issue = repository.findOne(projectSlug, businessId);
+        return mapper.toDTO(issue);
+    }
+
+    @Override
+    public void update(@NotNull final String projectSlug, @NotNull final String businessId,
+            @NotNull final UpdateIssueDTO issue) throws DataNotFoundException {
+        final Issue entity = repository.findOne(projectSlug, businessId);
+        mapper.patchDTO(issue, entity);
+        setMilestoneFromId(entity, issue.getMilestoneId());
+        setParentFromId(entity, issue.getParentId());
+        if (issue.getWorkflowStateId() != null
+                && !issue.getWorkflowStateId().equals(entity.getWorkflowStateId())) {
+            validateAndResolveWorkflowStateTransition(entity, issue.getWorkflowStateId(),
+                    entity.getProject().getWorkflow());
+        }
+    }
+
+    @Override
+    public void delete(@NotNull final String projectSlug, @NotNull final String businessId)
+            throws DataNotFoundException {
+        repository.delete(projectSlug, businessId);
+    }
+
+    @Override
+    public ListDTO<IssueDTO> readChildren(@NotNull final String projectSlug,
+            @NotNull final String businessId,
+            @NotNull final PageRequestDTO requestParams) throws DataNotFoundException {
+        final Issue issue = repository.findOne(projectSlug, businessId);
+        return issuesService.readChildren(issue.getId(), requestParams);
+    }
+
+    @Override
+    public IssueDTO readParent(@NotNull final String projectSlug, @NotNull final String businessId)
+            throws DataNotFoundException {
+        final Issue issue = repository.findOne(projectSlug, businessId);
+        if (issue.getParent() == null) {
+            throw new DataNotFoundException(
+                    MessageFormat.format("Issue \"{0}\" has no parent.", businessId));
+        }
+        return mapper.toDTO(issue.getParent());
+    }
+
+    private void setMilestoneFromId(final Issue entity, final String milestoneId)
+            throws DataNotFoundException {
+        if (milestoneId == null) {
+            return;
+        }
+
+        if (milestoneId.isBlank()) {
+            entity.setMilestone(null);
+            return;
+        }
+
+        entity.setMilestone(resolveMilestone(entity, milestoneId));
+    }
+
+    private Milestone resolveMilestone(final Issue issue, final String milestoneId)
+            throws DataNotFoundException {
+        try {
+            final UUID milestoneUuid = UUID.fromString(milestoneId);
+            final Milestone milestone = milestoneRepository.findById(milestoneUuid);
+
+            // Validate that the milestone belongs to the same project as the issue
+            if (!milestone.getProject().getId().equals(issue.getProject().getId())) {
+                throw new BadRequestException(
+                        "Milestone does not belong to the same project as the issue");
+            }
+
+            return milestone;
+        } catch (final IllegalArgumentException e) {
+            throw new BadRequestException("Invalid milestone ID format: " + milestoneId);
+        }
+    }
+
+    private void resolveWorkflowState(final Issue entity, final UUID workflowStateId,
+            final Workflow workflow) {
+        if (workflow == null) {
+            return;
+        }
+
+        workflow.getStates()
+                .stream()
+                .filter(state -> state.getId().equals(workflowStateId))
+                .findFirst()
+                .ifPresentOrElse(
+                        entity::setWorkflowState,
+                        () -> {
+                            throw new BadRequestException(
+                                    "Workflow state not found in the project's workflow: "
+                                            + workflowStateId);
+                        });
+    }
+
+    private void validateAndResolveWorkflowStateTransition(final Issue entity,
+            final UUID newWorkflowStateId, final Workflow workflow) {
+        if (workflow == null) {
+            return;
+        }
+
+        final WorkflowState newState = workflow.getStates()
+                .stream()
+                .filter(state -> state.getId().equals(newWorkflowStateId))
+                .findFirst()
+                .orElseThrow(() -> new BadRequestException(
+                        "Workflow state not found in the project's workflow: '"
+                                + newWorkflowStateId + "'"));
+
+        final WorkflowState currentState = entity.getWorkflowState();
+        if (currentState != null && !workflow.isTransitionValid(currentState, newState)) {
+            throw new BadRequestException(MessageFormat.format(
+                    "Invalid state transition from ''{0}'' to ''{1}''. "
+                            + "No valid transition exists for this state change.",
+                    currentState.getName(), newState.getName()));
+        }
+
+        entity.setWorkflowState(newState);
+    }
+
+    private void setParentFromId(final Issue entity, final String parentId)
+            throws DataNotFoundException {
+        if (parentId == null) {
+            return;
+        }
+
+        if (parentId.isBlank()) {
+            entity.setParent(null);
+            return;
+        }
+
+        entity.setParent(resolveParent(entity, parentId));
+    }
+
+    private Issue resolveParent(final Issue issue, final String parentId)
+            throws DataNotFoundException {
+        try {
+            final UUID parentUuid = UUID.fromString(parentId);
+            final Issue parent = repository.findById(parentUuid);
+
+            // Validate that the parent belongs to the same project as the issue
+            if (!parent.getProject().getId().equals(issue.getProject().getId())) {
+                throw new BadRequestException("Parent issue does not belong to the same project");
+            }
+
+            // Validate that setting this parent won't create a circular reference
+            if (wouldCreateCircularReference(issue, parent)) {
+                throw new BadRequestException(
+                        "Setting this parent would create a circular reference");
+            }
+
+            return parent;
+        } catch (final IllegalArgumentException e) {
+            throw new BadRequestException("Invalid parent ID format: " + parentId);
+        }
+    }
+
+    private boolean wouldCreateCircularReference(final Issue issue, final Issue parent) {
+        // If issue has no ID yet (new issue), it can't create a circular reference
+        if (issue.getId() == null) {
+            return false;
+        }
+
+        // Check if the parent is the same as the issue itself
+        if (parent.getId().equals(issue.getId())) {
+            return true;
+        }
+
+        // Check if the parent has the issue in its parent chain
+        // Use a maximum depth to prevent infinite loops in case of corrupted data
+        final int maxDepth = 100;
+        Issue currentParent = parent.getParent();
+        int depth = 0;
+
+        while (currentParent != null && depth < maxDepth) {
+            if (currentParent.getId().equals(issue.getId())) {
+                return true;
+            }
+            currentParent = currentParent.getParent();
+            depth++;
+        }
+
+        // If we reached max depth, assume there might be a circular reference
+        // This is a safety measure for corrupted data
+        if (depth >= maxDepth) {
+            throw new BadRequestException(
+                    "Parent hierarchy too deep or contains circular reference");
+        }
+
+        return false;
+    }
+}

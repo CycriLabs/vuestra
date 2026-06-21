@@ -17,10 +17,13 @@
     <description>Vuestra Extensions Parent</description>
 
     <modules>
+        <module>bpm-api</module>
+        <module>bpm-spi</module>
         <module>jax-rs-ext</module>
         <module>quarkus-jax-rs-ext-parent</module>
         <module>jpa-ext</module>
         <module>security-ext</module>
+        <module>service-api</module>
         <module>service-registry-ext</module>
         <module>utility-ext</module>
         <module>validation-ext</module>
@@ -53,42 +56,6 @@
                 <groupId>com.github.slugify</groupId>
                 <artifactId>slugify</artifactId>
                 <version>${slugify.version}</version>
-            </dependency>
-
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>jax-rs-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>quarkus-jax-rs-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>jpa-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>security-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>service-registry-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>utility-ext</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.cycrilabs.vuestra</groupId>
-                <artifactId>validation-ext</artifactId>
-                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

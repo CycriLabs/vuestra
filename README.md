@@ -12,3 +12,11 @@ The platform vision is to provide one integrated workspace for project managemen
 accounting, service desk processes, and other administrative workflows. Instead of separating
 business operations across many disconnected tools, Vuestra aims to offer a unified, structured, and
 extensible view of the entire organization.
+
+## Running the application
+
+### All-in-one
+
+```bash
+mvn -pl platform-app -am quarkus:dev
+```

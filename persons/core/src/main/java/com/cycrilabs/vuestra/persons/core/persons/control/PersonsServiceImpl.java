@@ -1,0 +1,56 @@
+package com.cycrilabs.vuestra.persons.core.persons.control;
+
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.transaction.Transactional;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
+import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
+import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
+
+@RequiredArgsConstructor
+@RequestScoped
+@Transactional
+public class PersonsServiceImpl implements PersonsService {
+    private final PersonMapper mapper;
+    private final PersonsRepository repository;
+
+    @Override
+    public PersonDTO create(final CreatePersonDTO dto) throws DuplicateEntityKeyException {
+        final Person entity = mapper.fromDTO(dto);
+        repository.persist(entity);
+        return mapper.toDTO(entity);
+    }
+
+    @Override
+    public ListDTO<PersonDTO> read(final PersonsRequestDTO requestParams) {
+        final List<PersonDTO> data = repository.findByFilter(requestParams)
+                .stream()
+                .map(mapper::toDTO)
+                .toList();
+        final Long dataCount = repository.countByFilter(requestParams);
+        return new ListDTO<>(data, dataCount);
+    }
+
+    @Override
+    public PersonDTO read(final UUID id) throws DataNotFoundException {
+        final Person person = repository.readById(id);
+        return mapper.toDTO(person);
+    }
+
+    @Override
+    public PersonDTO readByEmail(final String email) throws DataNotFoundException {
+        final Person person = repository.readByEmail(email);
+        return mapper.toDTO(person);
+    }
+}

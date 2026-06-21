@@ -1,0 +1,53 @@
+package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary;
+
+import jakarta.validation.Valid;
+import jakarta.ws.rs.BeanParam;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
+import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface ProjectsQueryResource {
+    @GET
+    ListDTO<ProjectDTO> read(@BeanParam @Valid final ProjectsRequestParamDTO requestParams);
+
+    @GET
+    @Path("{slug}")
+    ProjectDTO read(@PathParam("slug") final String slug);
+
+    @GET
+    @Path("{slug}/assignees")
+    ListDTO<PersonDTO> getProjectAssignees(@PathParam("slug") final String slug,
+            @BeanParam @Valid final ListRequestParamDTO requestParams);
+
+    @Path("{slug}/issues")
+    ProjectIssuesQueryResource projectIssues();
+
+    @Path("{slug}/issues/{businessId}/relationships")
+    IssueRelationshipsQueryResource issueRelationships();
+
+    @Path("{slug}/issues/{businessId}/revisions")
+    ProjectIssueRevisionsQueryResource projectIssueRevisions();
+
+    @Path("{slug}/issues/{businessId}/comments")
+    ProjectIssueCommentsQueryResource projectIssueComments();
+
+    @Path("{slug}/milestones")
+    ProjectMilestonesQueryResource projectMilestones();
+
+    @Path("issues")
+    IssuesQueryResource issues();
+
+    @Path("workflows")
+    WorkflowsQueryResource workflows();
+}

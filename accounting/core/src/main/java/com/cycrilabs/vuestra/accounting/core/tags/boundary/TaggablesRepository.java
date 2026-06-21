@@ -1,0 +1,51 @@
+package com.cycrilabs.vuestra.accounting.core.tags.boundary;
+
+import java.util.Collection;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Root;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.Taggable;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.Taggable_;
+
+@RequiredArgsConstructor
+@ApplicationScoped
+public class TaggablesRepository {
+    private final EntityManager entityManager;
+
+    public Collection<Tag> findByTaggableId(final UUID taggableId, final String type) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Tag> query = cb.createQuery(Tag.class);
+
+        final Root<Taggable> taggable = query.from(Taggable.class);
+        final Join<Taggable, Tag> tag = taggable.join(Taggable_.TAG, JoinType.INNER);
+        query.select(tag)
+                .where(
+                        cb.and(
+                                cb.equal(taggable.get(Taggable_.TAGGABLE_ID), taggableId),
+                                cb.equal(taggable.get(Taggable_.TYPE), type)
+                        )
+                )
+                .distinct(true);
+
+        return entityManager.createQuery(query).getResultList();
+    }
+
+    public void persist(final UUID id, final Tag tag, final String type) {
+        final Taggable taggable = new Taggable();
+        taggable.setTag(tag);
+        taggable.setTaggableId(id);
+        taggable.setType(type);
+
+        entityManager.persist(taggable);
+    }
+}

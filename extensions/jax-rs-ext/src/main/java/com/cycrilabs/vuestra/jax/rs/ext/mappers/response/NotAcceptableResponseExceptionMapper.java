@@ -4,7 +4,7 @@ import jakarta.ws.rs.NotAcceptableException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.Provider;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 @Provider
 public class NotAcceptableResponseExceptionMapper

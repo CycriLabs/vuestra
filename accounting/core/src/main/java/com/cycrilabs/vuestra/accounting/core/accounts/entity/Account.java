@@ -1,0 +1,48 @@
+package com.cycrilabs.vuestra.accounting.core.accounts.entity;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedQuery;
+import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotNull;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountStatus;
+import com.cycrilabs.vuestra.accounting.core.institutions.entity.Institution;
+import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+
+@Getter
+@Setter
+@Entity
+@Table(name = "accounts")
+@NamedQuery(name = Account.FIND_ALL, query = "SELECT a FROM Account a")
+@NamedQuery(name = Account.COUNT_ALL, query = "SELECT COUNT(a) FROM Account a")
+public class Account extends BaseEntity {
+    public static final String FIND_ALL = "Account.findAll";
+    public static final String COUNT_ALL = "Account.countAll";
+
+    public static final String COLUMN_INSTITUTION_ID = "institution_id";
+
+    @NotNull
+    private String name;
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    private String description;
+    @NotNull
+    private String currency;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private AccountStatus status;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = COLUMN_INSTITUTION_ID, foreignKey = @ForeignKey(name = "fk_institution"))
+    private Institution institution;
+}

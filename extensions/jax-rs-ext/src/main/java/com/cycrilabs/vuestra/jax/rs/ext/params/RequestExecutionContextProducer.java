@@ -10,6 +10,9 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.core.UriInfo;
 
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
+import com.cycrilabs.vuestra.service.api.execution.ValidationMode;
+
 @RequestScoped
 public class RequestExecutionContextProducer {
     @Inject

@@ -1,0 +1,96 @@
+package com.cycrilabs.vuestra.notes.core.notes.boundary;
+
+import java.text.MessageFormat;
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
+import com.cycrilabs.vuestra.notes.core.notes.entity.Note_;
+import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@ApplicationScoped
+public class NotesRepository {
+    private final AuthenticatedUser authenticatedUser;
+    private final EntityManager entityManager;
+
+    public void persist(final Note entity) {
+        entity.setCreator(authenticatedUser.getCreator());
+        entityManager.persist(entity);
+    }
+
+    public Stream<Note> findAll(final Integer top, final Integer skip) {
+        return entityManager.createNamedQuery(Note.FIND_ALL, Note.class)
+                .setFirstResult(skip.intValue())
+                .setMaxResults(top.intValue())
+                .getResultStream();
+    }
+
+    public Long count() {
+        return entityManager.createNamedQuery(Note.COUNT_ALL, Long.class)
+                .getSingleResult();
+    }
+
+    public Note findById(final UUID id) throws DataNotFoundException {
+        // use find here to directly trigger the SQL request instead of getReference() for proxy
+        // in contrast to getReference(), no EntityNotFoundException is thrown if the entity is
+        // not found; instead, null is returned
+        final Note entity = entityManager.find(Note.class, id);
+        if (entity == null) {
+            final String message =
+                    MessageFormat.format("No note with given ID \"{0}\" found", id);
+            throw new DataNotFoundException(message);
+        }
+        return entity;
+    }
+
+    public Stream<Note> findAllForBusinessEntity(final String businessModule,
+            final String businessType, final String businessIdentifier, final Integer top,
+            final Integer skip) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Note> cq = cb.createQuery(Note.class);
+        final Root<Note> root = cq.from(Note.class);
+
+        final Set<Predicate> predicates = createPredicates(cb, root, businessModule, businessType,
+                businessIdentifier);
+        cq.select(root).where(predicates.toArray(Predicate[]::new));
+
+        final TypedQuery<Note> query = entityManager.createQuery(cq);
+        query.setFirstResult(skip.intValue());
+        if (top.intValue() > 0) {
+            query.setMaxResults(top.intValue());
+        }
+        return query.getResultStream();
+    }
+
+    private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,
+            final String businessModule, final String businessType,
+            final String businessIdentifier) {
+        final Set<Predicate> predicates = new HashSet<>();
+        if (Objects.nonNull(businessModule)) {
+            predicates.add(cb.equal(root.get(Note_.BUSINESS_MODULE), businessModule));
+        }
+        if (Objects.nonNull(businessType)) {
+            predicates.add(cb.equal(root.get(Note_.BUSINESS_TYPE), businessType));
+        }
+        if (Objects.nonNull(businessIdentifier)) {
+            predicates.add(cb.equal(root.get(Note_.BUSINESS_IDENTIFIER), businessIdentifier));
+        }
+
+        return predicates;
+    }
+}

@@ -1,0 +1,45 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.query.attachments.boundary;
+
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
+import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.AttachmentsFilterParamDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.attachments.boundary.AttachmentsQueryService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class AttachmentsQueryResourceImpl implements AttachmentsQueryResource {
+    private final AttachmentsQueryService service;
+
+    @Override
+    public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterParamDTO filter) {
+        return service.readAll(AttachmentsFilterRequestDTO.builder()
+                // TODO
+                .build());
+    }
+
+    @Override
+    public Response download(final UUID id) {
+        try {
+            final AttachmentDTO attachment = service.download(id);
+            // TODO
+            final String content = "";
+            return Response.ok(content)
+                    .header("Content-Disposition",
+                            "attachment; filename=\"" + attachment.getOriginalName() + "\"")
+                    .build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+}

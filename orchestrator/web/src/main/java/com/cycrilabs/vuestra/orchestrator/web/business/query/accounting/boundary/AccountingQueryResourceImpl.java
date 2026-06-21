@@ -1,0 +1,68 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.query.accounting.boundary;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountBalancesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountTransactionsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.CategoriesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.InstitutionsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.MerchantsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TagsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TransactionsQueryResource;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class AccountingQueryResourceImpl implements AccountingQueryResource {
+    private final AccountsQueryResource accountsResource;
+    private final AccountBalancesQueryResource accountBalancesResource;
+    private final AccountTransactionsQueryResource accountTransactionsResource;
+    private final TransactionsQueryResource transactionsResource;
+    private final CategoriesQueryResource categoriesResource;
+    private final InstitutionsQueryResource institutionsResource;
+    private final MerchantsQueryResource merchantsResource;
+    private final TagsQueryResource tagsResource;
+
+    @Override
+    public AccountsQueryResource accounts() {
+        return accountsResource;
+    }
+
+    @Override
+    public AccountBalancesQueryResource accountBalances() {
+        return accountBalancesResource;
+    }
+
+    @Override
+    public AccountTransactionsQueryResource accountTransactions() {
+        return accountTransactionsResource;
+    }
+
+    @Override
+    public TransactionsQueryResource transactions() {
+        return transactionsResource;
+    }
+
+    @Override
+    public CategoriesQueryResource categories() {
+        return categoriesResource;
+    }
+
+    @Override
+    public InstitutionsQueryResource institutions() {
+        return institutionsResource;
+    }
+
+    @Override
+    public MerchantsQueryResource merchants() {
+        return merchantsResource;
+    }
+
+    @Override
+    public TagsQueryResource tags() {
+        return tagsResource;
+    }
+}

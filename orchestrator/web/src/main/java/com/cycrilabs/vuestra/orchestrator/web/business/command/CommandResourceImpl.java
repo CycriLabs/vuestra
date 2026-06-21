@@ -1,0 +1,68 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.command;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.CommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.timelogs.boundary.TimeLogsCommandResource;
+
+@RequestScoped
+@RequiredArgsConstructor
+public class CommandResourceImpl implements CommandResource {
+    private final AccountingCommandResource accountingResource;
+    private final AiNexusCommandResource aiNexusResource;
+    private final BlogCommandResource blogResource;
+    private final DocumentsCommandResource documentsResource;
+    private final PersonsCommandResource personsResource;
+    private final ProjectsCommandResource projectsResource;
+    private final TimeLogsCommandResource timeLogsResource;
+    private final UserDashboardsCommandResource userDashboardsResource;
+
+    @Override
+    public AccountingCommandResource accounting() {
+        return accountingResource;
+    }
+
+    @Override
+    public AiNexusCommandResource aiNexus() {
+        return aiNexusResource;
+    }
+
+    @Override
+    public DocumentsCommandResource documents() {
+        return documentsResource;
+    }
+
+    @Override
+    public BlogCommandResource blog() {
+        return blogResource;
+    }
+
+    @Override
+    public PersonsCommandResource persons() {
+        return personsResource;
+    }
+
+    @Override
+    public ProjectsCommandResource projects() {
+        return projectsResource;
+    }
+
+    @Override
+    public TimeLogsCommandResource timeLogs() {
+        return timeLogsResource;
+    }
+
+    @Override
+    public UserDashboardsCommandResource userDashboards() {
+        return userDashboardsResource;
+    }
+}

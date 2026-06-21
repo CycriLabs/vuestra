@@ -1,0 +1,48 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.projects.tasks;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.BusinessIdentifierDefinitionsService;
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.BusinessIdentifierDefinitionDTO;
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.CreateBusinessIdentifierDefinitionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskCreateIssueBusinessIdentifierDefinition extends ServiceTask {
+    private final BusinessIdentifierDefinitionsService businessIdentifierDefinitionsService;
+
+    @Override
+    public void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
+
+        final CreateProjectPayloadDTO processPayload =
+                generalVariableAccessor.getPayload(CreateProjectPayloadDTO.class);
+        final CreateBusinessIdentifierDefinitionDTO payload =
+                processPayload.getIdentifierDefinition();
+        payload.setStart(1);
+
+        try {
+            // TODO ExecutionParamDTO.builder()
+            //                                .validateOnly(validateOnly)
+            //                                .build()
+
+            final BusinessIdentifierDefinitionDTO result =
+                    businessIdentifierDefinitionsService.create(payload);
+
+            if (!validateOnly) {
+                setVariable(ProjectProcessConstants.ISSUE_PATTERN_IDENTIFIER,
+                        result.getPatternId());
+            }
+        } catch (final Exception e) {
+            //TODO
+        }
+
+    }
+}

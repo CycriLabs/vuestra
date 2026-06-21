@@ -1,0 +1,82 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.query;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.QueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.persons.boundary.PersonsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.ProfileQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.UserDashboardsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.boundary.TimeLogsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.boundary.TimeLogsSummaryQueryResource;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class QueryResourceImpl implements QueryResource {
+    private final AccountingQueryResource accountingResource;
+    private final AttachmentsQueryResource attachmentsResource;
+    private final BlogQueryResource blogResource;
+    private final CommentsQueryResource commentsResource;
+    private final PersonsQueryResource personsResource;
+    private final ProfileQueryResource profileResource;
+    private final ProjectsQueryResource projectsResource;
+    private final TimeLogsQueryResource timeLogsResource;
+    private final TimeLogsSummaryQueryResource timeLogsSummaryResource;
+    private final UserDashboardsQueryResource userDashboardsResource;
+
+    @Override
+    public AccountingQueryResource accounting() {
+        return accountingResource;
+    }
+
+    @Override
+    public AttachmentsQueryResource attachments() {
+        return attachmentsResource;
+    }
+
+    @Override
+    public BlogQueryResource blog() {
+        return blogResource;
+    }
+
+    @Override
+    public CommentsQueryResource comments() {
+        return commentsResource;
+    }
+
+    @Override
+    public PersonsQueryResource persons() {
+        return personsResource;
+    }
+
+    @Override
+    public ProfileQueryResource profile() {
+        return profileResource;
+    }
+
+    @Override
+    public ProjectsQueryResource projects() {
+        return projectsResource;
+    }
+
+    @Override
+    public TimeLogsQueryResource timeLogs() {
+        return timeLogsResource;
+    }
+
+    @Override
+    public TimeLogsSummaryQueryResource timeLogSummary() {
+        return timeLogsSummaryResource;
+    }
+
+    @Override
+    public UserDashboardsQueryResource userDashboards() {
+        return userDashboardsResource;
+    }
+}

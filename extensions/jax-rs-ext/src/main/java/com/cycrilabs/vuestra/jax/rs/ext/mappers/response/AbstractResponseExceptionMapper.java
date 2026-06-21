@@ -5,7 +5,7 @@ import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.rest.client.ext.ResponseExceptionMapper;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 public abstract class AbstractResponseExceptionMapper<T extends Throwable>
         implements ResponseExceptionMapper<T> {

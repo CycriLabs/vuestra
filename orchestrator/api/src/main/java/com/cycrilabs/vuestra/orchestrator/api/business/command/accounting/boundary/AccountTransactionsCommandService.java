@@ -1,0 +1,35 @@
+package com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary;
+
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+
+public interface AccountTransactionsCommandService {
+    ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
+            @NotNull @Valid final ProcessRequestDTO<CreateTransactionDTO> payload);
+
+    ProcessResponseDTO<TransactionDTO> discardDraftTransaction(
+            final UUID accountId,
+            @NotNull final ProcessRequestDTO<DiscardDraftTransactionDTO> payload);
+
+    ProcessResponseDTO<TransactionDTO> applyDraftTransaction(
+            final UUID accountId,
+            @NotNull final ProcessRequestDTO<ApplyDraftTransactionDTO> payload);
+
+    ProcessResponseDTO<TransactionDTO> createReceiptTransaction(
+            final UUID accountId,
+            @NotNull final CreateReceiptTransactionProcessRequestDTO payload);
+
+    ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
+            @NotNull final AttachReceiptProcessRequestDTO payload);
+}

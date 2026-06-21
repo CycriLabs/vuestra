@@ -8,8 +8,8 @@ import jakarta.ws.rs.BadRequestException;
 
 import lombok.Getter;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDetailDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 /**
  * TODO: Should this one be here? I would prefer to have it in validation package, however, then

@@ -1,0 +1,61 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.UUID;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import org.cibseven.bpm.engine.delegate.BpmnError;
+
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
+import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.nexus.api.receipts.boundary.ReceiptsService;
+import com.cycrilabs.vuestra.nexus.api.receipts.entity.ReceiptDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskParseReceiptTransaction extends ServiceTask {
+    private final AttachmentsService attachmentsService;
+    private final ReceiptsService receiptsService;
+
+    @Override
+    protected void execute() throws Exception {
+        final UUID attachmentId =
+                getVariable(AccountingProcessConstants.RECEIPT_ATTACHMENT_ID, UUID.class);
+
+        // TODO
+        try (final InputStream inputStream = attachmentsService.loadAttachmentBlob(attachmentId)) {
+            final ReceiptDTO receipt = receiptsService.parse(inputStream);
+            // TODO: what to do with the category here?
+            final CreateTransactionDTO createTransaction = new CreateTransactionDTO();
+            createTransaction.setType(TransactionType.PURCHASE);
+            createTransaction.setAmount(receipt.getAmount().negate());
+            //            createTransaction.setCategoryId(receipt.getCategory());
+            createTransaction.setDescription(receipt.getDescription());
+            createTransaction.setIssueDate(receipt.getIssueDate());
+            createTransaction.setStatus(TransactionStatus.DRAFT);
+            createTransaction.setItems(receipt.getItems().stream().map(item -> {
+                final CreateTransactionItemDTO mappedItem = new CreateTransactionItemDTO();
+                //                mappedItem.setCategoryId(item.getCategory());
+                mappedItem.setAmount(item.getAmount().negate());
+                mappedItem.setDescription(item.getDescription());
+                return mappedItem;
+            }).toList());
+
+            setVariable(AccountingProcessConstants.CREATE_ACCOUNT_TRANSACTION, createTransaction);
+        } catch (final IOException e) {
+            throw new BpmnError("VALIDATION_ERROR", "Could not parse file.");
+        }
+    }
+}

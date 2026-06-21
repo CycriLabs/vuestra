@@ -1,0 +1,54 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.command.accounting.boundary;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountTransactionsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.CategoriesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.InstitutionsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.MerchantsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.TagsCommandResource;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class AccountingCommandResourceImpl implements AccountingCommandResource {
+    private final AccountsCommandResource accountsResource;
+    private final AccountTransactionsCommandResource accountTransactionsResource;
+    private final CategoriesCommandResource categoriesCommandResource;
+    private final InstitutionsCommandResource institutionsCommandResource;
+    private final MerchantsCommandResource merchantsCommandResource;
+    private final TagsCommandResource tagsCommandResource;
+
+    @Override
+    public AccountsCommandResource accounts() {
+        return accountsResource;
+    }
+
+    @Override
+    public AccountTransactionsCommandResource accountTransactions() {
+        return accountTransactionsResource;
+    }
+
+    @Override
+    public CategoriesCommandResource categories() {
+        return categoriesCommandResource;
+    }
+
+    @Override
+    public InstitutionsCommandResource institutions() {
+        return institutionsCommandResource;
+    }
+
+    @Override
+    public MerchantsCommandResource merchants() {
+        return merchantsCommandResource;
+    }
+
+    @Override
+    public TagsCommandResource tags() {
+        return tagsCommandResource;
+    }
+}

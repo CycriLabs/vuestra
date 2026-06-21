@@ -1,0 +1,31 @@
+package com.cycrilabs.vuestra.accounting.api.transactions.boundary;
+
+import java.util.List;
+import java.util.UUID;
+
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+public interface TransactionsService {
+    ListDTO<TransactionDTO> read(TransactionsFilterDTO filterParams);
+
+    TransactionDTO create(UUID accountId, CreateTransactionDTO payload) throws
+            DataNotFoundException;
+
+    ListDTO<TransactionDTO> read(UUID accountId, TransactionsFilterDTO filterParams);
+
+    void createBulk(UUID accountId, List<CreateTransactionDTO> payload);
+
+    void update(UUID id, UpdateTransactionDTO payload) throws DataNotFoundException;
+
+    void apply(UUID id) throws DataNotFoundException;
+
+    void transfer(TransferTransactionDTO transferTransaction) throws DataNotFoundException;
+
+    TransactionDTO read(UUID id) throws DataNotFoundException;
+}

@@ -1,0 +1,101 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.boundary;
+
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.AccountTransactionsCommandService;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ApplyDraftTransactionProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.AttachReceiptProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateAccountTransactionProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateReceiptTransactionProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DiscardDraftTransactionProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ReceiptAttachmentController;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class AccountTransactionsCommandServiceImpl implements AccountTransactionsCommandService {
+    private final ProcessStarter processStarter;
+    private final ReceiptAttachmentController receiptAttachmentController;
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
+            final ProcessRequestDTO<CreateTransactionDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId)
+        );
+        return processStarter.startProcess(CreateAccountTransactionProcess.class, request,
+                variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> discardDraftTransaction(final UUID accountId,
+            final ProcessRequestDTO<DiscardDraftTransactionDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
+                Map.entry(AccountingProcessConstants.TRANSACTION_ID,
+                        request.getData().getTransactionId())
+        );
+        return processStarter.startProcess(DiscardDraftTransactionProcess.class, request,
+                variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> applyDraftTransaction(final UUID accountId,
+            final ProcessRequestDTO<ApplyDraftTransactionDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
+                Map.entry(AccountingProcessConstants.TRANSACTION_ID,
+                        request.getData().getTransactionId())
+        );
+        return processStarter.startProcess(ApplyDraftTransactionProcess.class, request, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> createReceiptTransaction(final UUID accountId,
+            final CreateReceiptTransactionProcessRequestDTO request) {
+        final AttachmentDTO attachment =
+                receiptAttachmentController.uploadReceipt(
+                        request.getPayload().getData().getName(),
+                        request.getPayload().getData().getMimeType(),
+                        request.getAttachment());
+
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
+                Map.entry(AccountingProcessConstants.RECEIPT_ATTACHMENT_ID, attachment.getId())
+        );
+        return processStarter.startProcess(CreateReceiptTransactionProcess.class,
+                request.getPayload(), variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
+            final AttachReceiptProcessRequestDTO request) {
+        final AttachmentDTO attachment =
+                receiptAttachmentController.uploadReceipt(
+                        request.getPayload().getData().getName(),
+                        request.getPayload().getData().getMimeType(),
+                        request.getAttachment());
+
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
+                Map.entry(AccountingProcessConstants.RECEIPT_ATTACHMENT_ID, attachment.getId())
+        );
+        return processStarter.startProcess(AttachReceiptProcess.class,
+                request.getPayload(), variables);
+    }
+}

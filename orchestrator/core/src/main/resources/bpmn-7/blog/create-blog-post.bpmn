@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1j9gc5x" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.27.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_0ip6u6o">
+    <bpmn:participant id="Participant_1u22dn1" name="Create blog post" processRef="create-blog-post" />
+  </bpmn:collaboration>
+  <bpmn:process id="create-blog-post" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_1nvenrl</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_1nvenrl" sourceRef="StartEvent_1" targetRef="Activity_0r3cf2t" />
+    <bpmn:endEvent id="Event_15l9sc3">
+      <bpmn:incoming>Flow_026tv9t</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_026tv9t" sourceRef="Activity_0r3cf2t" targetRef="Event_15l9sc3" />
+    <bpmn:serviceTask id="Activity_0r3cf2t" name="Create blog post" camunda:delegateExpression="#{taskCreateBlogPost}">
+      <bpmn:incoming>Flow_1nvenrl</bpmn:incoming>
+      <bpmn:outgoing>Flow_026tv9t</bpmn:outgoing>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_0ip6u6o">
+      <bpmndi:BPMNShape id="Participant_1u22dn1_di" bpmnElement="Participant_1u22dn1" isHorizontal="true">
+        <dc:Bounds x="129" y="52" width="361" height="250" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="179" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_15l9sc3_di" bpmnElement="Event_15l9sc3">
+        <dc:Bounds x="432" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0l40ie8_di" bpmnElement="Activity_0r3cf2t">
+        <dc:Bounds x="270" y="137" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1nvenrl_di" bpmnElement="Flow_1nvenrl">
+        <di:waypoint x="215" y="177" />
+        <di:waypoint x="270" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_026tv9t_di" bpmnElement="Flow_026tv9t">
+        <di:waypoint x="370" y="177" />
+        <di:waypoint x="432" y="177" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

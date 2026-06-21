@@ -1,0 +1,117 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.query.projects.boundary;
+
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.NotFoundException;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssueRelationshipsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssuesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssueCommentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssueRevisionsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssuesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectMilestonesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
+import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
+import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
+import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
+import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
+import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
+    private final ProjectIssuesQueryResource projectIssuesResource;
+    private final IssueRelationshipsQueryResource issueRelationshipsResource;
+    private final ProjectIssueRevisionsQueryResource projectIssueRevisionsResource;
+    private final ProjectIssueCommentsQueryResource projectIssueCommentsResource;
+    private final ProjectMilestonesQueryResource projectMilestonesResource;
+    private final IssuesQueryResource issuesResource;
+    private final WorkflowsQueryResource workflowsResource;
+
+    private final ProjectsService projectsService;
+    private final PersonsService personsService;
+
+    @Override
+    public ListDTO<ProjectDTO> read(final ProjectsRequestParamDTO requestParams) {
+        return projectsService.read(ProjectsRequestDTO.builder()
+                // TODO
+                .build());
+    }
+
+    @Override
+    public ProjectDTO read(final String slug) {
+        try {
+            return projectsService.read(slug);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public ListDTO<PersonDTO> getProjectAssignees(final String slug,
+            final ListRequestParamDTO requestParams) {
+        try {
+            final ListDTO<String> projectAssignees =
+                    projectsService.getProjectAssignees(slug, PageRequestDTO.builder()
+                            // TODO
+                            .build());
+            if (projectAssignees.getData().isEmpty()) {
+                return new ListDTO<>();
+            }
+            return personsService.read(PersonsRequestDTO.builder()
+                    .personsIds(projectAssignees.getData()
+                            .stream()
+                            .map(UUID::fromString)
+                            .collect(Collectors.toSet()))
+                    .build());
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public ProjectIssuesQueryResource projectIssues() {
+        return projectIssuesResource;
+    }
+
+    @Override
+    public IssueRelationshipsQueryResource issueRelationships() {
+        return issueRelationshipsResource;
+    }
+
+    @Override
+    public ProjectIssueRevisionsQueryResource projectIssueRevisions() {
+        return projectIssueRevisionsResource;
+    }
+
+    @Override
+    public ProjectIssueCommentsQueryResource projectIssueComments() {
+        return projectIssueCommentsResource;
+    }
+
+    @Override
+    public ProjectMilestonesQueryResource projectMilestones() {
+        return projectMilestonesResource;
+    }
+
+    @Override
+    public IssuesQueryResource issues() {
+        return issuesResource;
+    }
+
+    @Override
+    public WorkflowsQueryResource workflows() {
+        return workflowsResource;
+    }
+}

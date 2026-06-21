@@ -1,0 +1,48 @@
+package com.cycrilabs.vuestra.attachments.core.attachments.control;
+
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.Mappings;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.mapstruct.ReportingPolicy;
+
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
+
+@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
+        unmappedSourcePolicy = ReportingPolicy.IGNORE,
+        uses = { AttachmentEntityLinkMapper.class })
+public interface AttachmentMapper {
+    AttachmentDTO toDTO(final Attachment entity);
+
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "originalName", ignore = true),
+            @Mapping(target = "fileType", source = "mimeType"),
+            @Mapping(target = "size", ignore = true),
+            @Mapping(target = "entityLinks", ignore = true),
+    })
+    Attachment fromDTO(final CreateAttachmentDTO dto);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "creator", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "displayName", ignore = true),
+            @Mapping(target = "originalName", ignore = true),
+            @Mapping(target = "fileType", ignore = true),
+            @Mapping(target = "size", ignore = true),
+            @Mapping(target = "businessModule", ignore = true),
+            @Mapping(target = "entityLinks", ignore = true),
+    })
+    void patchDTO(final UpdateAttachmentDTO dto, @MappingTarget final Attachment entity);
+}

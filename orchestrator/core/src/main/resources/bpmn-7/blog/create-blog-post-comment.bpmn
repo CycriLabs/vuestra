@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1cuu8tj" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.27.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.21.0">
+  <bpmn:collaboration id="Collaboration_1bvv80y">
+    <bpmn:participant id="Participant_0b7rwx3" name="Create blog post comment" processRef="create-blog-post-comment" />
+  </bpmn:collaboration>
+  <bpmn:process id="create-blog-post-comment" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_0bjatfu</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_0bjatfu" sourceRef="StartEvent_1" targetRef="Activity_0ilhzk6" />
+    <bpmn:sequenceFlow id="Flow_1vz08so" sourceRef="Activity_0ilhzk6" targetRef="Activity_0u9vdd1" />
+    <bpmn:endEvent id="Event_0mphvk6">
+      <bpmn:incoming>Flow_1yvwh0m</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1yvwh0m" sourceRef="Activity_0u9vdd1" targetRef="Event_0mphvk6" />
+    <bpmn:endEvent id="Event_0tkfn2o">
+      <bpmn:incoming>Flow_1vlcavq</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1vlcavq" sourceRef="Event_0n00qcy" targetRef="Event_0tkfn2o" />
+    <bpmn:serviceTask id="Activity_0u9vdd1" name="Create blog post comment" camunda:delegateExpression="#{taskCreateComment}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="businessEntityType">POST</camunda:inputParameter>
+          <camunda:inputParameter name="businessKey">${slug}</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1vz08so</bpmn:incoming>
+      <bpmn:outgoing>Flow_1yvwh0m</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_0ilhzk6" name="Validate creating blog post comment" camunda:delegateExpression="#{taskValidateBlogPost}">
+      <bpmn:incoming>Flow_0bjatfu</bpmn:incoming>
+      <bpmn:outgoing>Flow_1vz08so</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Event_0n00qcy" attachedToRef="Activity_0ilhzk6">
+      <bpmn:outgoing>Flow_1vlcavq</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_00kxzfi" errorRef="Error_1nrpp8a" />
+    </bpmn:boundaryEvent>
+  </bpmn:process>
+  <bpmn:error id="Error_1nrpp8a" name="Validation Error" errorCode="VALIDATION_ERROR" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1bvv80y">
+      <bpmndi:BPMNShape id="Participant_0b7rwx3_di" bpmnElement="Participant_0b7rwx3" isHorizontal="true">
+        <dc:Bounds x="129" y="52" width="521" height="326" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="_BPMNShape_StartEvent_2" bpmnElement="StartEvent_1">
+        <dc:Bounds x="179" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0mphvk6_di" bpmnElement="Event_0mphvk6">
+        <dc:Bounds x="592" y="159" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0tkfn2o_di" bpmnElement="Event_0tkfn2o">
+        <dc:Bounds x="412" y="282" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0i7n6tk_di" bpmnElement="Activity_0u9vdd1">
+        <dc:Bounds x="430" y="137" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_01ue1jg_di" bpmnElement="Activity_0ilhzk6">
+        <dc:Bounds x="270" y="137" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_01cruny_di" bpmnElement="Event_0n00qcy">
+        <dc:Bounds x="322" y="199" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_0bjatfu_di" bpmnElement="Flow_0bjatfu">
+        <di:waypoint x="215" y="177" />
+        <di:waypoint x="270" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1vz08so_di" bpmnElement="Flow_1vz08so">
+        <di:waypoint x="370" y="177" />
+        <di:waypoint x="430" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yvwh0m_di" bpmnElement="Flow_1yvwh0m">
+        <di:waypoint x="530" y="177" />
+        <di:waypoint x="592" y="177" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1vlcavq_di" bpmnElement="Flow_1vlcavq">
+        <di:waypoint x="340" y="235" />
+        <di:waypoint x="340" y="300" />
+        <di:waypoint x="412" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

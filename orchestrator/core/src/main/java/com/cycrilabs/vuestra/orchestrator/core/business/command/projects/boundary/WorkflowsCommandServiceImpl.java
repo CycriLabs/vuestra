@@ -1,0 +1,51 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.projects.boundary;
+
+import java.util.Map;
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.WorkflowsCommandService;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.CreateWorkflowProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.DeleteWorkflowProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.UpdateWorkflowProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.entity.SharedProcessConstants;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
+    private final ProcessStarter processStarter;
+
+    @Override
+    public ProcessResponseDTO<WorkflowDTO> create(
+            final ProcessRequestDTO<CreateWorkflowDTO> payload,
+            final RequestExecutionContext executionParams) {
+        return processStarter.startProcess(CreateWorkflowProcess.class, payload);
+    }
+
+    @Override
+    public ProcessResponseDTO<String> update(final UUID id,
+            final ProcessRequestDTO<UpdateWorkflowDTO> payload) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(SharedProcessConstants.SYSTEM_IDENTIFIER, id)
+        );
+        return processStarter.startProcess(UpdateWorkflowProcess.class, payload, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<String> delete(final UUID id) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(SharedProcessConstants.SYSTEM_IDENTIFIER, id)
+        );
+        return processStarter.startProcess(DeleteWorkflowProcess.class, variables);
+    }
+}

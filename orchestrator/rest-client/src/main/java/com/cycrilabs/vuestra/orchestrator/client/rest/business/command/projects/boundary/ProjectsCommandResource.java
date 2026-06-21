@@ -1,0 +1,51 @@
+package com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
+import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
+
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface ProjectsCommandResource {
+    @POST
+    ProcessResponseDTO<Void> create(
+            @NotNull @Valid final ProcessRequestDTO<CreateProjectPayloadDTO> request);
+
+    @POST
+    @Path("{slug}")
+    ProcessResponseDTO<String> update(@PathParam("slug") final String slug,
+            @NotNull @Valid final ProcessRequestDTO<UpdateProjectDTO> request);
+
+    @DELETE
+    @Path("{slug}")
+    ProcessResponseDTO<String> delete(@PathParam("slug") final String slug);
+
+    @Path("{slug}/issues")
+    ProjectIssuesCommandResource projectIssues();
+
+    @Path("{slug}/issues/{businessId}/relationships")
+    IssueRelationshipsCommandResource issueRelationships();
+
+    @Path("{slug}/issues/{issueBid}/comments")
+    ProjectIssueCommentsCommandResource projectIssueComments();
+
+    @Path("{slug}/milestones")
+    ProjectMilestonesCommandResource projectMilestones();
+
+    @Path("issues")
+    IssuesCommandResource issues();
+
+    @Path("workflows")
+    WorkflowsCommandResource workflows();
+}

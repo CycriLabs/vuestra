@@ -1,0 +1,28 @@
+package com.cycrilabs.vuestra.attachments.api.attachments.boundary;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.UUID;
+
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+public interface AttachmentsService {
+    ListDTO<AttachmentDTO> find(AttachmentsFilterRequestDTO filter);
+
+    AttachmentDTO saveAttachment(InputStream attachment, CreateAttachmentDTO payload);
+
+    AttachmentDTO loadAttachment(UUID id) throws DataNotFoundException;
+
+    AttachmentDTO updateMetadata(UUID id, UpdateAttachmentDTO payload) throws DataNotFoundException,
+            InvalidStatusTransition;
+
+    void getAttachmentStream(UUID id, OutputStream outputStream) throws DataNotFoundException;
+
+    InputStream loadAttachmentBlob(UUID id) throws DataNotFoundException;
+}

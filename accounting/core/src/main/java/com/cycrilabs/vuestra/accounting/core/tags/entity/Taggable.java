@@ -1,0 +1,38 @@
+package com.cycrilabs.vuestra.accounting.core.tags.entity;
+
+import java.util.UUID;
+
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.validation.constraints.NotNull;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+
+@Getter
+@Setter
+@Entity
+@Table(name = Taggable.TABLE_NAME, uniqueConstraints = {
+        @UniqueConstraint(name = "uk_taggable_id_type",
+                columnNames = { Taggable.COLUMN_TAG_ID, Taggable_.TAGGABLE_ID, Taggable_.TYPE })
+})
+public class Taggable extends BaseEntity {
+    public static final String TABLE_NAME = "taggables";
+    public static final String COLUMN_TAG_ID = "tag_id";
+
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = COLUMN_TAG_ID, foreignKey = @ForeignKey(name = "fk_tag"))
+    private Tag tag;
+    @NotNull
+    private UUID taggableId;
+    @NotNull
+    private String type;
+}

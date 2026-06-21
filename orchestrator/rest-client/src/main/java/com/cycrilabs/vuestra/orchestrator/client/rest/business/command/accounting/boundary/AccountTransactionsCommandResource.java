@@ -1,0 +1,54 @@
+package com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary;
+
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface AccountTransactionsCommandResource {
+    @POST
+    ProcessResponseDTO<TransactionDTO> create(@PathParam("accountId") final UUID accountId,
+            @NotNull @Valid final ProcessRequestDTO<CreateTransactionDTO> payload);
+
+    @POST
+    @Path("discard-draft-transaction")
+    ProcessResponseDTO<TransactionDTO> discardDraftTransaction(
+            @PathParam("accountId") final UUID accountId,
+            @NotNull final ProcessRequestDTO<DiscardDraftTransactionDTO> payload);
+
+    @POST
+    @Path("apply-draft-transaction")
+    ProcessResponseDTO<TransactionDTO> applyDraftTransaction(
+            @PathParam("accountId") final UUID accountId,
+            @NotNull final ProcessRequestDTO<ApplyDraftTransactionDTO> payload);
+
+    @POST
+    @Path("receipt-transaction")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<TransactionDTO> createReceiptTransaction(
+            @PathParam("accountId") final UUID accountId,
+            @NotNull final CreateReceiptTransactionProcessRequestDTO payload);
+
+    @POST
+    @Path("attach-receipt")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<TransactionDTO> attachReceipt(@PathParam("accountId") final UUID accountId,
+            @NotNull final AttachReceiptProcessRequestDTO payload);
+}

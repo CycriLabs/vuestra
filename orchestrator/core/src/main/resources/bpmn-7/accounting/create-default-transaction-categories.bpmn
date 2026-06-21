@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_13da6ej" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.40.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="Collaboration_1rm0d25">
+    <bpmn:participant id="Participant_0cjdv32" name="Create default transaction categories" processRef="create-default-transaction-categories" />
+  </bpmn:collaboration>
+  <bpmn:process id="create-default-transaction-categories" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_01tvmcp</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_01tvmcp" sourceRef="StartEvent_1" targetRef="Activity_1fhfo95" />
+    <bpmn:endEvent id="Event_0mci64p">
+      <bpmn:incoming>Flow_0dgrql3</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_0dgrql3" sourceRef="Activity_1fhfo95" targetRef="Event_0mci64p" />
+    <bpmn:endEvent id="Event_1ngbzbz">
+      <bpmn:incoming>Flow_1hnshk8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1hnshk8" sourceRef="Event_1rpotqd" targetRef="Event_1ngbzbz" />
+    <bpmn:serviceTask id="Activity_1fhfo95" name="Create default categories" camunda:delegateExpression="#{taskCreateDefaultTransactionCategories}">
+      <bpmn:incoming>Flow_01tvmcp</bpmn:incoming>
+      <bpmn:outgoing>Flow_0dgrql3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="Event_1rpotqd" attachedToRef="Activity_1fhfo95">
+      <bpmn:outgoing>Flow_1hnshk8</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_16501kw" errorRef="Error_1apg3jl" />
+    </bpmn:boundaryEvent>
+  </bpmn:process>
+  <bpmn:error id="Error_1apg3jl" name="Validation Error" errorCode="VALIDATION_ERROR" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_1rm0d25">
+      <bpmndi:BPMNShape id="Participant_0cjdv32_di" bpmnElement="Participant_0cjdv32" isHorizontal="true">
+        <dc:Bounds x="132" y="55" width="348" height="323" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="182" y="162" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0mci64p_di" bpmnElement="Event_0mci64p">
+        <dc:Bounds x="422" y="162" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1ngbzbz_di" bpmnElement="Event_1ngbzbz">
+        <dc:Bounds x="412" y="282" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_09z5xtx_di" bpmnElement="Activity_1fhfo95">
+        <dc:Bounds x="270" y="140" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_09p6bf0_di" bpmnElement="Event_1rpotqd">
+        <dc:Bounds x="322" y="202" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_01tvmcp_di" bpmnElement="Flow_01tvmcp">
+        <di:waypoint x="218" y="180" />
+        <di:waypoint x="270" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0dgrql3_di" bpmnElement="Flow_0dgrql3">
+        <di:waypoint x="370" y="180" />
+        <di:waypoint x="422" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1hnshk8_di" bpmnElement="Flow_1hnshk8">
+        <di:waypoint x="340" y="238" />
+        <di:waypoint x="340" y="300" />
+        <di:waypoint x="412" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

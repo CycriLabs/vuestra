@@ -35,6 +35,15 @@
         </dependency>
 
         <dependency>
+            <groupId>com.cycrilabs.vuestra</groupId>
+            <artifactId>service-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.cycrilabs.vuestra</groupId>
+            <artifactId>validation-ext</artifactId>
+        </dependency>
+
+        <dependency>
             <groupId>org.jboss.resteasy</groupId>
             <artifactId>resteasy-core</artifactId>
             <scope>test</scope>

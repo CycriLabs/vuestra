@@ -11,6 +11,8 @@ import jakarta.validation.ValidatorFactory;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.service.api.common.SortOrder;
+
 class ListRequestParamDTOTest {
     @Test
     void shouldNotHaveErrorsWithValidParams() {

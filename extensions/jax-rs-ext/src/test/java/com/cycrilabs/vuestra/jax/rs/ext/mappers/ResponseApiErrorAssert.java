@@ -7,7 +7,7 @@ import jakarta.ws.rs.core.Response;
 
 import org.assertj.core.api.AbstractAssert;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 public class ResponseApiErrorAssert extends AbstractAssert<ResponseApiErrorAssert, Response> {
     public static ResponseApiErrorAssert assertThat(final Response actual) {

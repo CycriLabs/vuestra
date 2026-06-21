@@ -1,0 +1,59 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
+
+import java.text.MessageFormat;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import org.cibseven.bpm.engine.delegate.BpmnError;
+
+import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.utility.json.JsonUtil;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskUpdateAccount extends ServiceTask {
+    private final AccountsService accountsService;
+    private final TransactionsService transactionsService;
+
+    @Override
+    protected void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
+        final UUID id = getVariable(ProcessConstants.ENTITY_ID, UUID.class);
+        final UpdateAccountDTO payload = generalVariableAccessor.getPayload(UpdateAccountDTO.class);
+
+        if (validateOnly) {
+            final List<APIErrorDetailDTO> validationResult =
+                    beanValidationService.validate(payload);
+            if (!validationResult.isEmpty()) {
+                throw new BpmnError("VALIDATION_ERROR", JsonUtil.toJson(validationResult));
+            }
+
+            try {
+                final AccountDTO account = accountsService.read(id);
+            } catch (final Exception e) {
+                throw new BpmnError("VALIDATION_ERROR",
+                        MessageFormat.format("Account with ID \"{0}\" not found.", id));
+            }
+        }
+
+        if (!validateOnly) {
+            try {
+                accountsService.update(id, payload);
+            } catch (final Exception e) {
+                throw new IllegalStateException("Unexpected exception: " + e.getMessage(), e);
+            }
+        }
+    }
+}

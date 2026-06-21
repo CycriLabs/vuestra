@@ -16,8 +16,8 @@ import jakarta.ws.rs.ext.ExceptionMapper;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.APIErrorDetailDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 class ConstraintViolationExceptionMapperTest extends AbstractExceptionMapperTestBase {
 
