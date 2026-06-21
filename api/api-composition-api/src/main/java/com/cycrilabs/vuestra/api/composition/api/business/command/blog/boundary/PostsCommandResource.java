@@ -1,0 +1,20 @@
+package com.cycrilabs.vuestra.api.composition.api.business.command.blog.boundary;
+
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.POST;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MediaType;
+
+import com.cycrilabs.vuestra.blog.api.posts.entity.CreatePostDTO;
+import com.cycrilabs.vuestra.blog.api.posts.entity.PostDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface PostsCommandResource {
+    @POST
+    ProcessResponseDTO<PostDTO> create(@NotNull @Valid final ProcessRequestDTO<CreatePostDTO> post);
+}

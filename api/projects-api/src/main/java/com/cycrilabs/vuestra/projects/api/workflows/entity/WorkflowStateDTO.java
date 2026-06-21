@@ -1,0 +1,28 @@
+package com.cycrilabs.vuestra.projects.api.workflows.entity;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import com.cycrilabs.vuestra.jax.rs.ext.base.BaseDTO;
+
+/**
+ * DTO representing a workflow state.
+ * Workflow states represent stages in an issue lifecycle and are displayed as
+ * columns in Kanban boards, ordered by the position field.
+ */
+@Getter
+@Setter
+public class WorkflowStateDTO extends BaseDTO {
+    private String name;
+    private String description;
+    /**
+     * Color for visual representation. Accepts hex codes with '#' prefix (e.g., "#FF5733")
+     * or standard CSS color names (e.g., "blue", "red").
+     */
+    private String color;
+    /**
+     * Position for ordering in Kanban board columns.
+     * Lower values appear first (leftmost).
+     */
+    private Integer position;
+}

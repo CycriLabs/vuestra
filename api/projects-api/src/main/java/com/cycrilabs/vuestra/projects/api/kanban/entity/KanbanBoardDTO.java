@@ -1,0 +1,50 @@
+package com.cycrilabs.vuestra.projects.api.kanban.entity;
+
+import java.util.List;
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import com.cycrilabs.vuestra.jax.rs.ext.base.BaseDTO;
+
+/**
+ * DTO representing a Kanban board linked to a project and workflow.
+ * The board displays workflow states as columns and can define swimlanes
+ * based on filter criteria.
+ */
+@Getter
+@Setter
+public class KanbanBoardDTO extends BaseDTO {
+    /**
+     * Name of the Kanban board.
+     */
+    private String name;
+
+    /**
+     * Description of the board purpose.
+     */
+    private String description;
+
+    /**
+     * Reference to the workflow whose states are used as board columns.
+     */
+    private UUID workflowId;
+
+    /**
+     * Reference to the project this board belongs to.
+     */
+    private UUID projectId;
+
+    /**
+     * List of workflow state IDs that should be visible as columns on this board.
+     * If null or empty, all workflow states are shown.
+     */
+    private List<UUID> visibleStateIds;
+
+    /**
+     * List of swimlane configurations for this board.
+     * Swimlanes are horizontal sections that group issues based on filter criteria.
+     */
+    private List<KanbanBoardSwimlaneDTO> swimlanes;
+}

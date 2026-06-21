@@ -1,0 +1,25 @@
+package com.cycrilabs.vuestra.attachments.api.attachments.entity;
+
+import jakarta.ws.rs.QueryParam;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.SuperBuilder;
+
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+
+@Getter
+@Setter
+@SuperBuilder
+@NoArgsConstructor
+public class AttachmentsFilterParamDTO extends ListRequestParamDTO {
+    @QueryParam("businessModule")
+    private String businessModule;
+    @QueryParam("businessType")
+    private String businessType;
+    @QueryParam("businessIdentifier")
+    private String businessIdentifier;
+    @QueryParam("status")
+    private AttachmentStatus status;
+}

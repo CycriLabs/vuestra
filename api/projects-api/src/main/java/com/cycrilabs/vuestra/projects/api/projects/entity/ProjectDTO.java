@@ -1,0 +1,28 @@
+package com.cycrilabs.vuestra.projects.api.projects.entity;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import com.cycrilabs.vuestra.jax.rs.ext.base.BaseDTO;
+
+@Getter
+@Setter
+public class ProjectDTO extends BaseDTO {
+    /**
+     * Internal unique identifier of the project.
+     */
+    private UUID id;
+    private String issuePatternId;
+    private String title;
+    private String slug;
+    private String description;
+    private ProjectState state;
+    private ProjectType type;
+    private String manager;
+    private LocalDateTime startDate;
+    private LocalDateTime dueDate;
+    private UUID workflowId;
+}

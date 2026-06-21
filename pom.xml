@@ -28,6 +28,8 @@
 
     <modules>
         <module>extensions</module>
+        <module>api</module>
+        <module>services</module>
     </modules>
 
     <properties>

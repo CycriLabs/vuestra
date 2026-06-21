@@ -1,0 +1,40 @@
+package com.cycrilabs.vuestra.projects.api.kanban.entity;
+
+import java.util.List;
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * DTO for updating a Kanban board configuration.
+ * The swimlanes list replaces the existing swimlanes:
+ * - Swimlanes with an id will be updated
+ * - Swimlanes without an id will be created
+ * - Existing swimlanes not in the list will be deleted
+ */
+@Getter
+@Setter
+public class UpdateKanbanBoardDTO {
+    /**
+     * Name of the Kanban board.
+     */
+    private String name;
+
+    /**
+     * Description of the board purpose.
+     */
+    private String description;
+
+    /**
+     * List of workflow state IDs that should be visible as columns on this board.
+     * If null or empty, all workflow states are shown.
+     */
+    private List<UUID> visibleStateIds;
+
+    /**
+     * List of swimlane configurations for this board.
+     * The provided list replaces existing swimlanes.
+     */
+    private List<UpdateKanbanBoardSwimlaneDTO> swimlanes;
+}
