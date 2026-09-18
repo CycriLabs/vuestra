@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -11,16 +12,17 @@ import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Root;
 
-import lombok.RequiredArgsConstructor;
-
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Taggable;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Taggable_;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class TaggablesRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("accounting")
+    EntityManager entityManager;
 
     public Collection<Tag> findByTaggableId(final UUID taggableId, final String type) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();

@@ -23,9 +23,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
@@ -50,7 +47,6 @@ public class Transaction extends BaseEntity {
     @NotNull
     @Enumerated(EnumType.STRING)
     private TransactionStatus status;
-    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     @NotNull
     private BigDecimal amount;
     @NotNull

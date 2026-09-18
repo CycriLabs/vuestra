@@ -3,18 +3,20 @@ package com.cycrilabs.vuestra.blog.core.posts.boundary;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
-
-import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.blog.core.posts.entity.Post;
 import com.cycrilabs.vuestra.blog.core.posts.entity.Post_;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class PostsRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("blog")
+    EntityManager entityManager;
 
     public Post findBySlug(final String slug) {
         try {

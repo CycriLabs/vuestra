@@ -19,6 +19,7 @@
     <modules>
         <module>api</module>
         <module>app</module>
+        <module>bpm-cibseven-impl</module>
         <module>core</module>
         <module>rest-client</module>
         <module>web</module>

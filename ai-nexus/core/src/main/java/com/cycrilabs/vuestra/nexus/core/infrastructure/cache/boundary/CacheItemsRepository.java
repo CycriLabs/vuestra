@@ -1,17 +1,19 @@
 package com.cycrilabs.vuestra.nexus.core.infrastructure.cache.boundary;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 
-import lombok.RequiredArgsConstructor;
-
 import com.cycrilabs.vuestra.nexus.core.infrastructure.cache.entity.CacheItem;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class CacheItemsRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("ai-nexus")
+    EntityManager entityManager;
 
     public CacheItem findByChecksum(final String checksum) {
         try {

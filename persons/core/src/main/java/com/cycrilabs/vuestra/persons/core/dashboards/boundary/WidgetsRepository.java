@@ -4,18 +4,20 @@ import java.text.MessageFormat;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-
-import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.core.dashboards.entity.Widget;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequestScoped
 public class WidgetsRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("persons")
+    EntityManager entityManager;
 
     @Transactional
     public void persist(final Widget entity) {

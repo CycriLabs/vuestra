@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -14,17 +15,18 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-import lombok.RequiredArgsConstructor;
-
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.DataFilterDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry_;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class AccountBalancesRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("accounting")
+    EntityManager entityManager;
 
     public List<AccountBalanceEntry> findByFilter(final Account account,
             final DataFilterDTO filterParams) {

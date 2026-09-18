@@ -1,13 +1,10 @@
 package com.cycrilabs.vuestra.service.api.execution;
 
-import jakarta.enterprise.context.RequestScoped;
-
 import lombok.Builder;
 import lombok.Getter;
 
-@Getter
 @Builder
-@RequestScoped
+@Getter
 public class RequestExecutionContext {
     /**
      * Flag to indicate if the request should be validated only. If true, the request will be

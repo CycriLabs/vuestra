@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -16,8 +17,6 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-import lombok.RequiredArgsConstructor;
-
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
@@ -26,10 +25,13 @@ import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntit
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment_;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class AttachmentsRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("attachments")
+    EntityManager entityManager;
 
     public void persist(final Attachment attachment) {
         entityManager.persist(attachment);

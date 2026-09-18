@@ -3,12 +3,11 @@ package com.cycrilabs.vuestra.business.identifiers.core.definitions.boundary;
 import java.text.MessageFormat;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
-
-import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
@@ -16,10 +15,13 @@ import com.cycrilabs.vuestra.business.identifiers.core.definitions.entity.Busine
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
-@RequiredArgsConstructor
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @ApplicationScoped
 public class BusinessIdentifierDefinitionsRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("business-identifiers")
+    EntityManager entityManager;
 
     public BusinessIdentifierDefinition findByPatternId(final String patternId)
             throws DataNotFoundException {

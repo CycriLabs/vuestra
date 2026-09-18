@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
@@ -30,11 +31,16 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 import com.cycrilabs.vuestra.utility.strings.Slugifier;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @RequestScoped
 public class ProjectsRepository {
-    private final EntityManager entityManager;
     private final RequestExecutionContext requestExecutionContext;
+
+    @Inject
+    @PersistenceUnit("projects")
+    EntityManager entityManager;
 
     @Transactional
     public void persistProject(final Project entity) throws DuplicateEntityKeyException {

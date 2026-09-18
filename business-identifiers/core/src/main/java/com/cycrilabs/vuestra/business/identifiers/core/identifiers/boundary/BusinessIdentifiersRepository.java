@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.business.identifiers.core.identifiers.boundary;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.transaction.Transactional;
@@ -17,11 +18,16 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity_;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @RequestScoped
 public class BusinessIdentifiersRepository {
     private final BusinessIdentifierDefinitionsRepository repository;
-    private final EntityManager entityManager;
+
+    @Inject
+    @PersistenceUnit("business-identifiers")
+    EntityManager entityManager;
 
     @Transactional
     public BusinessIdentifier create(final String patternId)

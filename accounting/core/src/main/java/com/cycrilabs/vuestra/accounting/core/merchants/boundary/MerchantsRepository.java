@@ -5,6 +5,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
 import lombok.RequiredArgsConstructor;
@@ -13,11 +14,16 @@ import com.cycrilabs.vuestra.accounting.core.merchants.entity.Merchant;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @ApplicationScoped
 public class MerchantsRepository {
     private final AuthenticatedUser authenticatedUser;
-    private final EntityManager entityManager;
+
+    @Inject
+    @PersistenceUnit("accounting")
+    EntityManager entityManager;
 
     public void persist(final Merchant entity) {
         entity.setCreator(authenticatedUser.getCreator());

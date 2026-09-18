@@ -8,6 +8,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -22,11 +23,16 @@ import com.cycrilabs.vuestra.notes.core.notes.entity.Note_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @ApplicationScoped
 public class NotesRepository {
     private final AuthenticatedUser authenticatedUser;
-    private final EntityManager entityManager;
+
+    @Inject
+    @PersistenceUnit("notes")
+    EntityManager entityManager;
 
     public void persist(final Note entity) {
         entity.setCreator(authenticatedUser.getCreator());

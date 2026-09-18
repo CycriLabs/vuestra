@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.validation.constraints.NotNull;
@@ -15,11 +16,16 @@ import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 import com.cycrilabs.vuestra.projects.core.issues.entity.IssueRelationship;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @RequestScoped
 public class IssueRelationshipRepository {
-    private final EntityManager entityManager;
     private final IssuesRepository issuesRepository;
+
+    @Inject
+    @PersistenceUnit("projects")
+    EntityManager entityManager;
 
     public void persist(@NotNull final IssueRelationship relationship) {
         entityManager.persist(relationship);

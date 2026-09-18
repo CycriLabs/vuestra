@@ -19,6 +19,7 @@ public class RequestExecutionContextProducer {
     UriInfo uriInfo;
 
     @Produces
+    @RequestScoped
     public RequestExecutionContext createExecutionContext() {
         final Map<String, String> queryParams = createQueryParams();
         return RequestExecutionContext.builder()

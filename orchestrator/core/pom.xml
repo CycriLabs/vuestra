@@ -80,6 +80,10 @@
 
         <dependency>
             <groupId>com.cycrilabs.vuestra</groupId>
+            <artifactId>bpm-cibseven-impl</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.cycrilabs.vuestra</groupId>
             <artifactId>persons-api</artifactId>
         </dependency>
         <dependency>

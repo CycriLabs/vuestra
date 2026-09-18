@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
@@ -33,13 +34,18 @@ import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @RequestScoped
 public class IssuesRepository {
     private static final int BULK_DELETE_BATCH_SIZE = 500;
 
     private final ProjectsRepository projectsRepository;
-    private final EntityManager entityManager;
+
+    @Inject
+    @PersistenceUnit("projects")
+    EntityManager entityManager;
 
     public Stream<Issue> findByFilter(@NotNull final IssuesRequestDTO requestParams) {
         return findByFilter(null, requestParams);
@@ -85,7 +91,7 @@ public class IssuesRepository {
 
     private Set<Predicate> createPredicatesWithJoin(final CriteriaBuilder cb,
             final Root<Issue> root, final String projectSlug,
-            @NotNull final IssuesRequestDTO requestParams) {
+            final IssuesRequestDTO requestParams) {
         if ((Objects.isNull(projectSlug) || projectSlug.isBlank()) && (Objects.isNull(
                 requestParams.getProjects()) || requestParams.getProjects().isEmpty())) {
             // If no projectSlug is provided, return all issues without filtering by project
@@ -107,7 +113,7 @@ public class IssuesRepository {
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Issue> root,
-            @NotNull final IssuesRequestDTO requestParams) {
+            final IssuesRequestDTO requestParams) {
         final Set<Predicate> predicates = new HashSet<>();
         predicates.add(cb.equal(root.get(Issue_.deleted), Boolean.FALSE));
         predicates.add(cb.equal(root.get(Issue_.deleted), Boolean.FALSE));
@@ -119,7 +125,7 @@ public class IssuesRepository {
     }
 
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Issue> root,
-            @NotNull final PageRequestDTO filterParams) {
+            final PageRequestDTO filterParams) {
         final Order createdOrder = cb.desc(root.get(Issue_.CREATED));
 
         if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {

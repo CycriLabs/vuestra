@@ -13,6 +13,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -37,6 +38,7 @@ import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.logging.Log;
 
 @RequiredArgsConstructor
@@ -45,7 +47,10 @@ public class TransactionsRepository {
     private static final int BATCH_SIZE = 50;
 
     private final AuthenticatedUser authenticatedUser;
-    private final EntityManager entityManager;
+
+    @Inject
+    @PersistenceUnit("accounting")
+    EntityManager entityManager;
 
     public void persist(final UUID accountId, final Transaction entity) {
         final Account account = entityManager.getReference(Account.class, accountId);

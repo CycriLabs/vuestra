@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
@@ -12,19 +13,20 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
-import lombok.RequiredArgsConstructor;
-
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogRequestDTO;
 import com.cycrilabs.vuestra.timelogs.core.logs.entity.TimeLog;
 import com.cycrilabs.vuestra.timelogs.core.logs.entity.TimeLog_;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 /**
  * Repository for TimeLog entity operations.
  */
-@RequiredArgsConstructor
 @RequestScoped
 public class TimeLogRepository {
-    private final EntityManager entityManager;
+    @Inject
+    @PersistenceUnit("time-logs")
+    EntityManager entityManager;
 
     /**
      * Persist a time log entity.

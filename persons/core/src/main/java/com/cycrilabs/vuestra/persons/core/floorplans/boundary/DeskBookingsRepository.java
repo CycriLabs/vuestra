@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
@@ -21,12 +22,17 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
+import io.quarkus.hibernate.orm.PersistenceUnit;
+
 @RequiredArgsConstructor
 @RequestScoped
 public class DeskBookingsRepository {
     private final AuthenticatedUser authenticatedUser;
-    private final EntityManager entityManager;
     private final RequestExecutionContext requestExecutionContext;
+
+    @Inject
+    @PersistenceUnit("persons")
+    EntityManager entityManager;
 
     @Transactional
     public void persist(final DeskBooking entity) throws DuplicateEntityKeyException {

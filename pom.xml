@@ -57,7 +57,7 @@
         <!-- Quarkus -->
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.39.4</quarkus.platform.version>
+        <quarkus.platform.version>3.27.5.2</quarkus.platform.version>
         <quarkus-langchain4j.version>1.13.0</quarkus-langchain4j.version>
         <quarkus.jberet.version>2.11.0</quarkus.jberet.version>
         <quarkus.cibseven.version>2.2.0</quarkus.cibseven.version>
@@ -481,6 +481,11 @@
             <!-- Vuestra: Orchestrator -->
             <dependency>
                 <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>bpm-cibseven-impl</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
                 <artifactId>orchestrator-api</artifactId>
                 <version>${vuestra.platform.version}</version>
             </dependency>
@@ -509,6 +514,14 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-junit5</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 
     <build>
         <pluginManagement>
