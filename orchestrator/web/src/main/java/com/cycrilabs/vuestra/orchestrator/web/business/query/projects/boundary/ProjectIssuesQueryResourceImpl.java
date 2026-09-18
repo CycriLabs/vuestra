@@ -5,6 +5,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectIssuesQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssuesQueryResource;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
@@ -20,9 +21,11 @@ public class ProjectIssuesQueryResourceImpl implements ProjectIssuesQueryResourc
 
     @Override
     public ListDTO<IssueDTO> read(final String slug, final IssuesRequestParamDTO requestParams) {
-        return service.read(slug, IssuesRequestDTO.builder()
-                // TODO
-                .build());
+        return service.read(slug,
+                ListRequestParamMapper.apply(IssuesRequestDTO.builder(), requestParams)
+                        .parents(requestParams.getParents())
+                        .projects(requestParams.getProjects())
+                        .build());
     }
 
     @Override

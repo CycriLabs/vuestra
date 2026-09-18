@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.comments.api.comments.boundary.CommentsService;
 import com.cycrilabs.vuestra.comments.api.comments.entity.CommentDTO;
 import com.cycrilabs.vuestra.comments.api.comments.entity.CommentRequestDTO;
 import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectIssuesQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessEntity;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssueCommentsQueryResource;
@@ -24,15 +25,21 @@ public class ProjectIssueCommentsQueryResourceImpl implements ProjectIssueCommen
 
     @Override
     public ListDTO<CommentDTO> read(final String projectSlug, final String businessId,
-            final CommentRequestParamDTO listRequestParamDTO) {
+            final CommentRequestParamDTO requestParams) {
         try {
             final IssueDTO issue = service.read(projectSlug, businessId);
-            listRequestParamDTO.setBusinessType(BusinessEntity.ISSUE.name());
-            listRequestParamDTO.setBusinessIdentifier(
+            requestParams.setBusinessType(BusinessEntity.ISSUE.name());
+            requestParams.setBusinessIdentifier(
                     createCompoundBusinessIdentifier(projectSlug, issue.getBusinessId()));
-            return commentsService.read(CommentRequestDTO.builder()
-                    // TODO
-                    .build());
+            return commentsService.read(
+                    ListRequestParamMapper.apply(CommentRequestDTO.builder(), requestParams)
+                            .businessType(requestParams.getBusinessType())
+                            .businessIdentifier(requestParams.getBusinessIdentifier())
+                            .relatedEntityBusinessType(requestParams.getRelatedEntityBusinessType())
+                            .relatedEntityBusinessIdentifier(
+                                    requestParams.getRelatedEntityBusinessIdentifier())
+                            .build()
+            );
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

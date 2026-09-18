@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.accounting.web.transactions.boundary;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
@@ -19,9 +18,9 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransact
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -31,22 +30,14 @@ public class TransactionsResourceImpl implements TransactionsResource {
 
     @Override
     public ListDTO<TransactionDTO> readAll(final TransactionsFilterParamDTO filterParams) {
-        return controller.read(TransactionsFilterDTO.builder()
-                .startDate(filterParams.getStartDate())
-                .endDate(filterParams.getEndDate())
-                .category(filterParams.getCategory())
-                .description(filterParams.getDescription())
-                .status(filterParams.getStatus())
-                .top(filterParams.getTop())
-                .skip(filterParams.getSkip())
-                .sort(filterParams.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return controller.read(
+                ListRequestParamMapper.apply(TransactionsFilterDTO.builder(), filterParams)
+                        .startDate(filterParams.getStartDate())
+                        .endDate(filterParams.getEndDate())
+                        .category(filterParams.getCategory())
+                        .description(filterParams.getDescription())
+                        .status(filterParams.getStatus())
+                        .build());
     }
 
     @Override

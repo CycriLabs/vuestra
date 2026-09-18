@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.AttachmentsFilterParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.attachments.boundary.AttachmentsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -23,8 +24,12 @@ public class AttachmentsQueryResourceImpl implements AttachmentsQueryResource {
 
     @Override
     public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterParamDTO filter) {
-        return service.readAll(AttachmentsFilterRequestDTO.builder()
-                // TODO
+        return service.readAll(ListRequestParamMapper.apply(AttachmentsFilterRequestDTO.builder(),
+                        filter)
+                .businessModule(filter.getBusinessModule())
+                .businessType(filter.getBusinessType())
+                .businessIdentifier(filter.getBusinessIdentifier())
+                .status(filter.getStatus())
                 .build());
     }
 

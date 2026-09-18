@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.projects.web.milestones.boundary;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
@@ -10,6 +9,7 @@ import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.projects.api.milestones.boundary.MilestonesService;
 import com.cycrilabs.vuestra.projects.api.milestones.entity.CreateMilestoneDTO;
@@ -19,7 +19,6 @@ import com.cycrilabs.vuestra.projects.api.milestones.entity.UpdateMilestoneDTO;
 import com.cycrilabs.vuestra.projects.client.rest.milestones.boundary.ProjectMilestonesResource;
 import com.cycrilabs.vuestra.projects.client.rest.milestones.entity.MilestonesRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
@@ -43,17 +42,9 @@ public class MilestonesResourceImpl implements ProjectMilestonesResource {
     @Override
     public ListDTO<MilestoneDTO> read(final String projectSlug,
             final MilestonesRequestParamDTO queryParams) {
-        return controller.read(projectSlug, MilestonesRequestDTO.builder()
-                .top(queryParams.getTop())
-                .skip(queryParams.getSkip())
-                .sort(queryParams.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return controller.read(projectSlug,
+                ListRequestParamMapper.apply(MilestonesRequestDTO.builder(), queryParams)
+                        .build());
     }
 
     @Override

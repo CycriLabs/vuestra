@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.TransactionsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TransactionsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -18,8 +19,13 @@ public class TransactionsQueryResourceImpl implements TransactionsQueryResource 
 
     @Override
     public ListDTO<TransactionDTO> read(final TransactionsFilterParamDTO filterParams) {
-        return service.read(TransactionsFilterDTO.builder()
-                // TODO
-                .build());
+        return service.read(
+                ListRequestParamMapper.apply(TransactionsFilterDTO.builder(), filterParams)
+                        .description(filterParams.getDescription())
+                        .startDate(filterParams.getStartDate())
+                        .endDate(filterParams.getEndDate())
+                        .status(filterParams.getStatus())
+                        .category(filterParams.getCategory())
+                        .build());
     }
 }

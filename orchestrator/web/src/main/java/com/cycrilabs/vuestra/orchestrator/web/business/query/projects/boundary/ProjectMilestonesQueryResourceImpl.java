@@ -7,6 +7,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectMilestonesQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectMilestonesQueryResource;
 import com.cycrilabs.vuestra.projects.api.milestones.entity.MilestoneDTO;
@@ -23,9 +24,9 @@ public class ProjectMilestonesQueryResourceImpl implements ProjectMilestonesQuer
     @Override
     public ListDTO<MilestoneDTO> read(final String projectSlug,
             final MilestonesRequestParamDTO requestParams) {
-        return service.read(projectSlug, MilestonesRequestDTO.builder()
-                // TODO
-                .build());
+        return service.read(projectSlug,
+                ListRequestParamMapper.apply(MilestonesRequestDTO.builder(), requestParams)
+                        .build());
     }
 
     @Override

@@ -7,6 +7,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.boundary.PersonsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.persons.boundary.PersonsQueryResource;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
@@ -31,8 +32,8 @@ public class PersonsQueryResourceImpl implements PersonsQueryResource {
 
     @Override
     public ListDTO<PersonDTO> read(final PersonsRequestParamDTO requestParams) {
-        return service.read(PersonsRequestDTO.builder()
-                // TODO
+        return service.read(ListRequestParamMapper.apply(PersonsRequestDTO.builder(), requestParams)
+                .personsIds(requestParams.getPersonsIds())
                 .build());
     }
 }

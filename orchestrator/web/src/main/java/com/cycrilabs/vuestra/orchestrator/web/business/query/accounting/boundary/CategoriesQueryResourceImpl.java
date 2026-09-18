@@ -9,10 +9,10 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.CategoriesQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.CategoriesQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -22,9 +22,7 @@ public class CategoriesQueryResourceImpl implements CategoriesQueryResource {
 
     @Override
     public ListDTO<CategoryDTO> read(final ListRequestParamDTO listRequestParam) {
-        return service.read(PageRequestDTO.builder()
-                // TODO
-                .build());
+        return service.read(ListRequestParamMapper.toPageRequest(listRequestParam));
     }
 
     @Override

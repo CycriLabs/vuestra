@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.accounting.web.institutions.boundary;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
@@ -15,9 +14,8 @@ import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
 import com.cycrilabs.vuestra.accounting.api.institutions.entity.UpdateInstitutionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -32,17 +30,7 @@ public class InstitutionsResourceImpl implements InstitutionsResource {
 
     @Override
     public ListDTO<InstitutionDTO> read(final ListRequestParamDTO listRequestParam) {
-        return controller.read(PageRequestDTO.builder()
-                .top(listRequestParam.getTop())
-                .skip(listRequestParam.getSkip())
-                .sort(listRequestParam.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return controller.read(ListRequestParamMapper.toPageRequest(listRequestParam));
     }
 
     @Override

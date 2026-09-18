@@ -9,6 +9,7 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssueRelationshipsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssuesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssueCommentsQueryResource;
@@ -25,7 +26,6 @@ import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -44,9 +44,12 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
 
     @Override
     public ListDTO<ProjectDTO> read(final ProjectsRequestParamDTO requestParams) {
-        return projectsService.read(ProjectsRequestDTO.builder()
-                // TODO
-                .build());
+        return projectsService.read(
+                ListRequestParamMapper.apply(ProjectsRequestDTO.builder(), requestParams)
+                        .title(requestParams.getTitle())
+                        .states(requestParams.getStates())
+                        .types(requestParams.getTypes())
+                        .build());
     }
 
     @Override
@@ -63,9 +66,8 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
             final ListRequestParamDTO requestParams) {
         try {
             final ListDTO<String> projectAssignees =
-                    projectsService.getProjectAssignees(slug, PageRequestDTO.builder()
-                            // TODO
-                            .build());
+                    projectsService.getProjectAssignees(slug,
+                            ListRequestParamMapper.toPageRequest(requestParams));
             if (projectAssignees.getData().isEmpty()) {
                 return new ListDTO<>();
             }

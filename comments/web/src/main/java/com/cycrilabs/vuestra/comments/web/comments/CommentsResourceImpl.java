@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.comments.web.comments;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -18,8 +17,8 @@ import com.cycrilabs.vuestra.comments.api.comments.entity.CreateCommentDTO;
 import com.cycrilabs.vuestra.comments.api.comments.entity.UpdateCommentDTO;
 import com.cycrilabs.vuestra.comments.client.rest.comments.boundary.CommentsResource;
 import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
@@ -49,22 +48,15 @@ public class CommentsResourceImpl implements CommentsResource {
 
     @Override
     public ListDTO<CommentDTO> read(final CommentRequestParamDTO commentRequestParam) {
-        return controller.read(CommentRequestDTO.builder()
-                .businessIdentifier(commentRequestParam.getBusinessIdentifier())
-                .businessType(commentRequestParam.getBusinessType())
-                .relatedEntityBusinessIdentifier(
-                        commentRequestParam.getRelatedEntityBusinessIdentifier())
-                .relatedEntityBusinessType(commentRequestParam.getRelatedEntityBusinessType())
-                .top(commentRequestParam.getTop())
-                .skip(commentRequestParam.getSkip())
-                .sort(commentRequestParam.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return controller.read(
+                ListRequestParamMapper.apply(CommentRequestDTO.builder(), commentRequestParam)
+                        .businessIdentifier(commentRequestParam.getBusinessIdentifier())
+                        .businessType(commentRequestParam.getBusinessType())
+                        .relatedEntityBusinessIdentifier(
+                                commentRequestParam.getRelatedEntityBusinessIdentifier())
+                        .relatedEntityBusinessType(
+                                commentRequestParam.getRelatedEntityBusinessType())
+                        .build());
     }
 
     @Override

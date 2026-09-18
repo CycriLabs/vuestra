@@ -9,10 +9,10 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.tags.entity.TagDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.TagsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TagsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -22,9 +22,7 @@ public class TagsQueryResourceImpl implements TagsQueryResource {
 
     @Override
     public ListDTO<TagDTO> read(final ListRequestParamDTO listRequestParam) {
-        return service.read(PageRequestDTO.builder()
-                // TODO
-                .build());
+        return service.read(ListRequestParamMapper.toPageRequest(listRequestParam));
     }
 
     @Override

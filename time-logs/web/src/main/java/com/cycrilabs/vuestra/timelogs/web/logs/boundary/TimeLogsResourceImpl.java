@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.web.logs.boundary;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.core.Response;
@@ -9,8 +8,8 @@ import jakarta.ws.rs.core.SecurityContext;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.boundary.TimeLogService;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.CreateTimeLogDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogDTO;
@@ -60,22 +59,13 @@ public class TimeLogsResourceImpl implements TimeLogsResource {
     @Override
     public ListDTO<TimeLogDTO> getTimeLogs(final TimeLogRequestParamsDTO queryParams) {
         return timeLogController.getTimeLogs(
-                TimeLogRequestDTO.builder()
+                ListRequestParamMapper.apply(TimeLogRequestDTO.builder(), queryParams)
                         .userId(queryParams.getUserId())
                         .businessIdentifier(queryParams.getBusinessIdentifier())
                         .businessType(queryParams.getBusinessType())
                         .businessModule(queryParams.getBusinessModule())
                         .startTime(queryParams.getStartTime())
                         .endTime(queryParams.getEndTime())
-                        .top(queryParams.getTop())
-                        .skip(queryParams.getSkip())
-                        .sort(queryParams.getSort()
-                                .stream()
-                                .map(sort -> SortRequestDTO.builder()
-                                        .field(sort.getField())
-                                        .order(sort.getOrder())
-                                        .build())
-                                .collect(Collectors.toSet()))
                         .build()
         );
     }
@@ -85,22 +75,13 @@ public class TimeLogsResourceImpl implements TimeLogsResource {
         final String userId = getUserId();
         queryParams.setUserId(userId);
         return timeLogController.getTimeLogs(
-                TimeLogRequestDTO.builder()
+                ListRequestParamMapper.apply(TimeLogRequestDTO.builder(), queryParams)
                         .userId(queryParams.getUserId())
                         .businessIdentifier(queryParams.getBusinessIdentifier())
                         .businessType(queryParams.getBusinessType())
                         .businessModule(queryParams.getBusinessModule())
                         .startTime(queryParams.getStartTime())
                         .endTime(queryParams.getEndTime())
-                        .top(queryParams.getTop())
-                        .skip(queryParams.getSkip())
-                        .sort(queryParams.getSort()
-                                .stream()
-                                .map(sort -> SortRequestDTO.builder()
-                                        .field(sort.getField())
-                                        .order(sort.getOrder())
-                                        .build())
-                                .collect(Collectors.toSet()))
                         .build()
 
         );

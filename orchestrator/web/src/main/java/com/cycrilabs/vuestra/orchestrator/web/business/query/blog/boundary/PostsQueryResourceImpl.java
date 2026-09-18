@@ -7,10 +7,10 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.blog.api.posts.entity.PostDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.blog.boundary.PostsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.PostsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -20,9 +20,7 @@ public class PostsQueryResourceImpl implements PostsQueryResource {
 
     @Override
     public ListDTO<PostDTO> read(final ListRequestParamDTO listRequestParam) {
-        return service.read(PageRequestDTO.builder()
-                // TODO
-                .build());
+        return service.read(ListRequestParamMapper.toPageRequest(listRequestParam));
     }
 
     @Override

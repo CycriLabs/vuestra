@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.attachments.web.attachments.boundary;
 
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.validation.ConstraintViolation;
@@ -25,8 +24,8 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachment
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.boundary.AttachmentsResource;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.AttachmentsFilterParamDTO;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.CreateAttachmentMultipartFormDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -37,21 +36,13 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
 
     @Override
     public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterParamDTO filter) {
-        return controller.find(AttachmentsFilterRequestDTO.builder()
-                .businessModule(filter.getBusinessModule())
-                .businessType(filter.getBusinessType())
-                .businessIdentifier(filter.getBusinessIdentifier())
-                .status(filter.getStatus())
-                .top(filter.getTop())
-                .skip(filter.getSkip())
-                .sort(filter.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return controller.find(
+                ListRequestParamMapper.apply(AttachmentsFilterRequestDTO.builder(), filter)
+                        .businessModule(filter.getBusinessModule())
+                        .businessType(filter.getBusinessType())
+                        .businessIdentifier(filter.getBusinessIdentifier())
+                        .status(filter.getStatus())
+                        .build());
     }
 
     @Override

@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.persons.web.persons.boundary;
 
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
@@ -9,6 +8,7 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
@@ -17,7 +17,6 @@ import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.persons.client.rest.persons.boundary.PersonsResource;
 import com.cycrilabs.vuestra.persons.client.rest.persons.entity.PersonsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
@@ -37,18 +36,10 @@ public class PersonsResourceImpl implements PersonsResource {
 
     @Override
     public ListDTO<PersonDTO> read(final PersonsRequestParamDTO queryParams) {
-        return personsController.read(PersonsRequestDTO.builder()
-                .personsIds(queryParams.getPersonsIds())
-                .top(queryParams.getTop())
-                .skip(queryParams.getSkip())
-                .sort(queryParams.getSort()
-                        .stream()
-                        .map(sort -> SortRequestDTO.builder()
-                                .field(sort.getField())
-                                .order(sort.getOrder())
-                                .build())
-                        .collect(Collectors.toSet()))
-                .build());
+        return personsController.read(
+                ListRequestParamMapper.apply(PersonsRequestDTO.builder(), queryParams)
+                        .personsIds(queryParams.getPersonsIds())
+                        .build());
     }
 
     @Override
