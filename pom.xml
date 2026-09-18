@@ -60,7 +60,7 @@
         <quarkus.platform.version>3.39.4</quarkus.platform.version>
         <quarkus-langchain4j.version>1.13.0</quarkus-langchain4j.version>
         <quarkus.jberet.version>2.11.0</quarkus.jberet.version>
-        <quarkus.cibseven.version>2.0.0</quarkus.cibseven.version>
+        <quarkus.cibseven.version>2.2.0</quarkus.cibseven.version>
         <!-- /Quarkus -->
 
         <!-- Vuestra -->
