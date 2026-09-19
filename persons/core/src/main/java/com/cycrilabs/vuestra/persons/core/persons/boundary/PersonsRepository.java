@@ -56,7 +56,7 @@ public class PersonsRepository {
                 entityManager.flush();
             }
         } catch (final PersistenceException e) {
-            if (e.getCause() instanceof ConstraintViolationException) {
+            if (e instanceof ConstraintViolationException) {
                 final String message =
                         MessageFormat.format("Person with email \"{0}\" already exists.",
                                 entity.getEmail());

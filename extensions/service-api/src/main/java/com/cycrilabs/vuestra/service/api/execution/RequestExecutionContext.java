@@ -2,9 +2,11 @@ package com.cycrilabs.vuestra.service.api.execution;
 
 import lombok.Builder;
 import lombok.Getter;
+import lombok.Setter;
 
 @Builder
 @Getter
+@Setter
 public class RequestExecutionContext {
     /**
      * Flag to indicate if the request should be validated only. If true, the request will be

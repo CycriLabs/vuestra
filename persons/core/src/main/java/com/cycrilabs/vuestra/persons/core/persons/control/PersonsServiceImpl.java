@@ -27,6 +27,16 @@ public class PersonsServiceImpl implements PersonsService {
 
     @Override
     public PersonDTO create(final CreatePersonDTO dto) throws DuplicateEntityKeyException {
+        try {
+            final Person person = repository.readByEmail(dto.getEmail());
+            if (person != null) {
+                throw new DuplicateEntityKeyException(
+                        "Person with email \"" + dto.getEmail() + "\" already exists.");
+            }
+        } catch (final DataNotFoundException e) {
+            // do nothing, this is expected if the person does not exist
+        }
+
         final Person entity = mapper.fromDTO(dto);
         repository.persist(entity);
         return mapper.toDTO(entity);
