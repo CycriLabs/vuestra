@@ -11,12 +11,14 @@ import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.CreateB
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Named
 @Dependent
 public class TaskCreateIssueBusinessIdentifierDefinition extends ServiceTask {
     private final BusinessIdentifierDefinitionsService businessIdentifierDefinitionsService;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     public void execute() {
@@ -29,10 +31,7 @@ public class TaskCreateIssueBusinessIdentifierDefinition extends ServiceTask {
         payload.setStart(1);
 
         try {
-            // TODO ExecutionParamDTO.builder()
-            //                                .validateOnly(validateOnly)
-            //                                .build()
-
+            requestExecutionContext.setValidateOnly(validateOnly);
             final BusinessIdentifierDefinitionDTO result =
                     businessIdentifierDefinitionsService.create(payload);
 
@@ -43,6 +42,5 @@ public class TaskCreateIssueBusinessIdentifierDefinition extends ServiceTask {
         } catch (final Exception e) {
             //TODO
         }
-
     }
 }

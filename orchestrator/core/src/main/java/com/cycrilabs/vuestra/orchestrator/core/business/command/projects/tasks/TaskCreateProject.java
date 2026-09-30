@@ -11,12 +11,14 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Named
 @Dependent
 public class TaskCreateProject extends ServiceTask {
     private final ProjectsService projectsService;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     public void execute() {
@@ -30,9 +32,7 @@ public class TaskCreateProject extends ServiceTask {
             payload.getProject().setIssuePatternId(issuePatternId);
         }
 
-        // TODO:ExecutionParamDTO.builder()
-        //                        .validateOnly(validateOnly)
-        //                        .build()
+        requestExecutionContext.setValidateOnly(validateOnly);
         payload.getProject().setCreator(generalVariableAccessor.getCreator());
         try {
             final ProjectDTO project = projectsService.create(payload.getProject());
