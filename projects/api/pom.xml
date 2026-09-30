@@ -5,7 +5,7 @@
     <parent>
         <groupId>com.cycrilabs.vuestra</groupId>
         <artifactId>projects-parent</artifactId>
-        <version>1.0.0-SNAPSHOT</version>
+        <version>999-SNAPSHOT</version>
     </parent>
 
     <artifactId>projects-api</artifactId>
