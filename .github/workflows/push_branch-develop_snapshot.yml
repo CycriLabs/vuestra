@@ -1,4 +1,4 @@
-name: Backend - Develop - Publish snapshot on push
+name: Backend - Develop - Test on push
 
 on:
   workflow_dispatch:
@@ -6,10 +6,32 @@ on:
     branches:
       - develop
 
+env:
+  JAVA_VERSION: '25'
+  JAVA_DISTRIBUTION: 'temurin'
+
 jobs:
-  publish:
-    name: Publish
-    uses: CycriLabs/eam-gha-workflows/.github/workflows/be_push_branch_snapshot.yml@2
-    secrets: inherit
-    with:
-      java-version: 25
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout [${{ github.head_ref || github.ref_name }}]
+        uses: actions/checkout@v6
+
+      - name: Setup Java ${{ env.JAVA_DISTRIBUTION }} ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'maven'
+
+      - name: Cache maven build cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.m2/build-cache
+          key: ${{ runner.os }}-maven-build-cache-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-maven-build-cache-
+
+      - name: Test
+        run: mvn -B -U -e verify
