@@ -53,6 +53,7 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         } else if (project.getWorkflow() != null) {
             entity.setWorkflowState(project.getWorkflow().resolveInitialState());
         }
+        repository.persistIssue(project, entity);
         return mapper.toDTO(entity);
     }
 

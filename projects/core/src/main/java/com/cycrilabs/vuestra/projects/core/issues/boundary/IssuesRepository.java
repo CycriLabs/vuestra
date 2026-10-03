@@ -33,6 +33,7 @@ import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
 
@@ -42,10 +43,18 @@ public class IssuesRepository {
     private static final int BULK_DELETE_BATCH_SIZE = 500;
 
     private final ProjectsRepository projectsRepository;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Inject
     @PersistenceUnit("projects")
     EntityManager entityManager;
+
+    public void persistIssue(@NotNull final Project project, @NotNull final Issue entity) {
+        if (!requestExecutionContext.isValidateOnly()) {
+            project.addIssue(entity);
+            entityManager.flush();
+        }
+    }
 
     public Stream<Issue> findByFilter(@NotNull final IssuesRequestDTO requestParams) {
         return findByFilter(null, requestParams);

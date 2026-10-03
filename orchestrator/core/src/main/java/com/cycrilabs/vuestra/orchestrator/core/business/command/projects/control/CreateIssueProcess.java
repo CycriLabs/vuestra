@@ -9,7 +9,6 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
-import com.cycrilabs.vuestra.utility.json.JsonUtil;
 
 @RequestScoped
 public class CreateIssueProcess extends BpmnProcess<CreateIssueDTO, IssueDTO> {
@@ -23,7 +22,7 @@ public class CreateIssueProcess extends BpmnProcess<CreateIssueDTO, IssueDTO> {
     @Override
     public IssueDTO createResponseData(final ProcessInstanceResult processResult) {
         final Map<String, Object> variables = processResult.getVariablesAsMap();
-        return JsonUtil.fromJson(variables.get(ProcessConstants.PROCESS_RESULT).toString(),
+        return processVariableConverter.deserialize(variables.get(ProcessConstants.PROCESS_RESULT),
                 IssueDTO.class);
     }
 }
