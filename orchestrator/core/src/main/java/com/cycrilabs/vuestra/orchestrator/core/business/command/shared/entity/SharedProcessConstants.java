@@ -9,7 +9,7 @@ public class SharedProcessConstants {
      * Constant to access the business process variable that stores the internal ID of an entity.
      * Typically, this is a generated value like a UUID or counter.
      */
-    public static final String SYSTEM_IDENTIFIER = "businessType";
+    public static final String SYSTEM_IDENTIFIER = "systemIdentifier";
 
     /**
      * Constant to access the business process variable that stores the business type of entity.
