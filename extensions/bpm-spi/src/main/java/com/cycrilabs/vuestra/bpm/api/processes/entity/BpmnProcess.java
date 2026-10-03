@@ -13,6 +13,16 @@ public abstract class BpmnProcess<T, R> {
 
     public abstract String getProcessId();
 
+    /**
+     * The main process payload which is stored under the {@link ProcessConstants#PAYLOAD} variable
+     * in the process instance.
+     * This is typically the whole request data from the {@link ProcessRequestDTO} but can be a
+     * subset of it.
+     */
+    public Object createProcessPayload(final ProcessRequestDTO<T> request) {
+        return request.getData();
+    }
+
     public Map<String, Object> addVariables(final ProcessRequestDTO<T> request) {
         return Collections.emptyMap();
     }

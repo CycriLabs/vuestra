@@ -68,11 +68,12 @@ public class ProcessVariableCreator {
             }
 
             if (request != null && request.getData() != null) {
+                final Object payload = process.createProcessPayload(request);
                 variables.put(ProcessConstants.PAYLOAD,
-                        processVariableConverter.serialize(request.getData()));
+                        processVariableConverter.serialize(payload));
                 final ProcessRequestMetadataDTO metadata = request.getMetadata();
-                variables.put(ProcessConstants.VALIDATE_ONLY,
-                        Boolean.FALSE); // TODO: get from metadata
+                // TODO: get from metadata
+                variables.put(ProcessConstants.VALIDATE_ONLY, Boolean.FALSE);
             }
 
             return variables;
