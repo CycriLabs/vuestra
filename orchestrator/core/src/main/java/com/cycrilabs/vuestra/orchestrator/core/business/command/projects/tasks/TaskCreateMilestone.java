@@ -13,7 +13,7 @@ import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTa
 import com.cycrilabs.vuestra.projects.api.milestones.boundary.MilestonesService;
 import com.cycrilabs.vuestra.projects.api.milestones.entity.CreateMilestoneDTO;
 import com.cycrilabs.vuestra.projects.api.milestones.entity.MilestoneDTO;
-import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.AbstractEntityException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
@@ -38,9 +38,8 @@ public class TaskCreateMilestone extends ServiceTask {
             if (!validateOnly) {
                 generalVariableAccessor.setProcessResult(milestone);
             }
-        } catch (final DataNotFoundException e) {
-            throw new ProcessValidationError(
-                    MessageFormat.format("Project \"{0}\" is not existing.", projectSlug));
+        } catch (final AbstractEntityException e) {
+            throw new ProcessValidationError(e.getMessage());
         }
     }
 }
