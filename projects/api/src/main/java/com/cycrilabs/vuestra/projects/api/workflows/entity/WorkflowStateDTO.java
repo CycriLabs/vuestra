@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.projects.api.workflows.entity;
 
+import java.util.UUID;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -13,6 +15,10 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 @Getter
 @Setter
 public class WorkflowStateDTO extends BaseDTO {
+    /**
+     * Internal unique identifier of the workflow state, referenced by transitions.
+     */
+    private UUID id;
     private String name;
     private String description;
     /**

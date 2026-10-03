@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.projects.boundary;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -11,11 +12,12 @@ import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.WorkflowsCommandService;
-import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.CreateWorkflowProcess;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateWorkflowPayloadDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.CreateProjectWorkflowProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.DeleteWorkflowProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.UpdateWorkflowProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.entity.SharedProcessConstants;
-import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -27,9 +29,12 @@ public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
 
     @Override
     public ProcessResponseDTO<WorkflowDTO> create(
-            final ProcessRequestDTO<CreateWorkflowDTO> payload,
+            final ProcessRequestDTO<CreateWorkflowPayloadDTO> payload,
             final RequestExecutionContext executionParams) {
-        return processStarter.startProcess(CreateWorkflowProcess.class, payload);
+        // HashMap instead of Map.ofEntries, as the project slug may be null
+        final Map<String, Object> variables = new HashMap<>();
+        variables.put(ProjectProcessConstants.PROJECT_SLUG, payload.getData().getProjectSlug());
+        return processStarter.startProcess(CreateProjectWorkflowProcess.class, payload, variables);
     }
 
     @Override

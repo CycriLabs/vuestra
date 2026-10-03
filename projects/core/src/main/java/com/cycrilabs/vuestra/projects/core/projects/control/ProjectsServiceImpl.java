@@ -63,7 +63,8 @@ public class ProjectsServiceImpl implements ProjectsService {
     public void update(@NotNull final String slug, @NotNull final UpdateProjectDTO project)
             throws DataNotFoundException {
         final Project entity = repository.findBySlug(slug);
-        if (project.getWorkflowId() != null && project.getWorkflowId() != entity.getWorkflowId()) {
+        if (project.getWorkflowId() != null && !project.getWorkflowId()
+                .equals(entity.getWorkflowId())) {
             final Workflow workflow = workflowsRepository.findById(project.getWorkflowId());
             entity.setWorkflow(workflow);
         }
