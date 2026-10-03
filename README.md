@@ -20,3 +20,10 @@ extensible view of the entire organization.
 ```bash
 mvn -pl platform-app -am quarkus:dev
 ```
+
+Database data is kept across restarts. To drop all domain schemas and re-create them from the
+migrations and dev seed data, additionally activate the `reset` profile:
+
+```bash
+mvn -pl platform-app -am quarkus:dev -Dquarkus.profile=dev,reset
+```
