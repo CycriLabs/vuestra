@@ -4,7 +4,8 @@
        xsi:schemaLocation="http://maven.apache.org/BUILD-CACHE-CONFIG/1.4.0 https://maven.apache.org/xsd/build-cache-config-1.4.0.xsd">
 
     <configuration>
-        <enabled>true</enabled>
+        <!-- disabled locally (breaks IntelliJ/quarkus:dev runs where reactor deps resolve to target/classes dirs); CI enables it via -Dmaven.build.cache.enabled=true -->
+        <enabled>false</enabled>
         <local>
             <maxBuildsCached>3</maxBuildsCached>
         </local>

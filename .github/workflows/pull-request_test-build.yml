@@ -35,4 +35,4 @@ jobs:
             ${{ runner.os }}-maven-build-cache-
 
       - name: Test project
-        run: mvn -B -U -e verify
+        run: mvn -B -U -e -Dmaven.build.cache.enabled=true verify
