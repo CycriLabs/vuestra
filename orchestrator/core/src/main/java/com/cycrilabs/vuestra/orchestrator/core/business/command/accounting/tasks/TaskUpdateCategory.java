@@ -9,12 +9,11 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesService;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.utility.json.JsonUtil;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
@@ -39,12 +38,12 @@ public class TaskUpdateCategory extends ServiceTask {
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
                 Log.infof("Validation failed: %s", JsonUtil.toJson(validationResult));
-                throw new BpmnError("VALIDATION_ERROR", JsonUtil.toJson(validationResult));
+                throw new ProcessValidationError(validationResult);
             }
 
             final CategoryDTO result = categoriesService.read(categoryId);
             if (result == null) {
-                throw new BpmnError("VALIDATION_ERROR",
+                throw new ProcessValidationError(
                         MessageFormat.format("Category with ID \"{0}\" not found.", categoryId));
             }
         }
@@ -53,7 +52,7 @@ public class TaskUpdateCategory extends ServiceTask {
             try {
                 categoriesService.update(categoryId, payload);
             } catch (final Exception e) {
-                throw new BpmnError("VALIDATION_ERROR",
+                throw new ProcessValidationError(
                         MessageFormat.format("Could not update category: {0}", e.getMessage()));
             }
         }

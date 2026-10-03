@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessFactory;
 import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessVariableCreator;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
@@ -130,7 +131,9 @@ public class ProcessStarterImpl implements ProcessStarter {
             final ProcessResponseDTO<?> response) {
         final ProcessErrorResponseDTO errorResponse = new ProcessErrorResponseDTO();
         errorResponse.setMetadata(response.getMetadata());
-        errorResponse.setData(processResult.getVariables().get(ProcessConstants.ERROR_PAYLOAD));
+        errorResponse.setData(jsonMapper.fromJson(
+                processResult.getVariables().get(ProcessConstants.ERROR_PAYLOAD).toString(),
+                ProcessErrorDTO.class));
         return new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
                 .entity(errorResponse)
                 .build());

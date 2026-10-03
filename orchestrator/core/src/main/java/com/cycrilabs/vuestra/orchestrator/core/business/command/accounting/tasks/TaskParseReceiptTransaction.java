@@ -9,8 +9,6 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
@@ -20,6 +18,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.nexus.api.receipts.boundary.ReceiptsService;
 import com.cycrilabs.vuestra.nexus.api.receipts.entity.ReceiptDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 
 @RequiredArgsConstructor
@@ -55,7 +54,7 @@ public class TaskParseReceiptTransaction extends ServiceTask {
 
             setVariable(AccountingProcessConstants.CREATE_ACCOUNT_TRANSACTION, createTransaction);
         } catch (final IOException e) {
-            throw new BpmnError("VALIDATION_ERROR", "Could not parse file.");
+            throw new ProcessValidationError( "Could not parse file.");
         }
     }
 }

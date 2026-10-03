@@ -7,13 +7,11 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.tags.boundary.TagsService;
 import com.cycrilabs.vuestra.accounting.api.tags.entity.CreateTagDTO;
 import com.cycrilabs.vuestra.accounting.api.tags.entity.TagDTO;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
-import com.cycrilabs.vuestra.utility.json.JsonUtil;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -33,7 +31,7 @@ public class TaskCreateTransactionsTag extends ServiceTask {
             final List<APIErrorDetailDTO> validationResult =
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
-                throw new BpmnError("VALIDATION_ERROR", JsonUtil.toJson(validationResult));
+                throw new ProcessValidationError(validationResult);
             }
         }
 

@@ -9,15 +9,13 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
-import com.cycrilabs.vuestra.utility.json.JsonUtil;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -37,13 +35,13 @@ public class TaskUpdateAccount extends ServiceTask {
             final List<APIErrorDetailDTO> validationResult =
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
-                throw new BpmnError("VALIDATION_ERROR", JsonUtil.toJson(validationResult));
+                throw new ProcessValidationError(validationResult);
             }
 
             try {
                 final AccountDTO account = accountsService.read(id);
             } catch (final Exception e) {
-                throw new BpmnError("VALIDATION_ERROR",
+                throw new ProcessValidationError(
                         MessageFormat.format("Account with ID \"{0}\" not found.", id));
             }
         }

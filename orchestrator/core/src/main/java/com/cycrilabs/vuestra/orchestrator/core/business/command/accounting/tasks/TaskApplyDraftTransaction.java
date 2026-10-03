@@ -8,8 +8,6 @@ import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;

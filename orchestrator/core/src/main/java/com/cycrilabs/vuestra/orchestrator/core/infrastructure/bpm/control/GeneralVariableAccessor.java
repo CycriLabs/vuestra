@@ -6,6 +6,7 @@ import org.cibseven.bpm.engine.delegate.DelegateExecution;
 
 import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessVariableConverter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessEntity;
 
 public class GeneralVariableAccessor {
@@ -66,5 +67,9 @@ public class GeneralVariableAccessor {
 
     public void setProcessResult(final Object result) {
         setVariable(ProcessConstants.PROCESS_RESULT, result);
+    }
+
+    public void setErrorPayload(final ProcessErrorDTO errorPayload) {
+        setVariable(ProcessConstants.ERROR_PAYLOAD, errorPayload);
     }
 }

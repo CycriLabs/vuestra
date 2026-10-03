@@ -8,8 +8,6 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
@@ -18,6 +16,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilte
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessEntity;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -36,7 +35,7 @@ public class TaskValidateReceiptlessTransactionExistence extends ServiceTask {
             final TransactionDTO transaction = transactionsService.read(payload.getTransactionId());
             assert transaction != null : "Transaction not found but no exception thrown by service";
         } catch (final NotFoundException e) {
-            throw new BpmnError("VALIDATION_ERROR",
+            throw new ProcessValidationError(
                     MessageFormat.format("Transaction with ID \"{0}\" not found.",
                             payload.getTransactionId()));
         }
@@ -49,7 +48,7 @@ public class TaskValidateReceiptlessTransactionExistence extends ServiceTask {
                         .top(Integer.valueOf(1))
                         .build());
         if (attachments.getMeta().getTotalCount().longValue() > 0) {
-            throw new BpmnError("VALIDATION_ERROR",
+            throw new ProcessValidationError(
                     MessageFormat.format("Transaction with ID \"{0}\" already has a receipt.",
                             payload.getTransactionId()));
         }

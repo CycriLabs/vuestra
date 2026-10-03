@@ -9,11 +9,10 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 
 @RequiredArgsConstructor
@@ -29,7 +28,7 @@ public class TaskValidateAccountExists extends ServiceTask {
             final AccountDTO account = accountsService.read(accountId);
             assert account != null : "Account not found but no exception thrown by service";
         } catch (final NotFoundException e) {
-            throw new BpmnError("VALIDATION_ERROR",
+            throw new ProcessValidationError(
                     MessageFormat.format("Account with ID \"{0}\" not found.", accountId));
         }
     }

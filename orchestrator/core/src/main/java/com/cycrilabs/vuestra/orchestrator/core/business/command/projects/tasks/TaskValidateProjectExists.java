@@ -7,10 +7,9 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.ProjectValidator;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 
 @RequiredArgsConstructor
@@ -28,7 +27,7 @@ public class TaskValidateProjectExists extends ServiceTask {
         }
         final boolean projectExists = projectValidator.validateProjectExists(projectSlug);
         if (!projectExists) {
-            throw new BpmnError("VALIDATION_ERROR",
+            throw new ProcessValidationError(
                     MessageFormat.format("Project \"{0}\" is not existing.", projectSlug));
         }
     }

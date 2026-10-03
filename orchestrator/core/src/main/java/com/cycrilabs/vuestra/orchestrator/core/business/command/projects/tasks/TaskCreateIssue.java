@@ -7,9 +7,8 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
@@ -33,8 +32,7 @@ public class TaskCreateIssue extends ServiceTask {
             try {
                 final ProjectDTO project = projectsService.read(projectSlug);
                 if (project.getIssuePatternId() == null) {
-                    throw new BpmnError("VALIDATION_ERROR",
-                            MessageFormat.format(
+                    throw new ProcessValidationError(MessageFormat.format(
                                     "Project \"{0}\" has no defined business identifiers pattern.",
                                     project.getTitle()));
                 }

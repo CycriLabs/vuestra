@@ -7,12 +7,11 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
-import org.cibseven.bpm.engine.delegate.BpmnError;
-
 import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesService;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DeleteCategoryDTO;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 
 import io.quarkus.logging.Log;
@@ -31,8 +30,7 @@ public class TaskValidateTransactionCategoryDeletion extends ServiceTask {
                 && payload.getCategory().equals(payload.getNewCategory())) {
             Log.errorf("Category and new category IDs are the same: %s",
                     payload.getCategory());
-            throw new BpmnError("VALIDATION_ERROR",
-                    "Category and new category IDs cannot be the same.");
+            throw new ProcessValidationError("Category and new category IDs cannot be the same.");
         }
 
         try {
@@ -48,7 +46,7 @@ public class TaskValidateTransactionCategoryDeletion extends ServiceTask {
             }
         } catch (final Exception e) {
             Log.errorf("Validation failed: %s", e.getMessage());
-            throw new BpmnError("VALIDATION_ERROR",
+            throw new ProcessValidationError(
                     MessageFormat.format("Category with ID \"{0}\" not found.",
                             payload.getCategory()));
         }
