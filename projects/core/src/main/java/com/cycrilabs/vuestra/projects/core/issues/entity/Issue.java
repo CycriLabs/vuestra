@@ -92,14 +92,28 @@ public class Issue extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_PARENT_ID, foreignKey = @ForeignKey(name = "fk_parent_issue"))
     private Issue parent;
-    @Column(name = COLUMN_WORKFLOW_STATE_ID, insertable = false, updatable = false)
+    /**
+     * Owns the {@value #COLUMN_WORKFLOW_STATE_ID} column, so that Envers audits state changes by
+     * ID. Envers ignores changes of non-updatable properties, hence the relation is the read-only
+     * side.
+     */
+    @Column(name = COLUMN_WORKFLOW_STATE_ID)
     private UUID workflowStateId;
     @NotAudited
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = COLUMN_WORKFLOW_STATE_ID,
+    @JoinColumn(name = COLUMN_WORKFLOW_STATE_ID, insertable = false, updatable = false,
             foreignKey = @ForeignKey(name = "fk_workflow_state"))
     private WorkflowState workflowState;
+
+    /**
+     * Sets the workflow state together with {@link #workflowStateId}, which is the persisted and
+     * audited side of the association.
+     */
+    public void setWorkflowState(final WorkflowState workflowState) {
+        this.workflowState = workflowState;
+        this.workflowStateId = workflowState != null ? workflowState.getId() : null;
+    }
 
     @Override
     public boolean equals(final Object o) {
