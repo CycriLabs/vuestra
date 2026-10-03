@@ -19,9 +19,9 @@ import com.cycrilabs.vuestra.projects.core.workflows.control.WorkflowMapper;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         uses = { ProjectMapper.class, MilestoneMapper.class, WorkflowMapper.class })
 public interface IssueMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "workflowStateId" })
     @Mapping(target = "parentId", source = "parent.id")
-    @Mapping(target = "workflowStateId", source = "workflowStateId")
+    @Mapping(target = "workflowStateId", source = "workflowState.id")
     IssueDTO toDTO(final Issue entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "project", "milestoneId", "parentId",
@@ -34,7 +34,8 @@ public interface IssueMapper {
             @Mapping(target = "parent", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
-            @Mapping(target = "workflowState", ignore = true)
+            @Mapping(target = "workflowState", ignore = true),
+            @Mapping(target = "workflowStateId", ignore = true)
     })
     Issue fromDTO(final CreateIssueDTO dto);
 
@@ -50,7 +51,8 @@ public interface IssueMapper {
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
-            @Mapping(target = "workflowState", ignore = true)
+            @Mapping(target = "workflowState", ignore = true),
+            @Mapping(target = "workflowStateId", ignore = true)
     })
     void patchDTO(final UpdateIssueDTO dto, @MappingTarget final Issue entity);
 }

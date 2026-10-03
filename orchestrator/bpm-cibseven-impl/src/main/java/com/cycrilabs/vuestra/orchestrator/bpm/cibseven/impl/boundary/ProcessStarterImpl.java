@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO;
@@ -104,9 +105,9 @@ public class ProcessStarterImpl implements ProcessStarter {
         return response;
     }
 
-    private com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult mapProcessResult(
+    private ProcessInstanceResult mapProcessResult(
             final ProcessInstanceWithVariables processResult) {
-        return new com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult(
+        return new ProcessInstanceResult(
                 jsonMapper,
                 processResult.getProcessInstanceId(),
                 processResult.getProcessDefinitionId(),

@@ -88,8 +88,8 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         mapper.patchDTO(issue, entity);
         setMilestoneFromId(entity, issue.getMilestoneId());
         setParentFromId(entity, issue.getParentId());
-        if (issue.getWorkflowStateId() != null
-                && !issue.getWorkflowStateId().equals(entity.getWorkflowStateId())) {
+        if (issue.getWorkflowStateId() != null && !isCurrentWorkflowState(entity,
+                issue.getWorkflowStateId())) {
             validateAndResolveWorkflowStateTransition(entity, issue.getWorkflowStateId(),
                     entity.getProject().getWorkflow());
         }
@@ -169,6 +169,11 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
                                     "Workflow state not found in the project's workflow: "
                                             + workflowStateId);
                         });
+    }
+
+    private boolean isCurrentWorkflowState(final Issue entity, final UUID workflowStateId) {
+        return entity.getWorkflowState() != null
+                && workflowStateId.equals(entity.getWorkflowState().getId());
     }
 
     private void validateAndResolveWorkflowStateTransition(final Issue entity,
