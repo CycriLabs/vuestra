@@ -70,7 +70,8 @@ public class NotesServiceImpl implements NotesService {
                         listRequestParam.getSkip())
                 .map(mapper::toDTO)
                 .toList();
-        final Long count = repository.count();
+        final Long count = repository.countForBusinessEntity(businessModule, businessType,
+                businessIdentifier);
         return new ListDTO<>(result, count);
     }
 }

@@ -18,6 +18,7 @@ import jakarta.persistence.criteria.Root;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
@@ -41,6 +42,7 @@ public class NotesRepository {
 
     public Stream<Note> findAll(final Integer top, final Integer skip) {
         return entityManager.createNamedQuery(Note.FIND_ALL, Note.class)
+                .setParameter(Note.PARAM_EXCLUDED_STATUS, NoteStatus.DELETED)
                 .setFirstResult(skip.intValue())
                 .setMaxResults(top.intValue())
                 .getResultStream();
@@ -48,6 +50,7 @@ public class NotesRepository {
 
     public Long count() {
         return entityManager.createNamedQuery(Note.COUNT_ALL, Long.class)
+                .setParameter(Note.PARAM_EXCLUDED_STATUS, NoteStatus.DELETED)
                 .getSingleResult();
     }
 
@@ -73,7 +76,9 @@ public class NotesRepository {
 
         final Set<Predicate> predicates = createPredicates(cb, root, businessModule, businessType,
                 businessIdentifier);
-        cq.select(root).where(predicates.toArray(Predicate[]::new));
+        cq.select(root)
+                .where(predicates.toArray(Predicate[]::new))
+                .orderBy(cb.asc(root.get(Note_.ORDER_INDEX)), cb.asc(root.get(Note_.ID)));
 
         final TypedQuery<Note> query = entityManager.createQuery(cq);
         query.setFirstResult(skip.intValue());
@@ -83,10 +88,24 @@ public class NotesRepository {
         return query.getResultStream();
     }
 
+    public Long countForBusinessEntity(final String businessModule, final String businessType,
+            final String businessIdentifier) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        final Root<Note> root = cq.from(Note.class);
+
+        final Set<Predicate> predicates = createPredicates(cb, root, businessModule, businessType,
+                businessIdentifier);
+        cq.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
+
+        return entityManager.createQuery(cq).getSingleResult();
+    }
+
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,
             final String businessModule, final String businessType,
             final String businessIdentifier) {
         final Set<Predicate> predicates = new HashSet<>();
+        predicates.add(cb.notEqual(root.get(Note_.STATUS), NoteStatus.DELETED));
         if (Objects.nonNull(businessModule)) {
             predicates.add(cb.equal(root.get(Note_.BUSINESS_MODULE), businessModule));
         }

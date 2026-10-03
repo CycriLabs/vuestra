@@ -6,6 +6,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
@@ -23,6 +24,9 @@ public interface CommandResource {
 
     @Path("blog")
     BlogCommandResource blog();
+
+    @Path("notes")
+    NotesCommandResource notes();
 
     @Path("persons")
     PersonsCommandResource persons();

@@ -20,11 +20,15 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 @Setter
 @Entity
 @Table(name = "notes")
-@NamedQuery(name = Note.FIND_ALL, query = "SELECT n FROM Note n")
-@NamedQuery(name = Note.COUNT_ALL, query = "SELECT COUNT(n) FROM Note n")
+@NamedQuery(name = Note.FIND_ALL,
+        query = "SELECT n FROM Note n WHERE n.status <> :" + Note.PARAM_EXCLUDED_STATUS
+                + " ORDER BY n.orderIndex, n.id")
+@NamedQuery(name = Note.COUNT_ALL,
+        query = "SELECT COUNT(n) FROM Note n WHERE n.status <> :" + Note.PARAM_EXCLUDED_STATUS)
 public class Note extends BaseEntity {
     public static final String FIND_ALL = "Note.findAll";
     public static final String COUNT_ALL = "Note.countAll";
+    public static final String PARAM_EXCLUDED_STATUS = "excludedStatus";
 
     @NotNull
     private String name;
