@@ -71,12 +71,13 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
             if (projectAssignees.getData().isEmpty()) {
                 return new ListDTO<>();
             }
-            return personsService.read(PersonsRequestDTO.builder()
-                    .personsIds(projectAssignees.getData()
-                            .stream()
+            return personsService.read(ListRequestParamMapper.apply(
+                            PersonsRequestDTO.builder(), requestParams)
+                    .personsIds(projectAssignees.getData().stream()
                             .map(UUID::fromString)
                             .collect(Collectors.toSet()))
-                    .build());
+                    .build()
+            );
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
