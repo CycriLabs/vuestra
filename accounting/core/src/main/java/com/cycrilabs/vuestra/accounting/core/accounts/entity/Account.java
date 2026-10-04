@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.accounts.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,6 +10,7 @@ import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
@@ -19,6 +21,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountStatus;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountType;
 import com.cycrilabs.vuestra.accounting.core.institutions.entity.Institution;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
@@ -38,6 +41,14 @@ public class Account extends BaseEntity {
     private String name;
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String description;
+    /**
+     * Type of the account; immutable after creation.
+     */
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(updatable = false)
+    private AccountType type;
+    private String subtype;
     @NotNull
     @Column(length = 3)
     private String currency;
@@ -47,4 +58,16 @@ public class Account extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_INSTITUTION_ID, foreignKey = @ForeignKey(name = "fk_institution"))
     private Institution institution;
+    @OneToOne(mappedBy = "account", fetch = FetchType.LAZY, cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private CreditCardDetails creditCard;
+    @OneToOne(mappedBy = "account", fetch = FetchType.LAZY, cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private LoanDetails loan;
+    @OneToOne(mappedBy = "account", fetch = FetchType.LAZY, cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private PropertyDetails property;
+    @OneToOne(mappedBy = "account", fetch = FetchType.LAZY, cascade = CascadeType.ALL,
+            orphanRemoval = true)
+    private VehicleDetails vehicle;
 }

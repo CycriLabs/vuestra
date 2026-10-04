@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.api.accounts.entity;
 import java.math.BigDecimal;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -25,6 +26,16 @@ public class CreateAccountDTO {
      * The description of the account can be used to store additional information.
      */
     private String description;
+    /**
+     * Type of the account. It cannot be changed after creation.
+     */
+    @NotNull
+    private AccountType type;
+    /**
+     * Optional free-text refinement of the type, e.g. "checking" or "savings" for a
+     * {@link AccountType#DEPOSITORY} account.
+     */
+    private String subtype;
     @NotNull
     @IsoCurrency
     private String currency;
@@ -39,6 +50,26 @@ public class CreateAccountDTO {
      * Institution to which the account belongs.
      */
     private UUID institutionId;
+    /**
+     * Details of a {@link AccountType#CREDIT_CARD} account. Must be empty for other types.
+     */
+    @Valid
+    private CreditCardDetailsDTO creditCard;
+    /**
+     * Details of a {@link AccountType#LOAN} account. Must be empty for other types.
+     */
+    @Valid
+    private LoanDetailsDTO loan;
+    /**
+     * Details of a {@link AccountType#PROPERTY} account. Must be empty for other types.
+     */
+    @Valid
+    private PropertyDetailsDTO property;
+    /**
+     * Details of a {@link AccountType#VEHICLE} account. Must be empty for other types.
+     */
+    @Valid
+    private VehicleDetailsDTO vehicle;
     /**
      * User who is creating the account.
      */
