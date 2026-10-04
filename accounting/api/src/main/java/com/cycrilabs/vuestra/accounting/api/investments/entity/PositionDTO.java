@@ -7,6 +7,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
+
 /**
  * Open position in a security. Amounts are in the currency of the account unless stated
  * otherwise.
@@ -18,6 +21,9 @@ public class PositionDTO {
     private UUID securityId;
     private String ticker;
     private String name;
+    private String isin;
+    private AssetClass assetClass;
+    private AssetSubClass assetSubClass;
     private BigDecimal qty;
     /**
      * Latest price per unit in the {@link #priceCurrency}.
@@ -39,6 +45,10 @@ public class PositionDTO {
      */
     private BigDecimal unrealizedGainPercent;
     private BigDecimal realizedGain;
+    /**
+     * Dividends received from the security after fees.
+     */
+    private BigDecimal dividends;
     /**
      * Share of the position in the market value of all holdings.
      */

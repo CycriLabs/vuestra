@@ -55,4 +55,7 @@ public interface AccountingQueryResource {
 
     @Path("tags")
     TagsQueryResource tags();
+
+    @Path("entries/{entryId}/tags")
+    EntryTagsQueryResource entryTags();
 }

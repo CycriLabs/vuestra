@@ -12,5 +12,6 @@ public class AccountingProcessConstants {
     public static final String UPDATE_ATTACHMENT_STATUS = "updateAttachmentStatus";
     public static final String BUDGET_MONTH = "budgetMonth";
     public static final String CATEGORY_ID = "categoryId";
+    public static final String TAG_ID = "tagId";
 }
 

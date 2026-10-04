@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.balances.boundary.BalancesRepository;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
+import com.cycrilabs.vuestra.accounting.core.tags.control.EntryTagsServiceImpl;
 import com.cycrilabs.vuestra.accounting.core.valuations.boundary.ValuationsRepository;
 import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -38,6 +39,7 @@ public class ValuationsServiceImpl implements ValuationsService {
     private final AccountsRepository accountsRepository;
     private final BalancesRepository balancesRepository;
     private final AccountBalanceSync balanceSync;
+    private final EntryTagsServiceImpl entryTags;
 
     @Override
     public ValuationDTO create(final UUID accountId, final CreateValuationDTO payload)
@@ -46,6 +48,7 @@ public class ValuationsServiceImpl implements ValuationsService {
         final Valuation valuation = persist(account, ValuationKind.CURRENT_ANCHOR,
                 payload.getDate(), payload.getAmount(),
                 payload.getName() == null ? "Valuation" : payload.getName(), payload.getNotes());
+        entryTags.addAll(valuation, payload.getTagIds());
         balanceSync.recalculate(accountId, valuation.getDate());
         return mapper.toDTO(valuation);
     }
@@ -93,6 +96,7 @@ public class ValuationsServiceImpl implements ValuationsService {
             throw new InvalidValuationException(
                     "The opening balance of an account cannot be deleted; update it instead");
         }
+        entryTags.removeAll(valuation);
         repository.remove(valuation);
         balanceSync.recalculate(valuation.getAccountId(), valuation.getDate());
     }

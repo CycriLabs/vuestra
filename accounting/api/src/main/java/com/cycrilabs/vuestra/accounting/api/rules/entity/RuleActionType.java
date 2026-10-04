@@ -22,7 +22,8 @@ public enum RuleActionType {
      */
     SET_EXCLUDED,
     /**
-     * Value: {@code STANDARD} or {@code ONE_TIME}; transfers keep their kind.
+     * Value: {@code STANDARD}, {@code ONE_TIME}, {@code FEE} or {@code INTEREST}; transfers keep
+     * their kind.
      */
     SET_KIND
 }

@@ -13,10 +13,13 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.TradeType;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Taggable;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
@@ -26,8 +29,6 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
  */
 @ApplicationScoped
 public class ReportsRepository {
-    private static final String TAGGABLE_TYPE_TRANSACTION = "transaction";
-
     @Inject
     @PersistenceUnit("accounting")
     EntityManager entityManager;
@@ -45,18 +46,33 @@ public class ReportsRepository {
     }
 
     /**
-     * Finds the tags of the given transactions.
-     *
-     * @return the tag IDs per transaction ID
+     * Finds the final dividends of the period.
      */
-    public Map<UUID, Set<UUID>> findTransactionTags(final Collection<UUID> transactionIds) {
+    public List<Trade> findFinalDividends(final LocalDate start, final LocalDate end) {
+        return entityManager.createNamedQuery(Trade.FIND_BY_TYPE_AND_STATUS_IN_PERIOD,
+                        Trade.class)
+                .setParameter("type", TradeType.DIVIDEND)
+                .setParameter("status", TransactionStatus.FINAL)
+                .setParameter("start", start)
+                .setParameter("end", end)
+                .getResultList();
+    }
+
+    /**
+     * Finds the tags of the given records.
+     *
+     * @param ids the IDs of the records
+     * @param type the {@link TaggableType} of the records
+     * @return the tag IDs per record ID
+     */
+    public Map<UUID, Set<UUID>> findTags(final Collection<UUID> ids, final String type) {
         final Map<UUID, Set<UUID>> tags = new HashMap<>();
-        if (transactionIds.isEmpty()) {
+        if (ids.isEmpty()) {
             return tags;
         }
         entityManager.createNamedQuery(Taggable.FIND_BY_TYPE_AND_TAGGABLE_IDS, Taggable.class)
-                .setParameter("type", TAGGABLE_TYPE_TRANSACTION)
-                .setParameter("ids", transactionIds)
+                .setParameter("type", type)
+                .setParameter("ids", ids)
                 .getResultStream()
                 .forEach(taggable -> tags.computeIfAbsent(taggable.getTaggableId(),
                         id -> new HashSet<>()).add(taggable.getTag().getId()));

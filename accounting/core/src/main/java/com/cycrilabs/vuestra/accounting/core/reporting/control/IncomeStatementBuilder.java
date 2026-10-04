@@ -13,13 +13,17 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.boundary.ExchangeRatesRepository;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.CurrencyConverter;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.reporting.boundary.ReportsRepository;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.IncomeStatementCalculator.CategoryAmount;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.IncomeStatementCalculator.Result;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.IncomeStatementCalculator.StatementEntry;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.Classification;
+import com.cycrilabs.vuestra.accounting.core.reporting.entity.FlowType;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
 
@@ -52,14 +56,39 @@ public class IncomeStatementBuilder {
                 transactions.add(transaction);
             }
         }
-        final Map<UUID, Set<UUID>> tags = repository.findTransactionTags(
-                transactions.stream().map(Transaction::getId).toList());
+        final Map<UUID, Set<UUID>> tags = repository.findTags(
+                transactions.stream().map(Transaction::getId).toList(),
+                TaggableType.TRANSACTION);
 
-        final List<StatementEntry> entries = transactions.stream()
+        final List<StatementEntry> entries = new ArrayList<>(transactions.stream()
                 .map(transaction -> toEntry(transaction, converter, currency,
                         tags.getOrDefault(transaction.getId(), Set.of())))
-                .toList();
+                .toList());
+        entries.addAll(dividends(start, end, currency, counted, converter));
         return IncomeStatementCalculator.calculate(entries);
+    }
+
+    /**
+     * Dividends are uncategorized income of their investment account.
+     */
+    private List<StatementEntry> dividends(final LocalDate start, final LocalDate end,
+            final String currency, final Predicate<Classification> counted,
+            final CurrencyConverter converter) {
+        final List<Trade> dividends = repository.findFinalDividends(start, end)
+                .stream()
+                .filter(dividend -> counted.test(FinancialClassification.classify(dividend)))
+                .toList();
+        final Map<UUID, Set<UUID>> tags = repository.findTags(
+                dividends.stream().map(Trade::getId).toList(), TaggableType.TRADE);
+        return dividends.stream()
+                .map(dividend -> {
+                    final BigDecimal amount =
+                            convert(dividend.getAmount(), dividend, converter, currency);
+                    return new StatementEntry(FlowType.INCOME, amount, dividend.getAccountId(),
+                            null, tags.getOrDefault(dividend.getId(), Set.of()),
+                            List.of(new CategoryAmount(null, amount)));
+                })
+                .toList();
     }
 
     private static StatementEntry toEntry(final Transaction transaction,
@@ -90,9 +119,8 @@ public class IncomeStatementBuilder {
         return item.getCategory() == null ? transactionCategory : item.getCategory().getId();
     }
 
-    private static BigDecimal convert(final BigDecimal amount, final Transaction transaction,
+    private static BigDecimal convert(final BigDecimal amount, final Entry entry,
             final CurrencyConverter converter, final String currency) {
-        return converter.convert(amount, transaction.getCurrency(), currency,
-                transaction.getDate());
+        return converter.convert(amount, entry.getCurrency(), currency, entry.getDate());
     }
 }

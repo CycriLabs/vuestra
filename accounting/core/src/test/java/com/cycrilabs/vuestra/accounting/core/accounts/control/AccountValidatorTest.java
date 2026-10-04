@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountType;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 
 class AccountValidatorTest {
@@ -32,6 +34,22 @@ class AccountValidatorTest {
                 .hasMessageContaining("VEHICLE");
         assertThatThrownBy(() -> AccountValidator.validateDetailsMatchType(AccountType.LOAN,
                 List.of(AccountType.LOAN, AccountType.PROPERTY)))
+                .isInstanceOf(InvalidAccountException.class);
+    }
+
+    @Test
+    void allowsAssetClassesOnlyForAssetAccounts() {
+        assertThatCode(() -> AccountValidator.validateAssetClass(AccountType.PROPERTY,
+                AssetClass.REAL_ESTATE, null)).doesNotThrowAnyException();
+        assertThatCode(() -> AccountValidator.validateAssetClass(AccountType.OTHER_ASSET,
+                AssetClass.COMMODITY, AssetSubClass.PRECIOUS_METAL)).doesNotThrowAnyException();
+        assertThatCode(() -> AccountValidator.validateAssetClass(AccountType.LOAN, null, null))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> AccountValidator.validateAssetClass(AccountType.LOAN,
+                AssetClass.REAL_ESTATE, null))
+                .isInstanceOf(InvalidAccountException.class);
+        assertThatThrownBy(() -> AccountValidator.validateAssetClass(AccountType.CREDIT_CARD,
+                null, AssetSubClass.CASH))
                 .isInstanceOf(InvalidAccountException.class);
     }
 

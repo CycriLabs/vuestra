@@ -29,5 +29,15 @@ public enum TransactionKind {
      * Exceptional income or expense, e.g. moving costs. Counted as income or expense, but not
      * included in budgets.
      */
-    ONE_TIME
+    ONE_TIME,
+    /**
+     * Fee, e.g. a one-time account opening fee or an annual account fee. Counted as expense
+     * (or as income if refunded) and included in budgets.
+     */
+    FEE,
+    /**
+     * Interest earned for lending money, e.g. on a savings account, or paid on an overdraft.
+     * Counted as income or expense and included in budgets.
+     */
+    INTEREST
 }

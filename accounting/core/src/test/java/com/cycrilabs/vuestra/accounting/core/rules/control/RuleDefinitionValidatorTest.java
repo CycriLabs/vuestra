@@ -36,6 +36,16 @@ class RuleDefinitionValidatorTest {
     }
 
     @Test
+    void acceptsKindsRulesCanSet() {
+        for (final String kind : List.of("STANDARD", "ONE_TIME", "FEE", "INTEREST")) {
+            assertThatCode(() -> RuleDefinitionValidator.validate(
+                    List.of(condition(RuleConditionType.NAME, RuleOperator.CONTAINS, "fee")),
+                    List.of(new Action(RuleActionType.SET_KIND, kind))))
+                    .doesNotThrowAnyException();
+        }
+    }
+
+    @Test
     void rejectsInvalidDefinitions() {
         assertInvalid(List.of(), ACTIONS);
         assertInvalid(List.of(condition(RuleConditionType.NAME, RuleOperator.CONTAINS, "x")),

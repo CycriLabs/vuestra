@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.accounting.api.investments.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -13,9 +14,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Buys or sells a security in an investment or crypto account. The cash of the account changes
- * by the traded value (converted into the currency of the account at the trade date) and the
- * fee.
+ * Buys or sells a security or records a dividend in an investment or crypto account. The cash of
+ * the account changes by the traded value (converted into the currency of the account at the
+ * trade date) and the fee.
  */
 @Getter
 @Setter
@@ -27,11 +28,14 @@ public class CreateTradeDTO {
     private TradeType type;
     @NotNull
     private LocalDate date;
+    /**
+     * Traded quantity; for dividends the quantity the dividend is paid for.
+     */
     @NotNull
     @Positive
     private BigDecimal qty;
     /**
-     * Price per unit in the currency of the security.
+     * Price per unit in the currency of the security; for dividends the dividend per unit.
      */
     @NotNull
     @Positive
@@ -42,4 +46,8 @@ public class CreateTradeDTO {
     @PositiveOrZero
     private BigDecimal fee;
     private String notes;
+    /**
+     * Tags to add to the trade.
+     */
+    private Set<UUID> tagIds;
 }

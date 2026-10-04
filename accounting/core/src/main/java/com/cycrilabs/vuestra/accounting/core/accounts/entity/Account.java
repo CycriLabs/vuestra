@@ -24,6 +24,8 @@ import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountStatus;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountType;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.institutions.entity.Institution;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
@@ -51,6 +53,13 @@ public class Account extends BaseEntity {
     @Column(updatable = false)
     private AccountType type;
     private String subtype;
+    /**
+     * Asset class of a valuable asset; only for asset accounts.
+     */
+    @Enumerated(EnumType.STRING)
+    private AssetClass assetClass;
+    @Enumerated(EnumType.STRING)
+    private AssetSubClass assetSubClass;
     @NotNull
     @Column(length = 3)
     private String currency;

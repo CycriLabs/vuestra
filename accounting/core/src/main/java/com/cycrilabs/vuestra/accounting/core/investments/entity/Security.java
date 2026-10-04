@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.core.investments.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
@@ -9,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
 /**
@@ -25,9 +29,11 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         SELECT s FROM Security s
         WHERE UPPER(s.ticker) = UPPER(:ticker)
             AND COALESCE(s.exchangeOperatingMic, '') = COALESCE(:exchangeOperatingMic, '')""")
+@NamedQuery(name = Security.FIND_BY_ISIN, query = "SELECT s FROM Security s WHERE s.isin = :isin")
 public class Security extends BaseEntity {
     public static final String FIND_ALL = "Security.findAll";
     public static final String FIND_BY_IDENTITY = "Security.findByIdentity";
+    public static final String FIND_BY_ISIN = "Security.findByIsin";
 
     @NotNull
     private String ticker;
@@ -47,4 +53,13 @@ public class Security extends BaseEntity {
     @NotNull
     @Column(length = 3)
     private String currency;
+    /**
+     * ISO 6166 International Securities Identification Number; unique if given.
+     */
+    @Column(length = 12)
+    private String isin;
+    @Enumerated(EnumType.STRING)
+    private AssetClass assetClass;
+    @Enumerated(EnumType.STRING)
+    private AssetSubClass assetSubClass;
 }

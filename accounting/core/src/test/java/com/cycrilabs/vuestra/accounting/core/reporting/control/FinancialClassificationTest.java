@@ -9,6 +9,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.TradeType;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
@@ -30,6 +31,10 @@ class FinancialClassificationTest {
             "LOAN_PAYMENT,   950,  TRANSFER, false, false",
             "ONE_TIME,       -4500, EXPENSE, true,  false",
             "ONE_TIME,       2000, INCOME,   true,  false",
+            "FEE,            -25,  EXPENSE,  true,  true",
+            "FEE,            25,   INCOME,   true,  true",
+            "INTEREST,       12,   INCOME,   true,  true",
+            "INTEREST,       -8,   EXPENSE,  true,  true",
     })
     void classifiesFinalTransactions(final TransactionKind kind, final BigDecimal amount,
             final FlowType flowType, final boolean includedInReports,
@@ -77,6 +82,21 @@ class FinancialClassificationTest {
 
         assertThat(FinancialClassification.classify(trade))
                 .isEqualTo(new Classification(FlowType.TRADE, false, false));
+    }
+
+    @Test
+    void dividendsAreIncome() {
+        final Trade dividend = new Trade();
+        dividend.setType(TradeType.DIVIDEND);
+        dividend.setStatus(TransactionStatus.FINAL);
+        dividend.setAmount(new BigDecimal("42"));
+
+        assertThat(FinancialClassification.classify(dividend))
+                .isEqualTo(new Classification(FlowType.INCOME, true, true));
+
+        dividend.setExcluded(true);
+        assertThat(FinancialClassification.classify(dividend))
+                .isEqualTo(new Classification(FlowType.INCOME, false, false));
     }
 
     private static Transaction transaction(final TransactionKind kind, final BigDecimal amount,

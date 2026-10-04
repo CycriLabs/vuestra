@@ -11,6 +11,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.validation.constraints.IsoCurrency;
 
 @Getter
@@ -36,6 +38,12 @@ public class CreateAccountDTO {
      * {@link AccountType#DEPOSITORY} account.
      */
     private String subtype;
+    /**
+     * Asset class of a valuable asset, e.g. {@link AssetClass#REAL_ESTATE} for a property. Only
+     * for asset accounts.
+     */
+    private AssetClass assetClass;
+    private AssetSubClass assetSubClass;
     @NotNull
     @IsoCurrency
     private String currency;

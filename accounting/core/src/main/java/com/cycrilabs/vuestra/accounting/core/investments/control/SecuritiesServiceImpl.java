@@ -39,12 +39,16 @@ public class SecuritiesServiceImpl implements SecuritiesService {
             throw new InvalidInvestmentException("A security with ticker " + ticker
                     + " already exists on this exchange");
         }
+        validateIsin(payload.getIsin(), null);
         final Security security = new Security();
         security.setTicker(ticker);
         security.setName(payload.getName());
         security.setExchangeOperatingMic(payload.getExchangeOperatingMic());
         security.setCountryCode(payload.getCountryCode());
         security.setCurrency(payload.getCurrency());
+        security.setIsin(emptyToNull(payload.getIsin()));
+        security.setAssetClass(payload.getAssetClass());
+        security.setAssetSubClass(payload.getAssetSubClass());
         repository.persist(security);
         return toDTO(security);
     }
@@ -59,6 +63,35 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         if (payload.getCountryCode() != null) {
             security.setCountryCode(payload.getCountryCode());
         }
+        if (payload.getIsin() != null) {
+            validateIsin(payload.getIsin(), security.getId());
+            security.setIsin(emptyToNull(payload.getIsin()));
+        }
+        if (payload.getAssetClass() != null) {
+            security.setAssetClass(payload.getAssetClass());
+        }
+        if (payload.getAssetSubClass() != null) {
+            security.setAssetSubClass(payload.getAssetSubClass());
+        }
+    }
+
+    /**
+     * An ISIN identifies exactly one security.
+     */
+    private void validateIsin(final String isin, final UUID securityId) {
+        if (isin == null || isin.isEmpty()) {
+            return;
+        }
+        repository.findSecurityByIsin(isin)
+                .filter(other -> !other.getId().equals(securityId))
+                .ifPresent(other -> {
+                    throw new InvalidInvestmentException("The ISIN " + isin
+                            + " is already used by the security " + other.getTicker());
+                });
+    }
+
+    private static String emptyToNull(final String value) {
+        return value == null || value.isEmpty() ? null : value;
     }
 
     @Override
@@ -68,7 +101,9 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                 .stream()
                 .filter(security -> text.isEmpty()
                         || security.getTicker().toLowerCase(Locale.ROOT).contains(text)
-                        || security.getName().toLowerCase(Locale.ROOT).contains(text))
+                        || security.getName().toLowerCase(Locale.ROOT).contains(text)
+                        || security.getIsin() != null
+                        && security.getIsin().toLowerCase(Locale.ROOT).contains(text))
                 .map(SecuritiesServiceImpl::toDTO)
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
@@ -125,6 +160,9 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         dto.setExchangeOperatingMic(security.getExchangeOperatingMic());
         dto.setCountryCode(security.getCountryCode());
         dto.setCurrency(security.getCurrency());
+        dto.setIsin(security.getIsin());
+        dto.setAssetClass(security.getAssetClass());
+        dto.setAssetSubClass(security.getAssetSubClass());
         dto.setCreator(security.getCreator());
         dto.setCreated(security.getCreated());
         dto.setUpdated(security.getUpdated());

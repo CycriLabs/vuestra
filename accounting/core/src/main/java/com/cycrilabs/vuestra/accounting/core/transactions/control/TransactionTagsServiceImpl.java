@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.accounting.core.tags.boundary.TaggablesRepository;
 import com.cycrilabs.vuestra.accounting.core.tags.boundary.TagsRepository;
 import com.cycrilabs.vuestra.accounting.core.tags.control.TagMapper;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -24,8 +25,6 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @Transactional
 @RequestScoped
 public class TransactionTagsServiceImpl implements TransactionTagsService {
-    private static final String TAGGABLE_TYPE = "transaction";
-
     private final TransactionsRepository transactionsRepository;
     private final TaggablesRepository repository;
     private final TagsRepository tagRepository;
@@ -34,7 +33,8 @@ public class TransactionTagsServiceImpl implements TransactionTagsService {
     @Override
     public ListDTO<TagDTO> readAll(final UUID transactionId) throws DataNotFoundException {
         final Transaction transaction = transactionsRepository.findById(transactionId);
-        final List<TagDTO> data = repository.findByTaggableId(transaction.getId(), TAGGABLE_TYPE)
+        final List<TagDTO> data = repository
+                .findByTaggableId(transaction.getId(), TaggableType.TRANSACTION)
                 .stream()
                 .map(mapper::toDTO)
                 .toList();
@@ -46,6 +46,6 @@ public class TransactionTagsServiceImpl implements TransactionTagsService {
             throws DataNotFoundException {
         final Transaction transaction = transactionsRepository.findById(transactionId);
         final Tag tag = tagRepository.findById(payload.getTagId());
-        repository.persist(transaction.getId(), tag, TAGGABLE_TYPE);
+        repository.persist(transaction.getId(), tag, TaggableType.TRANSACTION);
     }
 }

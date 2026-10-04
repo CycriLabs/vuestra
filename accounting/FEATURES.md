@@ -19,7 +19,7 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   `externalId`, `importId` and `lockedAttributes`. Subtypes: `Transaction`, `Valuation`, `Trade`.
 - **Auditing:** ledger entities are audited with Hibernate Envers (validity audit strategy,
   accounting `RevisionInfo`).
-- **Schema:** Flyway migrations `V1`–`V12` in `core/src/main/resources/db/migration/accounting`;
+- **Schema:** Flyway migrations `V1`–`V13` in `core/src/main/resources/db/migration/accounting`;
   data is migrated, never dropped.
 
 ## Institutions
@@ -31,6 +31,11 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 
 - Create, update, read and list accounts with name, description, currency, institution, type and
   free-text subtype.
+- **Valuable assets** (e.g. luxury items, real estate, private companies) are asset accounts
+  whose value is recorded with valuations. Asset accounts can have an asset class and sub class
+  (see [Investments](#investments)); existing property accounts were migrated to REAL_ESTATE.
+- **Liabilities** (mortgages, personal loans, credit cards) are LOAN, CREDIT_CARD or
+  OTHER_LIABILITY accounts; their outstanding amount is recorded with valuations.
 - **Account types** with derived classification and balance type:
 
   | Type            | Classification | Balance type |
@@ -74,8 +79,11 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   - `CC_PAYMENT`: credit card bill payment, not counted again as expense
   - `LOAN_PAYMENT`: loan installment, the outflow counts as expense and is included in budgets
   - `ONE_TIME`: income or expense excluded from budgets
+  - `FEE`: fee, e.g. a one-time opening fee or an annual account fee; expense (income if
+    refunded), included in budgets
+  - `INTEREST`: interest earned (income) or paid (expense), included in budgets
 - **Excluded transactions** are kept in balances, but left out of reports and budgets.
-- **Tags:** add tags to transactions and list them.
+- **Tags:** see [Merchants and tags](#merchants-and-tags).
 - **Merchants and categories** can be assigned per transaction (categories also per item).
 - **Locked attributes:** manually changed category, merchant, excluded flag or kind are locked, so
   rules never overwrite them.
@@ -111,6 +119,8 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 ## Merchants and tags
 
 - Create, update, read and list merchants (name, color, icon URL) and tags (name, color).
+- **Entry tags:** add, remove and list the tags of any ledger entry (transaction, trade or
+  valuation) via `entries/{entryId}/tags`. Trades and valuations can also be tagged on creation.
 
 ## Transfers
 
@@ -165,7 +175,8 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 ## Reports
 
 - **Income statement** for a period, in a reporting currency: income, expense, net, savings rate,
-  totals per root category, merchant, account and tag. The reporting currency defaults to
+  totals per root category, merchant, account and tag. Dividends count as uncategorized income
+  of their account. The reporting currency defaults to
   `vuestra.accounting.reporting.currency` (default EUR).
 - **Net worth** series (assets minus liabilities) per DAY, WEEK or MONTH from the daily balances.
 - `FinancialClassification` is the single place that decides whether an entry is income,
@@ -186,15 +197,24 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 
 ## Investments
 
-- **Securities:** create, update, search and read securities (ticker, name, exchange MIC, country,
-  currency); set and list prices per date.
-- **Trades:** BUY / SELL entries on investment accounts with security, date, quantity, price, fee
-  and notes; create, list, read and delete them. Selling more than the held quantity is rejected.
+- **Securities:** create, update, search and read securities (ticker, name, ISIN, exchange MIC,
+  country, currency, asset class and sub class); set and list prices per date. The ISIN is
+  validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
+- **Asset classes:** COMMODITY, EQUITY, FIXED_INCOME, LIQUIDITY, REAL_ESTATE; **sub classes:**
+  BOND, CASH, COMMODITY, CRYPTOCURRENCY, ETF, MUTUAL_FUND, PRECIOUS_METAL, PRIVATE_EQUITY, STOCK.
+  Class and sub class are independent of each other.
+- **Trades:** BUY / SELL / DIVIDEND entries on investment accounts with security, date, quantity,
+  price, fee, notes and tags; create, list, read and delete them. Selling more than the held
+  quantity is rejected.
+- **Dividends:** quantity and dividend per unit of a security; the account receives the dividend
+  minus the fee. Dividends do not change the holdings and count as income in reports and
+  budgets.
 - **Holdings:** daily quantity per security, valued with the latest price on or before the day
   (or the latest trade price).
 - **Portfolio:** cash balance, holdings value, total value, cost basis, unrealized and realized
-  gain, and per position quantity, price, market value, average cost, unrealized gain (absolute
-  and in percent), realized gain and allocation.
+  gain, dividend income, and per position quantity, price, market value, average cost,
+  unrealized gain (absolute and in percent), realized gain, dividends, allocation, ISIN and asset
+  class.
 - Cost basis uses the weighted average method behind a `CostBasisStrategy` interface.
 
 ## Rules
@@ -206,8 +226,8 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   - account equals
   - category equals / is empty
   - absolute amount equals / greater than / less than
-- **Actions:** set category, set merchant, add tag, set excluded, set kind (STANDARD or ONE_TIME;
-  transfers keep their kind).
+- **Actions:** set category, set merchant, add tag, set excluded, set kind (STANDARD, ONE_TIME,
+  FEE or INTEREST; transfers keep their kind).
 - Active rules run once when a transaction is created (single and bulk), each evaluating the
   transaction as it was before any rule ran; locked attributes are never changed.
 - **Apply a rule to existing transactions**, optionally as a dry run that only reports how many

@@ -8,6 +8,9 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
+import com.cycrilabs.vuestra.validation.constraints.Isin;
 import com.cycrilabs.vuestra.validation.constraints.IsoCurrency;
 
 @Getter
@@ -35,4 +38,11 @@ public class CreateSecurityDTO {
     @NotNull
     @IsoCurrency
     private String currency;
+    /**
+     * ISO 6166 International Securities Identification Number, e.g. {@code US0378331005}.
+     */
+    @Isin
+    private String isin;
+    private AssetClass assetClass;
+    private AssetSubClass assetSubClass;
 }

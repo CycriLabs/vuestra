@@ -41,4 +41,7 @@ public interface AccountingCommandResource {
 
     @Path("tags")
     TagsCommandResource tags();
+
+    @Path("entries/{entryId}/tags")
+    EntryTagsCommandResource entryTags();
 }

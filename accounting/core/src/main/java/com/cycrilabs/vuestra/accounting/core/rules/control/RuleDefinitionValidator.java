@@ -18,6 +18,12 @@ import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEvaluator.Conditi
  * parsed and compound conditions have nested conditions.
  */
 public final class RuleDefinitionValidator {
+    /**
+     * Kinds rules can set; the kinds of transfers are only set by transfers.
+     */
+    private static final List<String> RULE_KINDS = List.of(TransactionKind.STANDARD.name(),
+            TransactionKind.ONE_TIME.name(), TransactionKind.FEE.name(),
+            TransactionKind.INTEREST.name());
     private static final Map<RuleConditionType, Set<RuleOperator>> OPERATORS = Map.of(
             RuleConditionType.NAME, Set.of(RuleOperator.CONTAINS, RuleOperator.EQUALS),
             RuleConditionType.MERCHANT, Set.of(RuleOperator.EQUALS, RuleOperator.IS_EMPTY),
@@ -81,10 +87,9 @@ public final class RuleDefinitionValidator {
                 }
             }
             case SET_KIND -> {
-                if (!TransactionKind.STANDARD.name().equals(action.value())
-                        && !TransactionKind.ONE_TIME.name().equals(action.value())) {
+                if (!RULE_KINDS.contains(action.value())) {
                     throw new InvalidRuleException(
-                            "Rules can only set the kinds STANDARD and ONE_TIME");
+                            "Rules can only set the kinds " + RULE_KINDS);
                 }
             }
         }

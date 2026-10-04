@@ -35,6 +35,7 @@ import com.cycrilabs.vuestra.accounting.core.rules.entity.Rule;
 import com.cycrilabs.vuestra.accounting.core.rules.entity.RuleAction;
 import com.cycrilabs.vuestra.accounting.core.rules.entity.RuleCondition;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -96,8 +97,9 @@ public class RulesServiceImpl implements RulesService {
         final boolean dryRun = payload != null && payload.isDryRun();
         final List<Transaction> transactions = reportsRepository.findFinalTransactions(
                 rule.getEffectiveDate() == null ? EARLIEST : rule.getEffectiveDate(), LATEST);
-        final Map<UUID, Set<UUID>> tags = reportsRepository.findTransactionTags(
-                transactions.stream().map(Transaction::getId).toList());
+        final Map<UUID, Set<UUID>> tags = reportsRepository.findTags(
+                transactions.stream().map(Transaction::getId).toList(),
+                TaggableType.TRANSACTION);
 
         int matched = 0;
         int changed = 0;

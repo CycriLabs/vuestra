@@ -18,14 +18,15 @@ public class TradeDTO extends BaseDTO {
     private UUID accountId;
     private UUID securityId;
     private String ticker;
+    private String isin;
     private TradeType type;
     private LocalDate date;
     /**
-     * Traded quantity (always positive).
+     * Traded quantity (always positive); for dividends the quantity they were paid for.
      */
     private BigDecimal qty;
     /**
-     * Price per unit in the currency of the security.
+     * Price per unit in the currency of the security; for dividends the dividend per unit.
      */
     private BigDecimal price;
     /**
@@ -34,7 +35,7 @@ public class TradeDTO extends BaseDTO {
     private BigDecimal value;
     private BigDecimal fee;
     /**
-     * Cash effect on the account (negative for buys).
+     * Cash effect on the account (negative for buys, positive for sells and dividends).
      */
     private BigDecimal amount;
     private String currency;

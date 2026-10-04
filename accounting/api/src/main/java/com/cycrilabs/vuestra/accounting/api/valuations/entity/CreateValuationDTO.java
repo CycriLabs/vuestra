@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.api.valuations.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Set;
+import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 
@@ -28,4 +30,8 @@ public class CreateValuationDTO {
      */
     private String name;
     private String notes;
+    /**
+     * Tags to add to the valuation.
+     */
+    private Set<UUID> tagIds;
 }

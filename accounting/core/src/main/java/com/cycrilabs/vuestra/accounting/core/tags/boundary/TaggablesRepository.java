@@ -42,6 +42,24 @@ public class TaggablesRepository {
         return entityManager.createQuery(query).getResultList();
     }
 
+    /**
+     * Removes all tags of the record, e.g. before the record is deleted.
+     */
+    public void removeAll(final UUID taggableId, final String type) {
+        entityManager.createNamedQuery(Taggable.DELETE_BY_TAGGABLE)
+                .setParameter("type", type)
+                .setParameter("taggableId", taggableId)
+                .executeUpdate();
+    }
+
+    public void remove(final UUID taggableId, final UUID tagId, final String type) {
+        entityManager.createNamedQuery(Taggable.DELETE_BY_TAGGABLE_AND_TAG)
+                .setParameter("type", type)
+                .setParameter("taggableId", taggableId)
+                .setParameter("tagId", tagId)
+                .executeUpdate();
+    }
+
     public void persist(final UUID id, final Tag tag, final String type) {
         final Taggable taggable = new Taggable();
         taggable.setTag(tag);

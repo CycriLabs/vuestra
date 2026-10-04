@@ -8,6 +8,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 @Getter
@@ -33,6 +35,12 @@ public class AccountDTO extends BaseDTO {
      * {@link AccountType#DEPOSITORY} account.
      */
     private String subtype;
+    /**
+     * Asset class of a valuable asset, e.g. {@link AssetClass#REAL_ESTATE} for a property. Only
+     * for asset accounts.
+     */
+    private AssetClass assetClass;
+    private AssetSubClass assetSubClass;
     private String currency;
     private AccountStatus status;
     private InstitutionDTO institution;

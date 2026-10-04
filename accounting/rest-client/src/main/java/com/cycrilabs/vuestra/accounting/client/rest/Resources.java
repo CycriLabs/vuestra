@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.Securit
 import com.cycrilabs.vuestra.accounting.client.rest.merchants.boundary.MerchantsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.reports.boundary.ReportsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.rules.boundary.RulesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.EntryTagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.TagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.AccountTransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionTagsResource;
@@ -72,4 +73,7 @@ public interface Resources {
 
     @Path("tags")
     TagsResource tags();
+
+    @Path("entries/{entryId}/tags")
+    EntryTagsResource entryTags();
 }

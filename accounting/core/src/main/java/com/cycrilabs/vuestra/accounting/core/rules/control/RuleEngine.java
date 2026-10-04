@@ -26,6 +26,7 @@ import com.cycrilabs.vuestra.accounting.core.rules.entity.RuleApplication;
 import com.cycrilabs.vuestra.accounting.core.rules.entity.RuleCondition;
 import com.cycrilabs.vuestra.accounting.core.tags.boundary.TaggablesRepository;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
+import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 
 /**
@@ -35,8 +36,6 @@ import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 @RequiredArgsConstructor
 @RequestScoped
 public class RuleEngine {
-    private static final String TAGGABLE_TYPE_TRANSACTION = "transaction";
-
     private final RulesRepository repository;
     private final TaggablesRepository taggablesRepository;
 
@@ -79,7 +78,7 @@ public class RuleEngine {
                 if (RuleEvaluator.TAGS.equals(change.attribute())) {
                     taggablesRepository.persist(transaction.getId(),
                             repository.getReference(Tag.class, UUID.fromString(change.to())),
-                            TAGGABLE_TYPE_TRANSACTION);
+                            TaggableType.TRANSACTION);
                 }
             }
             final RuleApplication log = new RuleApplication();

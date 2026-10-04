@@ -47,6 +47,8 @@ public interface AccountMapper {
             @Mapping(source = "name", target = "name"),
             @Mapping(source = "description", target = "description"),
             @Mapping(source = "subtype", target = "subtype"),
+            @Mapping(source = "assetClass", target = "assetClass"),
+            @Mapping(source = "assetSubClass", target = "assetSubClass"),
             @Mapping(source = "currency", target = "currency"),
             @Mapping(source = "status", target = "status"),
             @Mapping(source = "institutionId", target = "institution"),

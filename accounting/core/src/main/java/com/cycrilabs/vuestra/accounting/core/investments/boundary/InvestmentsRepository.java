@@ -80,6 +80,13 @@ public class InvestmentsRepository {
                 .findFirst();
     }
 
+    public Optional<Security> findSecurityByIsin(final String isin) {
+        return entityManager.createNamedQuery(Security.FIND_BY_ISIN, Security.class)
+                .setParameter("isin", isin)
+                .getResultStream()
+                .findFirst();
+    }
+
     public Optional<SecurityPrice> findPrice(final Security security, final LocalDate date) {
         return entityManager.createNamedQuery(SecurityPrice.FIND_BY_SECURITY_AND_DATE,
                         SecurityPrice.class)

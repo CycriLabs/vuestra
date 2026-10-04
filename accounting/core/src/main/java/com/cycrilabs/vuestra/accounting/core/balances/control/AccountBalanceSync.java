@@ -101,7 +101,11 @@ public class AccountBalanceSync {
         if (account.getType().balanceType() != AccountBalanceType.INVESTMENT) {
             return null;
         }
-        final List<Trade> trades = investmentsRepository.findFinalTrades(account.getId());
+        // dividends do not change the quantities held
+        final List<Trade> trades = investmentsRepository.findFinalTrades(account.getId())
+                .stream()
+                .filter(trade -> !trade.isDividend())
+                .toList();
         if (trades.isEmpty()) {
             investmentsRepository.replaceHoldings(account.getId(), List.of());
             return null;
@@ -178,6 +182,9 @@ public class AccountBalanceSync {
         return switch (entry) {
             case final Valuation valuation ->
                     Movement.valuation(valuation.getDate(), valuation.getAmount());
+            // dividends are cash inflows that do not change the holdings
+            case final Trade trade when trade.isDividend() ->
+                    Movement.flow(trade.getDate(), trade.getAmount());
             case final Trade trade ->
                     Movement.trade(trade.getDate(), trade.getAmount(), trade.getValue());
             default -> Movement.flow(entry.getDate(), entry.getAmount());

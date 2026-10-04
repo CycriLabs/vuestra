@@ -13,6 +13,8 @@ import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.institutions.boundary.InstitutionsService;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -33,6 +35,8 @@ public class AccountValidator {
         validateDetailsMatchType(payload.getType(), detailTypes(payload.getCreditCard() != null,
                 payload.getLoan() != null, payload.getProperty() != null,
                 payload.getVehicle() != null));
+        validateAssetClass(payload.getType(), payload.getAssetClass(),
+                payload.getAssetSubClass());
     }
 
     /**
@@ -47,6 +51,8 @@ public class AccountValidator {
         validateDetailsMatchType(entity.getType(), detailTypes(payload.getCreditCard() != null,
                 payload.getLoan() != null, payload.getProperty() != null,
                 payload.getVehicle() != null));
+        validateAssetClass(entity.getType(), payload.getAssetClass(),
+                payload.getAssetSubClass());
         statusTransitionValidator.validateTransition(entity, payload.getStatus());
         validateCurrencyUnchanged(payload.getCurrency(), entity);
     }
@@ -61,6 +67,21 @@ public class AccountValidator {
     static void validateCurrencyUnchanged(final String currency, final Account entity) {
         if (currency != null && !currency.equals(entity.getCurrency())) {
             throw new InvalidAccountException("The currency of an account cannot be changed");
+        }
+    }
+
+    /**
+     * Validates that asset classes are only given for asset accounts.
+     *
+     * @param type the account type
+     * @param assetClass the asset class, may be {@code null}
+     * @param assetSubClass the asset sub class, may be {@code null}
+     */
+    static void validateAssetClass(final AccountType type, final AssetClass assetClass,
+            final AssetSubClass assetSubClass) {
+        if ((assetClass != null || assetSubClass != null) && !type.isAsset()) {
+            throw new InvalidAccountException(
+                    "An asset class is only allowed for asset accounts, not for " + type);
         }
     }
 

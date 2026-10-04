@@ -27,8 +27,15 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 @NamedQuery(name = Taggable.FIND_BY_TYPE_AND_TAGGABLE_IDS, query = """
         SELECT t FROM Taggable t JOIN FETCH t.tag
         WHERE t.type = :type AND t.taggableId IN :ids""")
+@NamedQuery(name = Taggable.DELETE_BY_TAGGABLE, query = """
+        DELETE FROM Taggable t WHERE t.type = :type AND t.taggableId = :taggableId""")
+@NamedQuery(name = Taggable.DELETE_BY_TAGGABLE_AND_TAG, query = """
+        DELETE FROM Taggable t
+        WHERE t.type = :type AND t.taggableId = :taggableId AND t.tag.id = :tagId""")
 public class Taggable extends BaseEntity {
     public static final String FIND_BY_TYPE_AND_TAGGABLE_IDS = "Taggable.findByTypeAndTaggableIds";
+    public static final String DELETE_BY_TAGGABLE = "Taggable.deleteByTaggable";
+    public static final String DELETE_BY_TAGGABLE_AND_TAG = "Taggable.deleteByTaggableAndTag";
     public static final String TABLE_NAME = "taggables";
     public static final String COLUMN_TAG_ID = "tag_id";
 

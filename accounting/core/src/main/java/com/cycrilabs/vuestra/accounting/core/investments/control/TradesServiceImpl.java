@@ -35,6 +35,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.control.CostBasisStrate
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Holding;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
+import com.cycrilabs.vuestra.accounting.core.tags.control.EntryTagsServiceImpl;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -48,6 +49,7 @@ public class TradesServiceImpl implements TradesService {
     private final AccountsRepository accountsRepository;
     private final ExchangeRatesRepository exchangeRatesRepository;
     private final AccountBalanceSync balanceSync;
+    private final EntryTagsServiceImpl entryTags;
 
     @Override
     public TradeDTO create(final UUID accountId, final CreateTradeDTO payload)
@@ -58,11 +60,13 @@ public class TradesServiceImpl implements TradesService {
                     "Trades are only possible in investment and crypto accounts");
         }
         final Security security = repository.findSecurity(payload.getSecurityId());
-        final BigDecimal qty = payload.getType() == TradeType.BUY
-                               ? payload.getQty()
-                               : payload.getQty().negate();
-        final List<Trade> trades = repository.findFinalTrades(accountId);
-        validatePositions(trades, security.getId(), payload.getDate(), qty);
+        final BigDecimal qty = payload.getType() == TradeType.SELL
+                               ? payload.getQty().negate()
+                               : payload.getQty();
+        if (payload.getType() != TradeType.DIVIDEND) {
+            final List<Trade> trades = repository.findFinalTrades(accountId);
+            validatePositions(trades, security.getId(), payload.getDate(), qty);
+        }
 
         final CurrencyConverter converter = exchangeRatesRepository.loadConverter();
         final BigDecimal value = converter.convert(qty.multiply(payload.getPrice()),
@@ -71,24 +75,37 @@ public class TradesServiceImpl implements TradesService {
 
         final Trade trade = new Trade();
         trade.setAccount(account);
+        trade.setType(payload.getType());
         trade.setSecurity(security);
         trade.setDate(payload.getDate());
         trade.setQty(qty);
         trade.setPrice(payload.getPrice());
         trade.setValue(value.setScale(Money.SCALE, RoundingMode.HALF_EVEN));
         trade.setFee(fee);
-        // the cash of the account pays for buys and receives the proceeds of sells
-        trade.setAmount(trade.getValue().negate().subtract(fee));
+        // the cash of the account pays for buys and receives the proceeds of sells and the
+        // dividends
+        trade.setAmount(trade.isDividend()
+                        ? trade.getValue().subtract(fee)
+                        : trade.getValue().negate().subtract(fee));
         trade.setCurrency(account.getCurrency());
-        trade.setName((payload.getType() == TradeType.BUY ? "Buy " : "Sell ")
-                + payload.getQty().stripTrailingZeros().toPlainString() + " "
-                + security.getTicker());
+        trade.setName(name(payload.getType(), payload.getQty(), security));
         trade.setNotes(payload.getNotes());
         trade.setStatus(TransactionStatus.FINAL);
         repository.persist(trade);
+        entryTags.addAll(trade, payload.getTagIds());
 
         balanceSync.recalculate(accountId, trade.getDate());
         return toDTO(trade, accountId);
+    }
+
+    private static String name(final TradeType type, final BigDecimal qty,
+            final Security security) {
+        final String quantity = qty.stripTrailingZeros().toPlainString();
+        return switch (type) {
+            case BUY -> "Buy " + quantity + " " + security.getTicker();
+            case SELL -> "Sell " + quantity + " " + security.getTicker();
+            case DIVIDEND -> "Dividend " + security.getTicker();
+        };
     }
 
     /**
@@ -98,7 +115,7 @@ public class TradesServiceImpl implements TradesService {
             final LocalDate date, final BigDecimal additionalQty) {
         final List<CostTrade> timeline = new ArrayList<>();
         for (final Trade trade : trades) {
-            if (trade.getSecurity().getId().equals(securityId)) {
+            if (trade.getSecurity().getId().equals(securityId) && !trade.isDividend()) {
                 timeline.add(new CostTrade(trade.getDate(), trade.getQty(), BigDecimal.ZERO,
                         BigDecimal.ZERO));
             }
@@ -143,10 +160,14 @@ public class TradesServiceImpl implements TradesService {
     public void delete(final UUID id) throws DataNotFoundException {
         final Trade trade = repository.findTrade(id);
         final UUID accountId = trade.getAccountId();
-        final List<Trade> remaining = new ArrayList<>(repository.findFinalTrades(accountId));
-        remaining.removeIf(other -> other.getId().equals(id));
-        validatePositions(remaining, trade.getSecurity().getId(), trade.getDate(), null);
+        if (!trade.isDividend()) {
+            final List<Trade> remaining =
+                    new ArrayList<>(repository.findFinalTrades(accountId));
+            remaining.removeIf(other -> other.getId().equals(id));
+            validatePositions(remaining, trade.getSecurity().getId(), trade.getDate(), null);
+        }
 
+        entryTags.removeAll(trade);
         repository.remove(trade);
         balanceSync.recalculate(accountId, trade.getDate());
     }
@@ -159,8 +180,13 @@ public class TradesServiceImpl implements TradesService {
 
         final Map<UUID, List<CostTrade>> tradesBySecurity = new LinkedHashMap<>();
         final Map<UUID, Security> securities = new LinkedHashMap<>();
+        final Map<UUID, BigDecimal> dividends = new LinkedHashMap<>();
         for (final Trade trade : repository.findFinalTrades(accountId)) {
             securities.put(trade.getSecurity().getId(), trade.getSecurity());
+            if (trade.isDividend()) {
+                dividends.merge(trade.getSecurity().getId(), trade.getAmount(), BigDecimal::add);
+                continue;
+            }
             tradesBySecurity.computeIfAbsent(trade.getSecurity().getId(), id -> new ArrayList<>())
                     .add(new CostTrade(trade.getDate(), trade.getQty(), trade.getValue().abs(),
                             trade.getFee()));
@@ -185,7 +211,8 @@ public class TradesServiceImpl implements TradesService {
                     holding.getCurrency(), account.getCurrency(), today);
             holdingsValue = holdingsValue.add(marketValue);
             costBasis = costBasis.add(position.costBasis());
-            positions.add(toPosition(security, holding, position, marketValue));
+            positions.add(toPosition(security, holding, position, marketValue,
+                    dividends.getOrDefault(security.getId(), BigDecimal.ZERO)));
         }
         for (final PositionDTO position : positions) {
             position.setAllocation(holdingsValue.signum() == 0
@@ -204,16 +231,22 @@ public class TradesServiceImpl implements TradesService {
         portfolio.setCostBasis(costBasis);
         portfolio.setUnrealizedGain(holdingsValue.subtract(costBasis));
         portfolio.setRealizedGain(realizedGain);
+        portfolio.setDividendIncome(dividends.values()
+                .stream()
+                .reduce(BigDecimal.ZERO, BigDecimal::add));
         portfolio.setPositions(positions);
         return portfolio;
     }
 
     private static PositionDTO toPosition(final Security security, final Holding holding,
-            final Position position, final BigDecimal marketValue) {
+            final Position position, final BigDecimal marketValue, final BigDecimal dividends) {
         final PositionDTO dto = new PositionDTO();
         dto.setSecurityId(security.getId());
         dto.setTicker(security.getTicker());
         dto.setName(security.getName());
+        dto.setIsin(security.getIsin());
+        dto.setAssetClass(security.getAssetClass());
+        dto.setAssetSubClass(security.getAssetSubClass());
         dto.setQty(position.qty());
         dto.setPrice(holding.getPrice());
         dto.setPriceCurrency(holding.getCurrency());
@@ -227,6 +260,7 @@ public class TradesServiceImpl implements TradesService {
                                      : dto.getUnrealizedGain().divide(position.costBasis(), 4,
                                              RoundingMode.HALF_EVEN));
         dto.setRealizedGain(position.realizedGain());
+        dto.setDividends(dividends);
         return dto;
     }
 
@@ -236,7 +270,8 @@ public class TradesServiceImpl implements TradesService {
         dto.setAccountId(accountId);
         dto.setSecurityId(trade.getSecurity().getId());
         dto.setTicker(trade.getSecurity().getTicker());
-        dto.setType(trade.getQty().signum() >= 0 ? TradeType.BUY : TradeType.SELL);
+        dto.setIsin(trade.getSecurity().getIsin());
+        dto.setType(trade.getType());
         dto.setDate(trade.getDate());
         dto.setQty(trade.getQty().abs());
         dto.setPrice(trade.getPrice());

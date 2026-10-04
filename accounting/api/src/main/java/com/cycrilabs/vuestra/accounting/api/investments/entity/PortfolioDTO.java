@@ -32,5 +32,9 @@ public class PortfolioDTO {
      * Realized gains of all positions, including closed ones.
      */
     private BigDecimal realizedGain;
+    /**
+     * Dividends received after fees, including those of closed positions.
+     */
+    private BigDecimal dividendIncome;
     private List<PositionDTO> positions;
 }

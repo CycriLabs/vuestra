@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 /**
@@ -21,4 +23,7 @@ public class SecurityDTO extends BaseDTO {
     private String exchangeOperatingMic;
     private String countryCode;
     private String currency;
+    private String isin;
+    private AssetClass assetClass;
+    private AssetSubClass assetSubClass;
 }

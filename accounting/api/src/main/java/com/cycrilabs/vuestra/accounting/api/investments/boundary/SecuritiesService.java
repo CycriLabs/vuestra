@@ -17,7 +17,7 @@ public interface SecuritiesService {
     void update(UUID id, UpdateSecurityDTO payload) throws DataNotFoundException;
 
     /**
-     * Lists the securities whose ticker or name contains the search text; all if empty.
+     * Lists the securities whose ticker, name or ISIN contains the search text; all if empty.
      */
     ListDTO<SecurityDTO> read(String search);
 
