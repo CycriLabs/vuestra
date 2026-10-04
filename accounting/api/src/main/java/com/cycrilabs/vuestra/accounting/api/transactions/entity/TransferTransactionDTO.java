@@ -41,10 +41,20 @@ public class TransferTransactionDTO {
     @NotNull
     private String description;
     /**
-     * Transaction amount.
+     * Amount taken from the source account, in the currency of the source account. The sign is
+     * ignored.
      */
     @NotNull
     private BigDecimal amount;
+    /**
+     * Amount added to the target account, in the currency of the target account. Required if
+     * the currencies of the accounts differ; otherwise the {@link #amount} is used.
+     */
+    private BigDecimal toAmount;
+    /**
+     * Notes of the transfer.
+     */
+    private String notes;
     /**
      * Transaction issue date.
      */

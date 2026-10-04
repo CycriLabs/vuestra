@@ -18,6 +18,9 @@ public interface AccountingCommandResource {
     @Path("merchants")
     MerchantsCommandResource merchants();
 
+    @Path("transfers")
+    TransfersCommandResource transfers();
+
     @Path("tags")
     TagsCommandResource tags();
 }

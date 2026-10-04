@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.TagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.AccountTransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionTagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.transfers.boundary.TransfersResource;
 
 @Path("/")
 public interface Resources {
@@ -28,6 +29,9 @@ public interface Resources {
 
     @Path("transactions/{transactionId}/tags")
     TransactionTagsResource transactionTags();
+
+    @Path("transfers")
+    TransfersResource transfers();
 
     @Path("categories")
     CategoriesResource categories();

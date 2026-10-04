@@ -14,7 +14,6 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidStatusTra
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
@@ -47,18 +46,6 @@ public class TransactionsResourceImpl implements TransactionsResource {
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }
-    }
-
-    @Override
-    public Response transfer(final TransferTransactionDTO transferTransaction) {
-        try {
-            controller.transfer(transferTransaction);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e.getMessage());
-        } catch (final InvalidTransactionException e) {
-            throw new BadRequestException(e.getMessage());
-        }
-        return Response.noContent().build();
     }
 
     @Override

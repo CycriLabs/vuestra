@@ -29,6 +29,9 @@ public interface AccountingQueryResource {
     @Path("merchants")
     MerchantsQueryResource merchants();
 
+    @Path("transfers")
+    TransfersQueryResource transfers();
+
     @Path("tags")
     TagsQueryResource tags();
 }

@@ -16,7 +16,6 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
@@ -32,10 +31,6 @@ public interface TransactionsResource {
     @GET
     @Path("{id}")
     TransactionDTO read(@PathParam("id") final UUID id);
-
-    @POST
-    @Path("transfers")
-    Response transfer(@NotNull @Valid final TransferTransactionDTO transferTransaction);
 
     @POST
     @Path("{id}/apply")

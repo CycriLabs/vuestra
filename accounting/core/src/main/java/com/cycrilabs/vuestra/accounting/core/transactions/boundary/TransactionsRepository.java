@@ -90,12 +90,6 @@ public class TransactionsRepository {
         }
     }
 
-    public void transfer(final UUID fromAccountId, final Transaction fromTransaction,
-            final UUID toAccountId, final Transaction toTransaction) {
-        persist(fromAccountId, fromTransaction);
-        persist(toAccountId, toTransaction);
-    }
-
     private void persist(final Transaction entity, final Account account) {
         entity.setAccount(account);
         entity.setCurrency(account.getCurrency());

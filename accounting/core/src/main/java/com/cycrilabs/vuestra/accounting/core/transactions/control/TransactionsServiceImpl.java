@@ -17,9 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactio
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
@@ -100,29 +98,6 @@ public class TransactionsServiceImpl implements TransactionsService {
                 .toList();
         final Long dataCount = repository.countByFilter(accountId, filterParams);
         return new ListDTO<>(data, dataCount);
-    }
-
-    @Override
-    public void transfer(final TransferTransactionDTO transferTransaction)
-            throws DataNotFoundException {
-        // TODO: collect errors and return all at once
-        // the money leaves the source account (outflow) and enters the target account (inflow)
-        final CreateTransactionDTO fromTransaction = mapper.convertDTO(transferTransaction);
-        fromTransaction.setAmount(transferTransaction.getAmount().abs().negate());
-        fromTransaction.setKind(TransferKindResolver.resolveOutflowKind(
-                accountsRepository.findById(transferTransaction.getToAccountId()).getType()));
-        fromTransaction.setStatus(TransactionStatus.FINAL);
-        normalizer.normalize(fromTransaction);
-        validator.validate(fromTransaction);
-        final CreateTransactionDTO toTransaction = mapper.convertDTO(transferTransaction);
-        toTransaction.setAmount(transferTransaction.getAmount().abs());
-        toTransaction.setKind(TransactionKind.FUNDS_MOVEMENT);
-        toTransaction.setStatus(TransactionStatus.FINAL);
-        normalizer.normalize(toTransaction);
-        validator.validate(toTransaction);
-
-        repository.transfer(transferTransaction.getFromAccountId(), mapper.fromDTO(fromTransaction),
-                transferTransaction.getToAccountId(), mapper.fromDTO(toTransaction));
     }
 
     @Override

@@ -11,10 +11,12 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.InstitutionsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.MerchantsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.TagsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.TransfersCommandResource;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountingCommandResourceImpl implements AccountingCommandResource {
+    private final TransfersCommandResource transfersResource;
     private final AccountsCommandResource accountsResource;
     private final AccountTransactionsCommandResource accountTransactionsResource;
     private final CategoriesCommandResource categoriesCommandResource;
@@ -50,5 +52,10 @@ public class AccountingCommandResourceImpl implements AccountingCommandResource 
     @Override
     public TagsCommandResource tags() {
         return tagsCommandResource;
+    }
+
+    @Override
+    public TransfersCommandResource transfers() {
+        return transfersResource;
     }
 }
