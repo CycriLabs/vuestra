@@ -11,6 +11,7 @@ import jakarta.persistence.EntityManager;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.core.budgets.entity.BudgetCategory;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -76,8 +77,18 @@ public class CategoriesRepository {
                 .executeUpdate();
     }
 
+    /**
+     * Removes the budget allocations of the category.
+     */
+    private void deleteBudgetCategories(final Category entity) {
+        entityManager.createNamedQuery(BudgetCategory.DELETE_BY_CATEGORY)
+                .setParameter("category", entity)
+                .executeUpdate();
+    }
+
     public void deleteCategory(final Category entity, final Category newCategory) {
         detachChildren(entity);
+        deleteBudgetCategories(entity);
         // First, replace the category in all transactions with the new category
         entityManager.createQuery(
                         "UPDATE TransactionItem t SET t.category = :newCategory WHERE t.category = :oldCategory")
@@ -96,6 +107,7 @@ public class CategoriesRepository {
 
     public void deleteCategory(final Category entity) {
         detachChildren(entity);
+        deleteBudgetCategories(entity);
         // First, set all transaction categories to null for this specific category
         entityManager.createQuery(
                         "UPDATE TransactionItem t SET t.category = null WHERE t.category = :category")
@@ -120,6 +132,8 @@ public class CategoriesRepository {
         entityManager.createQuery(
                         "UPDATE Transaction t SET t.category = null WHERE t.category IS NOT NULL")
                 .executeUpdate();
+
+        entityManager.createNamedQuery(BudgetCategory.DELETE_ALL).executeUpdate();
 
         // Then delete all categories, subcategories first because of the parent reference
         entityManager.createQuery("DELETE FROM Category c WHERE c.parent IS NOT NULL")

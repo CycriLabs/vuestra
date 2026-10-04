@@ -4,6 +4,7 @@ import jakarta.ws.rs.Path;
 
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountBalancesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.budgets.boundary.BudgetsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.exchangerates.boundary.ExchangeRatesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
@@ -38,6 +39,9 @@ public interface Resources {
 
     @Path("transfers")
     TransfersResource transfers();
+
+    @Path("budgets")
+    BudgetsResource budgets();
 
     @Path("categories")
     CategoriesResource categories();

@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.client.rest.Resources;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountBalancesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.budgets.boundary.BudgetsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.exchangerates.boundary.ExchangeRatesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
@@ -31,6 +32,7 @@ public class AccountingResourceImpl implements Resources {
     private final AccountValuationsResource accountValuationsResource;
     private final ExchangeRatesResource exchangeRatesResource;
     private final ReportsResource reportsResource;
+    private final BudgetsResource budgetsResource;
     private final CategoriesResource categoriesResource;
     private final InstitutionsResource institutionsResource;
     private final MerchantsResource merchantsResource;
@@ -99,5 +101,10 @@ public class AccountingResourceImpl implements Resources {
     @Override
     public ReportsResource reports() {
         return reportsResource;
+    }
+
+    @Override
+    public BudgetsResource budgets() {
+        return budgetsResource;
     }
 }

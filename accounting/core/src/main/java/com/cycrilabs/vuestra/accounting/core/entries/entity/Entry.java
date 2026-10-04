@@ -58,7 +58,10 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 @NamedQuery(name = Entry.FIND_EARLIEST_DATE, query = """
         SELECT MIN(e.date) FROM Entry e
         WHERE e.accountId = :accountId AND e.status = :status AND e.id <> :excludedId""")
+@NamedQuery(name = Entry.FIND_EARLIEST_FINAL_DATE,
+        query = "SELECT MIN(e.date) FROM Entry e WHERE e.status = :status")
 public abstract class Entry extends BaseEntity {
+    public static final String FIND_EARLIEST_FINAL_DATE = "Entry.findEarliestFinalDate";
     public static final String FIND_FINAL_BY_ACCOUNT = "Entry.findFinalByAccount";
     public static final String FIND_EARLIEST_DATE = "Entry.findEarliestDate";
 

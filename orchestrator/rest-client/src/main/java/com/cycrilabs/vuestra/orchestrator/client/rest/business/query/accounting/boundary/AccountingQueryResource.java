@@ -38,6 +38,9 @@ public interface AccountingQueryResource {
     @Path("reports")
     ReportsQueryResource reports();
 
+    @Path("budgets")
+    BudgetsQueryResource budgets();
+
     @Path("transfers")
     TransfersQueryResource transfers();
 

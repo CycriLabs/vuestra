@@ -1,0 +1,48 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
+
+import java.util.List;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.api.budgets.boundary.BudgetsService;
+import com.cycrilabs.vuestra.accounting.api.budgets.entity.BudgetDTO;
+import com.cycrilabs.vuestra.accounting.api.budgets.entity.InvalidBudgetException;
+import com.cycrilabs.vuestra.accounting.api.budgets.entity.UpdateBudgetDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskUpdateBudget extends ServiceTask {
+    private final BudgetsService budgetsService;
+
+    @Override
+    protected void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
+        final String month = getVariable(AccountingProcessConstants.BUDGET_MONTH, String.class);
+        final UpdateBudgetDTO payload = generalVariableAccessor.getPayload(UpdateBudgetDTO.class);
+
+        if (validateOnly) {
+            final List<APIErrorDetailDTO> validationResult =
+                    beanValidationService.validate(payload);
+            if (!validationResult.isEmpty()) {
+                throw new ProcessValidationError(validationResult);
+            }
+            return;
+        }
+
+        try {
+            final BudgetDTO budget = budgetsService.update(month, payload);
+            generalVariableAccessor.setProcessResult(budget);
+        } catch (final InvalidBudgetException | MissingExchangeRateException e) {
+            throw new ProcessValidationError(e.getMessage());
+        }
+    }
+}
