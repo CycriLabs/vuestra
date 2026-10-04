@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
+import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -25,13 +26,15 @@ public class AccountsServiceImpl implements AccountsService {
     private final AccountValidator validator;
     private final AccountsRepository repository;
     private final AccountMapper mapper;
+    private final AccountBalanceSync balanceSync;
 
     @Override
     public AccountDTO create(final CreateAccountDTO payload) {
         validator.validate(payload);
         final Account entity = mapper.fromDTO(payload);
         repository.persist(entity);
-        repository.persistInitialBalance(entity, payload.getInitialBalance());
+        repository.persistOpeningBalance(entity, payload.getInitialBalance());
+        balanceSync.recalculate(entity.getId(), null);
         return mapper.toDTO(entity);
     }
 

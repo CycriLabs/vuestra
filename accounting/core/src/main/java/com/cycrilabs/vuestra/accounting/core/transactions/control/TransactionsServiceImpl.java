@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.transactions.control;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -20,8 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatu
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
-import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
-import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
+import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
@@ -40,8 +40,8 @@ public class TransactionsServiceImpl implements TransactionsService {
     private final TransactionValidator validator;
     private final TransactionStatusTransitionValidator transitionValidator;
     private final TransactionsRepository repository;
-    private final AccountsRepository accountsRepository;
     private final RequestExecutionContext requestExecutionContext;
+    private final AccountBalanceSync balanceSync;
 
     @Override
     public TransactionDTO create(final UUID accountId, final CreateTransactionDTO payload)
@@ -50,6 +50,9 @@ public class TransactionsServiceImpl implements TransactionsService {
         validator.validate(payload);
         final Transaction entity = mapper.fromDTO(payload);
         repository.persist(accountId, entity);
+        if (entity.getStatus() == TransactionStatus.FINAL) {
+            balanceSync.recalculate(accountId, entity.getDate());
+        }
 
         return mapper.toDTO(entity);
     }
@@ -72,6 +75,11 @@ public class TransactionsServiceImpl implements TransactionsService {
                 .map(mapper::fromDTO)
                 .toList();
         repository.persistBulk(accountId, entities);
+        entities.stream()
+                .filter(entity -> entity.getStatus() == TransactionStatus.FINAL)
+                .map(Transaction::getDate)
+                .min(LocalDate::compareTo)
+                .ifPresent(from -> balanceSync.recalculate(accountId, from));
     }
 
     @Override
@@ -105,6 +113,7 @@ public class TransactionsServiceImpl implements TransactionsService {
             throws DataNotFoundException {
         final Transaction transaction = repository.findById(id);
         validator.validate(payload, transaction);
+        final TransactionStatus previousStatus = transaction.getStatus();
         mapper.patchDTO(payload, transaction);
 
         if (payload.getItems() != null) {
@@ -113,6 +122,11 @@ public class TransactionsServiceImpl implements TransactionsService {
             TransactionValidator.validateBalance(transaction, true);
 
             repository.merge(transaction);
+        }
+
+        // only final transactions count for the balance
+        if (previousStatus != transaction.getStatus()) {
+            balanceSync.recalculate(transaction.getAccountId(), transaction.getDate());
         }
     }
 
@@ -159,8 +173,7 @@ public class TransactionsServiceImpl implements TransactionsService {
             return;
         }
 
-        final Account account = accountsRepository.findById(transaction.getAccountId());
         transaction.setStatus(TransactionStatus.FINAL);
-        repository.persistBalanceEntry(transaction, account);
+        balanceSync.recalculate(transaction.getAccountId(), transaction.getDate());
     }
 }

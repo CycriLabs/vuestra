@@ -29,6 +29,9 @@ public interface AccountingQueryResource {
     @Path("merchants")
     MerchantsQueryResource merchants();
 
+    @Path("accounts/{accountId}/valuations")
+    AccountValuationsQueryResource accountValuations();
+
     @Path("transfers")
     TransfersQueryResource transfers();
 

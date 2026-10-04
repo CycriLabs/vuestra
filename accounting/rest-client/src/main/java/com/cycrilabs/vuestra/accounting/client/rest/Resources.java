@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.Accoun
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionTagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transfers.boundary.TransfersResource;
+import com.cycrilabs.vuestra.accounting.client.rest.valuations.boundary.AccountValuationsResource;
 
 @Path("/")
 public interface Resources {
@@ -20,6 +21,9 @@ public interface Resources {
 
     @Path("accounts/{accountId}/balances")
     AccountBalancesResource accountBalances();
+
+    @Path("accounts/{accountId}/valuations")
+    AccountValuationsResource accountValuations();
 
     @Path("accounts/{accountId}/transactions")
     AccountTransactionsResource accountTransactions();

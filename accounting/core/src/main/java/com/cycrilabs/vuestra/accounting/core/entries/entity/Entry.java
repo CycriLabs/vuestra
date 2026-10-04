@@ -17,6 +17,7 @@ import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
@@ -49,8 +50,18 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
                 columnList = Entry.COLUMN_ACCOUNT_ID + ", " + Entry_.DATE)
 })
 @Inheritance(strategy = InheritanceType.JOINED)
+@NamedQuery(name = Entry.FIND_FINAL_BY_ACCOUNT, query = """
+        SELECT e FROM Entry e
+        WHERE e.accountId = :accountId AND e.status = :status AND e.date >= :from
+        ORDER BY e.date, e.time NULLS FIRST, e.created""")
 @Audited
+@NamedQuery(name = Entry.FIND_EARLIEST_DATE, query = """
+        SELECT MIN(e.date) FROM Entry e
+        WHERE e.accountId = :accountId AND e.status = :status AND e.id <> :excludedId""")
 public abstract class Entry extends BaseEntity {
+    public static final String FIND_FINAL_BY_ACCOUNT = "Entry.findFinalByAccount";
+    public static final String FIND_EARLIEST_DATE = "Entry.findEarliestDate";
+
     public static final String COLUMN_ACCOUNT_ID = "account_id";
 
     @NotNull

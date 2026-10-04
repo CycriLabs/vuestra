@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountValuationsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountBalancesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountTransactionsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
@@ -18,6 +19,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountingQueryResourceImpl implements AccountingQueryResource {
+    private final AccountValuationsQueryResource accountValuationsResource;
     private final TransfersQueryResource transfersResource;
     private final AccountsQueryResource accountsResource;
     private final AccountBalancesQueryResource accountBalancesResource;
@@ -71,5 +73,10 @@ public class AccountingQueryResourceImpl implements AccountingQueryResource {
     @Override
     public TransfersQueryResource transfers() {
         return transfersResource;
+    }
+
+    @Override
+    public AccountValuationsQueryResource accountValuations() {
+        return accountValuationsResource;
     }
 }

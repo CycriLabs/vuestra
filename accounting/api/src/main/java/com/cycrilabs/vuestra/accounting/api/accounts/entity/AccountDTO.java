@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.accounts.entity;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -35,6 +36,15 @@ public class AccountDTO extends BaseDTO {
     private String currency;
     private AccountStatus status;
     private InstitutionDTO institution;
+    /**
+     * Current balance of the account (cash and non-cash). For liabilities, a positive balance is
+     * the amount owed.
+     */
+    private BigDecimal balance;
+    /**
+     * Cash part of the {@link #balance}, e.g. the uninvested cash of an investment account.
+     */
+    private BigDecimal cashBalance;
     /**
      * Details of a {@link AccountType#CREDIT_CARD} account.
      */
