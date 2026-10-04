@@ -21,6 +21,9 @@ public interface AccountingCommandResource {
     @Path("accounts/{accountId}/valuations")
     AccountValuationsCommandResource accountValuations();
 
+    @Path("exchange-rates")
+    ExchangeRatesCommandResource exchangeRates();
+
     @Path("transfers")
     TransfersCommandResource transfers();
 

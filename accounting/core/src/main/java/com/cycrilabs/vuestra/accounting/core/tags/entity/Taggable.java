@@ -7,6 +7,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,11 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         @UniqueConstraint(name = "uk_taggable_id_type",
                 columnNames = { Taggable.COLUMN_TAG_ID, Taggable_.TAGGABLE_ID, Taggable_.TYPE })
 })
+@NamedQuery(name = Taggable.FIND_BY_TYPE_AND_TAGGABLE_IDS, query = """
+        SELECT t FROM Taggable t JOIN FETCH t.tag
+        WHERE t.type = :type AND t.taggableId IN :ids""")
 public class Taggable extends BaseEntity {
+    public static final String FIND_BY_TYPE_AND_TAGGABLE_IDS = "Taggable.findByTypeAndTaggableIds";
     public static final String TABLE_NAME = "taggables";
     public static final String COLUMN_TAG_ID = "tag_id";
 

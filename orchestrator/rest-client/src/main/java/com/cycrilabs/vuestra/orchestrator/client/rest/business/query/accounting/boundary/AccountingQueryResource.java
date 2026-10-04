@@ -32,6 +32,12 @@ public interface AccountingQueryResource {
     @Path("accounts/{accountId}/valuations")
     AccountValuationsQueryResource accountValuations();
 
+    @Path("exchange-rates")
+    ExchangeRatesQueryResource exchangeRates();
+
+    @Path("reports")
+    ReportsQueryResource reports();
+
     @Path("transfers")
     TransfersQueryResource transfers();
 
