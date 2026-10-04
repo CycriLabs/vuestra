@@ -39,6 +39,8 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/set-exchange-rate.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-account.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-accounts-institution.bpmn")
+                .addClasspathResource("bpmn-7/accounting/update-budget-category.bpmn")
+                .addClasspathResource("bpmn-7/accounting/update-budget.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-transactions-category.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-transactions-merchant.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-transactions-tag.bpmn")
