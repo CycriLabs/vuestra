@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransferStatus;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransfersFilterDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
+import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.control.TransactionMapper;
 import com.cycrilabs.vuestra.accounting.core.transactions.control.TransactionNormalizer;
@@ -45,6 +46,7 @@ public class TransfersServiceImpl implements TransfersService {
     private final TransactionNormalizer transactionNormalizer;
     private final TransactionValidator transactionValidator;
     private final AccountsRepository accountsRepository;
+    private final AccountBalanceSync balanceSync;
 
     @Override
     public TransferDTO create(final TransferTransactionDTO payload) throws DataNotFoundException {
@@ -56,9 +58,18 @@ public class TransfersServiceImpl implements TransfersService {
         final Transaction inflow = createTransaction(payload, resolveToAmount(payload, from, to));
         transactionsRepository.persist(from.getId(), outflow);
         transactionsRepository.persist(to.getId(), inflow);
+        final Transfer transfer =
+                createTransfer(outflow, inflow, TransferStatus.CONFIRMED, payload.getNotes());
+        // lock the accounts in a fixed order to avoid deadlocks between opposite transfers
+        if (from.getId().compareTo(to.getId()) < 0) {
+            balanceSync.recalculate(from.getId(), outflow.getDate());
+            balanceSync.recalculate(to.getId(), inflow.getDate());
+        } else {
+            balanceSync.recalculate(to.getId(), inflow.getDate());
+            balanceSync.recalculate(from.getId(), outflow.getDate());
+        }
 
-        return mapper.toDTO(
-                createTransfer(outflow, inflow, TransferStatus.CONFIRMED, payload.getNotes()));
+        return mapper.toDTO(transfer);
     }
 
     /**

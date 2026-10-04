@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.transactions.boundary;
 
 import static java.util.function.Predicate.not;
 
-import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -34,8 +33,6 @@ import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category_;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry_;
-import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry;
-import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry_;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction_;
@@ -67,12 +64,10 @@ public class TransactionsRepository {
     public void persist(final UUID accountId, final Transaction entity) {
         final Account account = entityManager.getReference(Account.class, accountId);
         persist(entity, account);
-        persistBalanceEntry(entity, account);
     }
 
     public void persistBulk(final UUID accountId, final List<Transaction> entities) {
         Account account = entityManager.getReference(Account.class, accountId);
-        BigDecimal balance = fetchCurrentBalance(account).getBalance();
         for (int i = 0; i < entities.size(); i++) {
             if (i > 0 && i % BATCH_SIZE == 0) {
                 Log.info("Flushing and clearing the entity manager.");
@@ -83,10 +78,6 @@ public class TransactionsRepository {
 
             final Transaction entity = entities.get(i);
             persist(entity, account);
-            if (entity.getStatus() == TransactionStatus.FINAL) {
-                balance = balance.add(entity.getAmount());
-                persistBalanceEntry(entity, account, balance);
-            }
         }
     }
 
@@ -115,54 +106,6 @@ public class TransactionsRepository {
                 item.setCreator(authenticatedUser.getCreator());
             }
         });
-    }
-
-    public void persistBalanceEntry(final Transaction entity, final Account account) {
-        if (entity.getStatus() != TransactionStatus.FINAL) {
-            return;
-        }
-
-        // TODO:
-        // this may be a performance bottleneck, as it fetches the current balance
-        // for each transaction when in bulk creation;
-        // additionally, we may have a race condition here, as the balance may change between
-        // fetching the current balance and persisting the new balance entry
-        // TODO:
-        // what about transactions that are added retroactively? we may need to add a
-        // a mechanism to recalculate the balance for a given period
-        final AccountBalanceEntry currentBalance = fetchCurrentBalance(account);
-        persistBalanceEntry(entity, account, entity.getAmount().add(currentBalance.getBalance()));
-    }
-
-    private void persistBalanceEntry(final Transaction entity, final Account account,
-            final BigDecimal balance) {
-        final AccountBalanceEntry balanceEntry = new AccountBalanceEntry();
-        balanceEntry.setAccount(account);
-        balanceEntry.setTransaction(entity);
-        balanceEntry.setBalance(balance);
-        balanceEntry.setChange(entity.getAmount());
-        balanceEntry.setCreator(authenticatedUser.getCreator());
-        entityManager.persist(balanceEntry);
-    }
-
-    private AccountBalanceEntry fetchCurrentBalance(final Account account) {
-        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        final CriteriaQuery<AccountBalanceEntry> cq = cb.createQuery(AccountBalanceEntry.class);
-        final Root<AccountBalanceEntry> root = cq.from(AccountBalanceEntry.class);
-
-        cq.select(root).where(cb.equal(root.get(AccountBalanceEntry_.ACCOUNT), account))
-                .orderBy(cb.desc(root.get(AccountBalanceEntry_.CREATED)));
-
-        final TypedQuery<AccountBalanceEntry> query = entityManager.createQuery(cq);
-        query.setMaxResults(1);
-        if (query.getResultList() != null && !query.getResultList().isEmpty()) {
-            return query.getResultList().getFirst();
-        }
-
-        final AccountBalanceEntry zeroEntry = new AccountBalanceEntry();
-        zeroEntry.setBalance(BigDecimal.ZERO);
-        zeroEntry.setChange(BigDecimal.ZERO);
-        return zeroEntry;
     }
 
     public Transaction findById(final UUID id) throws DataNotFoundException {

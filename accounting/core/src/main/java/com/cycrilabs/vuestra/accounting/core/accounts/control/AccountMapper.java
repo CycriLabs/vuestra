@@ -35,6 +35,9 @@ public interface AccountMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "institution", source = "institutionId"),
+            // calculated by the balance engine
+            @Mapping(target = "balance", ignore = true),
+            @Mapping(target = "cashBalance", ignore = true),
     })
     Account fromDTO(final CreateAccountDTO dto);
 

@@ -15,7 +15,6 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.api.valuations.entity.ValuationKind;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
-import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry;
 import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -35,15 +34,12 @@ public class AccountsRepository {
         entityManager.persist(entity);
     }
 
-    public void persistInitialBalance(final Account entity, final BigDecimal initialBalance) {
+    /**
+     * Persists the opening balance of the account as {@link ValuationKind#OPENING_ANCHOR}. It is
+     * moved before the first transaction of the account when older transactions are added.
+     */
+    public void persistOpeningBalance(final Account entity, final BigDecimal initialBalance) {
         final BigDecimal balance = initialBalance == null ? BigDecimal.ZERO : initialBalance;
-        final AccountBalanceEntry balanceEntry = new AccountBalanceEntry();
-        balanceEntry.setAccount(entity);
-        balanceEntry.setBalance(balance);
-        balanceEntry.setChange(balance);
-        balanceEntry.setCreator(authenticatedUser.getCreator());
-        entityManager.persist(balanceEntry);
-
         final Valuation openingAnchor = new Valuation();
         openingAnchor.setKind(ValuationKind.OPENING_ANCHOR);
         openingAnchor.setAccount(entity);
