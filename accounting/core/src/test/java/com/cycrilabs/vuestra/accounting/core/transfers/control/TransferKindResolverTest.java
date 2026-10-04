@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.accounting.core.transactions.control;
+package com.cycrilabs.vuestra.accounting.core.transfers.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

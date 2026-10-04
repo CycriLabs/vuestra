@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.accounting.core.transactions.control;
+package com.cycrilabs.vuestra.accounting.core.transfers.control;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountType;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;

@@ -43,7 +43,8 @@ public interface TransactionMapper {
     })
     Transaction fromDTO(final CreateTransactionDTO dto);
 
-    @BeanMapping(ignoreUnmappedSourceProperties = { "fromAccountId", "toAccountId" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "fromAccountId", "toAccountId", "toAmount",
+            "notes" })
     @Mappings(value = {
             @Mapping(target = "kind", ignore = true),
             @Mapping(target = "items", ignore = true),

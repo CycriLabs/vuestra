@@ -1,0 +1,39 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
+
+import java.text.MessageFormat;
+import java.util.UUID;
+
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Named;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.api.transfers.boundary.TransfersService;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@Named
+@Dependent
+public class TaskRejectTransfer extends ServiceTask {
+    private final TransfersService transfersService;
+
+    @Override
+    protected void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
+        final UUID id = getVariable(ProcessConstants.ENTITY_ID, UUID.class);
+
+        try {
+            if (validateOnly) {
+                transfersService.read(id);
+            } else {
+                transfersService.reject(id);
+            }
+        } catch (final DataNotFoundException e) {
+            throw new ProcessValidationError(
+                    MessageFormat.format("Transfer with ID \"{0}\" not found.", id));
+        }
+    }
+}
