@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -38,6 +39,12 @@ public class CategoriesCommandResourceImpl implements CategoriesCommandResource 
     public ProcessResponseDTO<Void> update(final UUID id,
             final ProcessRequestDTO<UpdateCategoryDTO> request) {
         return service.update(id, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> move(final UUID id,
+            final ProcessRequestDTO<MoveCategoryDTO> request) {
+        return service.move(id, request);
     }
 
     @Override

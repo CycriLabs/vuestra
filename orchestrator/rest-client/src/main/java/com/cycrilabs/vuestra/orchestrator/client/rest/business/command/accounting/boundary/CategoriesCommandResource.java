@@ -14,6 +14,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -37,6 +38,11 @@ public interface CategoriesCommandResource {
     @Path("{id}")
     ProcessResponseDTO<Void> update(@PathParam("id") final UUID id,
             final @NotNull @Valid ProcessRequestDTO<UpdateCategoryDTO> payload);
+
+    @POST
+    @Path("{id}/move")
+    ProcessResponseDTO<Void> move(@PathParam("id") final UUID id,
+            final @NotNull @Valid ProcessRequestDTO<MoveCategoryDTO> payload);
 
     @POST
     @Path("delete")

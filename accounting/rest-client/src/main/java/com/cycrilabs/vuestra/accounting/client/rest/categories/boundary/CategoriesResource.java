@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -44,6 +45,10 @@ public interface CategoriesResource {
     @Path("{id}")
     Response update(@PathParam("id") final UUID id,
             final @NotNull @Valid UpdateCategoryDTO payload);
+
+    @POST
+    @Path("{id}/move")
+    Response move(@PathParam("id") final UUID id, final @NotNull @Valid MoveCategoryDTO payload);
 
     @POST
     @Path("{id}")

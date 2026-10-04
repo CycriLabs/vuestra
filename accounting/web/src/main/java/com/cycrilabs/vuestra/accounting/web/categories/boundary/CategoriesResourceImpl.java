@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.InvalidCategoryException;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
@@ -62,6 +63,18 @@ public class CategoriesResourceImpl implements CategoriesResource {
     public Response update(final UUID id, final UpdateCategoryDTO payload) {
         try {
             controller.update(id, payload);
+            return Response.noContent().build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidCategoryException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
+    public Response move(final UUID id, final MoveCategoryDTO payload) {
+        try {
+            controller.move(id, payload);
             return Response.noContent().build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());

@@ -97,9 +97,13 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 
 - Create, update, read and list categories with name, color, icon and classification (INCOME /
   EXPENSE).
-- **Hierarchy:** at most two levels (root category and subcategories). The parent is set on
-  creation and cannot be changed; subcategories have the classification of their parent. Reports
-  and budgets roll subcategories up to their root (`CategoryTree`).
+- **Hierarchy:** at most two levels (root category and subcategories); subcategories have the
+  classification of their parent. Reports and budgets roll subcategories up to their root
+  (`CategoryTree`).
+- **Move:** move a category to another root category with the same classification, or make it a
+  root category. A category with subcategories cannot become a subcategory. Its transactions keep
+  the category; budgets drop the allocation of a former root category and add new root categories
+  with zero.
 - **Defaults:** create a default set of categories (only if none exist yet).
 - **Delete with reassignment:** transactions of a deleted category are moved to a replacement
   category; budget allocations of the category are removed.

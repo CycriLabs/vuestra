@@ -40,6 +40,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/discard-draft-transaction.bpmn")
                 .addClasspathResource("bpmn-7/accounting/link-transfer.bpmn")
                 .addClasspathResource("bpmn-7/accounting/match-transfers.bpmn")
+                .addClasspathResource("bpmn-7/accounting/move-transactions-category.bpmn")
                 .addClasspathResource("bpmn-7/accounting/reconcile-account.bpmn")
                 .addClasspathResource("bpmn-7/accounting/reject-transfer.bpmn")
                 .addClasspathResource("bpmn-7/accounting/set-exchange-rate.bpmn")

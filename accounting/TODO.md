@@ -42,6 +42,5 @@ rules). The following phases and decisions are deferred.
 - Should `TransactionDTO` expose the `transferId` of a linked transfer?
 - Should allocating more than the budgeted spending to budget categories be a hard error instead
   of a negative `availableToAllocate`?
-- Is an explicit "move category" operation (re-parenting with its transactions) needed?
 - ACLs: there is deliberately no household or `household_id`. Access control is still to be
   designed; `creator` is kept on the entities until then.

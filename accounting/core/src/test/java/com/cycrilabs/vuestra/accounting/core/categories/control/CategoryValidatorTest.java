@@ -66,6 +66,46 @@ class CategoryValidatorTest {
     }
 
     @Test
+    void movesCategoriesWithinTheHierarchy() {
+        final Category food = category(CategoryClassification.EXPENSE, null);
+        final Category groceries = category(CategoryClassification.EXPENSE, food);
+        final Category household = category(CategoryClassification.EXPENSE, null);
+
+        assertThatCode(() -> CategoryValidator.validateMove(groceries, household, false))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> CategoryValidator.validateMove(groceries, null, false))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> CategoryValidator.validateMove(household, food, false))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> CategoryValidator.validateMove(food, null, true))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsMovesThatBreakTheHierarchy() {
+        final Category food = category(CategoryClassification.EXPENSE, null);
+        final Category groceries = category(CategoryClassification.EXPENSE, food);
+        final Category household = category(CategoryClassification.EXPENSE, null);
+
+        assertThatThrownBy(() -> CategoryValidator.validateMove(food, food, false))
+                .isInstanceOf(InvalidCategoryException.class);
+        assertThatThrownBy(() -> CategoryValidator.validateMove(household, groceries, false))
+                .isInstanceOf(InvalidCategoryException.class);
+        assertThatThrownBy(() -> CategoryValidator.validateMove(food, household, true))
+                .isInstanceOf(InvalidCategoryException.class);
+    }
+
+    @Test
+    void rejectsMovesToAParentWithAnotherClassification() {
+        final Category salary = category(CategoryClassification.INCOME, null);
+        final Category food = category(CategoryClassification.EXPENSE, null);
+        final Category groceries = category(CategoryClassification.EXPENSE, food);
+
+        assertThatThrownBy(() -> CategoryValidator.validateMove(groceries, salary, false))
+                .isInstanceOf(InvalidCategoryException.class);
+    }
+
+    @Test
     void resolvesRootCategory() {
         final Category food = category(CategoryClassification.EXPENSE, null);
         final Category groceries = category(CategoryClassification.EXPENSE, food);

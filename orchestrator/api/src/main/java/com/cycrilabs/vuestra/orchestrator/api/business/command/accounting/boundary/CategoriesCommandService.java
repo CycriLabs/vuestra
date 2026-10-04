@@ -8,6 +8,7 @@ import jakarta.ws.rs.PathParam;
 
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -24,6 +25,9 @@ public interface CategoriesCommandService {
 
     ProcessResponseDTO<Void> update(@PathParam("id") final UUID id,
             final @NotNull @Valid ProcessRequestDTO<UpdateCategoryDTO> payload);
+
+    ProcessResponseDTO<Void> move(@PathParam("id") final UUID id,
+            final @NotNull @Valid ProcessRequestDTO<MoveCategoryDTO> payload);
 
     ProcessResponseDTO<Void> delete(
             @NotNull @Valid final ProcessRequestDTO<DeleteCategoryDTO> payload);

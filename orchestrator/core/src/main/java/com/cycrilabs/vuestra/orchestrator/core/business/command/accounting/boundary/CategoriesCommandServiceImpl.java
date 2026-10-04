@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
@@ -20,6 +21,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateCategoryProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateDefaultCategoriesProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DeleteCategoryProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.MoveCategoryProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateCategoryProcess;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -47,6 +49,15 @@ public class CategoriesCommandServiceImpl implements CategoriesCommandService {
                 Map.entry(ProcessConstants.ENTITY_ID, id)
         );
         return processStarter.startProcess(UpdateCategoryProcess.class, request, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> move(final UUID id,
+            final ProcessRequestDTO<MoveCategoryDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(ProcessConstants.ENTITY_ID, id)
+        );
+        return processStarter.startProcess(MoveCategoryProcess.class, request, variables);
     }
 
     @Override

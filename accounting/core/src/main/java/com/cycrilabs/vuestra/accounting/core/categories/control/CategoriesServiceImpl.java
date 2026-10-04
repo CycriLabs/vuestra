@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.InvalidCategoryException;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.Icon;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.MoveCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.core.categories.boundary.CategoriesRepository;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
@@ -108,6 +109,17 @@ public class CategoriesServiceImpl implements CategoriesService {
             repository.findChildren(entity)
                     .forEach(child -> child.setClassification(entity.getClassification()));
         }
+    }
+
+    @Override
+    public void move(final UUID id, final MoveCategoryDTO payload) throws DataNotFoundException {
+        final Category entity = repository.findById(id);
+        final Category parent = findParent(payload.getParentId());
+        CategoryValidator.validateMove(entity, parent,
+                parent != null && !repository.findChildren(entity).isEmpty());
+        // budgets drop allocations of categories that are no longer root categories and add
+        // new root categories when they are read
+        entity.setParent(parent);
     }
 
     private Category findParent(final UUID parentId) {
