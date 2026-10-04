@@ -13,6 +13,15 @@ public class UpdateTransactionDTO {
     private UUID categoryId;
     private UUID merchantId;
     /**
+     * Free-text notes.
+     */
+    private String notes;
+    /**
+     * Excluded transactions count for the account balance, but are ignored in reports and
+     * budgets.
+     */
+    private Boolean excluded;
+    /**
      * List of transaction items to update the existing ones. If the transaction is already in
      * status FINAL, the items must be balanced. If the transaction is in status DRAFT, the items
      * must not be balanced.

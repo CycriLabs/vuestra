@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.accounts.boundary;
 
 import java.math.BigDecimal;
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -11,8 +12,11 @@ import jakarta.persistence.EntityManager;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.api.valuations.entity.ValuationKind;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry;
+import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -39,6 +43,17 @@ public class AccountsRepository {
         balanceEntry.setChange(balance);
         balanceEntry.setCreator(authenticatedUser.getCreator());
         entityManager.persist(balanceEntry);
+
+        final Valuation openingAnchor = new Valuation();
+        openingAnchor.setKind(ValuationKind.OPENING_ANCHOR);
+        openingAnchor.setAccount(entity);
+        openingAnchor.setDate(LocalDate.now());
+        openingAnchor.setAmount(balance);
+        openingAnchor.setCurrency(entity.getCurrency());
+        openingAnchor.setName("Opening balance");
+        openingAnchor.setStatus(TransactionStatus.FINAL);
+        openingAnchor.setCreator(authenticatedUser.getCreator());
+        entityManager.persist(openingAnchor);
     }
 
     public Stream<Account> findAll(final Integer top, final Integer skip) {

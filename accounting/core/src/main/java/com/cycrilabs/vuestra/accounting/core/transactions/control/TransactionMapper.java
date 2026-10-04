@@ -19,7 +19,9 @@ import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         uses = { TransactionItemMapper.class, CategoryMapper.class, MerchantMapper.class })
 public interface TransactionMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "account" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "date", "time", "externalId",
+            "importId" })
+    @Mapping(target = "description", source = "name")
     TransactionDTO toDTO(final Transaction entity);
 
     @Mappings(value = {
@@ -30,6 +32,14 @@ public interface TransactionMapper {
             @Mapping(target = "accountId", ignore = true),
             @Mapping(target = "merchant", ignore = true),
             @Mapping(target = "category", source = "categoryId"),
+            @Mapping(target = "name", source = "description"),
+            // issueDate sets both, date and time
+            @Mapping(target = "date", ignore = true),
+            @Mapping(target = "time", ignore = true),
+            // the currency is the one of the account and set when persisting
+            @Mapping(target = "currency", ignore = true),
+            @Mapping(target = "externalId", ignore = true),
+            @Mapping(target = "importId", ignore = true),
     })
     Transaction fromDTO(final CreateTransactionDTO dto);
 
@@ -38,6 +48,8 @@ public interface TransactionMapper {
             @Mapping(target = "type", ignore = true),
             @Mapping(target = "items", ignore = true),
             @Mapping(target = "status", ignore = true),
+            @Mapping(target = "notes", ignore = true),
+            @Mapping(target = "excluded", ignore = true),
     })
     CreateTransactionDTO convertDTO(final TransferTransactionDTO transferTransaction);
 
@@ -49,6 +61,8 @@ public interface TransactionMapper {
             @Mapping(target = "status", source = "status"),
             @Mapping(target = "category", source = "categoryId"),
             @Mapping(target = "merchant", source = "merchantId"),
+            @Mapping(target = "notes", source = "notes"),
+            @Mapping(target = "excluded", source = "excluded"),
     })
     void patchDTO(final UpdateTransactionDTO dto, @MappingTarget final Transaction entity);
 }

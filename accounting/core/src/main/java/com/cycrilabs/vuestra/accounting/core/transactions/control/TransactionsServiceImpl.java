@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.transactions.control;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -58,13 +59,16 @@ public class TransactionsServiceImpl implements TransactionsService {
     @Override
     public void createBulk(final UUID accountId, final List<CreateTransactionDTO> payload) {
         payload.forEach(normalizer::normalize);
-        // TODO: collect errors and return all at once
-        try {
-            for (final CreateTransactionDTO createTransaction : payload) {
-                validator.validate(createTransaction);
+        final List<String> errors = new ArrayList<>();
+        for (int i = 0; i < payload.size(); i++) {
+            try {
+                validator.validate(payload.get(i));
+            } catch (final InvalidTransactionException | DataNotFoundException e) {
+                errors.add("Transaction " + (i + 1) + ": " + e.getMessage());
             }
-        } catch (final InvalidTransactionException | DataNotFoundException e) {
-            // must be handled
+        }
+        if (!errors.isEmpty()) {
+            throw new InvalidTransactionException(String.join("; ", errors));
         }
         final List<Transaction> entities = payload.stream()
                 .map(mapper::fromDTO)
@@ -102,12 +106,17 @@ public class TransactionsServiceImpl implements TransactionsService {
     public void transfer(final TransferTransactionDTO transferTransaction)
             throws DataNotFoundException {
         // TODO: collect errors and return all at once
+        // the money leaves the source account (outflow) and enters the target account (inflow)
         final CreateTransactionDTO fromTransaction = mapper.convertDTO(transferTransaction);
+        fromTransaction.setAmount(transferTransaction.getAmount().abs().negate());
         fromTransaction.setType(TransactionType.TRANSFER);
+        fromTransaction.setStatus(TransactionStatus.FINAL);
         normalizer.normalize(fromTransaction);
         validator.validate(fromTransaction);
         final CreateTransactionDTO toTransaction = mapper.convertDTO(transferTransaction);
+        toTransaction.setAmount(transferTransaction.getAmount().abs());
         toTransaction.setType(TransactionType.TRANSFER);
+        toTransaction.setStatus(TransactionStatus.FINAL);
         normalizer.normalize(toTransaction);
         validator.validate(toTransaction);
 
@@ -137,7 +146,7 @@ public class TransactionsServiceImpl implements TransactionsService {
             // If the items are empty, we need to derive an item from the transaction
             final TransactionItem item = new TransactionItem();
             item.setAmount(transaction.getAmount());
-            item.setDescription(transaction.getDescription());
+            item.setDescription(transaction.getName());
             item.setCategory(transaction.getCategory());
 
             transaction.getItems().clear();

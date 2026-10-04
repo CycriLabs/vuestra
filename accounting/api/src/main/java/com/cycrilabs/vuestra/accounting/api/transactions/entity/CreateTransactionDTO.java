@@ -50,6 +50,15 @@ public class CreateTransactionDTO {
     @NotNull
     private LocalDateTime issueDate;
     /**
+     * Free-text notes.
+     */
+    private String notes;
+    /**
+     * Excluded transactions count for the account balance, but are ignored in reports and
+     * budgets.
+     */
+    private boolean excluded;
+    /**
      * Transaction items. Each item represents a part of the transaction amount. The sum of the
      * amounts of the items must match the transaction amount. If no transaction item is provided,
      * one transaction item is derived based on the transaction.

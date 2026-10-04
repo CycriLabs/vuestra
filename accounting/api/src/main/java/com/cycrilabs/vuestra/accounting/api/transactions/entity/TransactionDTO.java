@@ -57,6 +57,19 @@ public class TransactionDTO extends BaseDTO {
      */
     private LocalDateTime issueDate;
     /**
+     * ISO 4217 currency code of the amount; this is the currency of the account.
+     */
+    private String currency;
+    /**
+     * Free-text notes.
+     */
+    private String notes;
+    /**
+     * Excluded transactions count for the account balance, but are ignored in reports and
+     * budgets.
+     */
+    private boolean excluded;
+    /**
      * List of items that represent the amount of the transaction.
      */
     private List<TransactionItemDTO> items;

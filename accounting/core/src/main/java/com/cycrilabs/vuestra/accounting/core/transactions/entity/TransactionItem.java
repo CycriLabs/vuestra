@@ -14,6 +14,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
+import org.hibernate.envers.RelationTargetAuditMode;
+
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
@@ -21,6 +25,7 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 @Setter
 @Entity
 @Table(name = "transactionItems")
+@Audited
 public class TransactionItem extends BaseEntity {
     public static final String COLUMN_TRANSACTION_ID = "transaction_id";
     public static final String COLUMN_CATEGORY_ID = "category_id";
@@ -32,6 +37,8 @@ public class TransactionItem extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_TRANSACTION_ID, foreignKey = @ForeignKey(name = "fk_transaction"))
     private Transaction transaction;
+    @NotAudited
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_CATEGORY_ID, foreignKey = @ForeignKey(name = "fk_category"))
     private Category category;
