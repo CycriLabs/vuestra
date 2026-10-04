@@ -40,6 +40,7 @@ public interface TransactionMapper {
             @Mapping(target = "currency", ignore = true),
             @Mapping(target = "externalId", ignore = true),
             @Mapping(target = "importId", ignore = true),
+            @Mapping(target = "lockedAttributes", ignore = true),
     })
     Transaction fromDTO(final CreateTransactionDTO dto);
 

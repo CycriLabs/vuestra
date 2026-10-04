@@ -22,6 +22,8 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilt
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
+import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEngine;
+import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEvaluator;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
@@ -42,6 +44,7 @@ public class TransactionsServiceImpl implements TransactionsService {
     private final TransactionsRepository repository;
     private final RequestExecutionContext requestExecutionContext;
     private final AccountBalanceSync balanceSync;
+    private final RuleEngine ruleEngine;
 
     @Override
     public TransactionDTO create(final UUID accountId, final CreateTransactionDTO payload)
@@ -49,7 +52,9 @@ public class TransactionsServiceImpl implements TransactionsService {
         normalizer.normalize(payload);
         validator.validate(payload);
         final Transaction entity = mapper.fromDTO(payload);
+        final List<RuleEngine.Applied> applied = ruleEngine.applyActiveRules(entity, accountId);
         repository.persist(accountId, entity);
+        ruleEngine.record(entity, applied);
         if (entity.getStatus() == TransactionStatus.FINAL) {
             balanceSync.recalculate(accountId, entity.getDate());
         }
@@ -74,7 +79,13 @@ public class TransactionsServiceImpl implements TransactionsService {
         final List<Transaction> entities = payload.stream()
                 .map(mapper::fromDTO)
                 .toList();
+        final List<List<RuleEngine.Applied>> applied = entities.stream()
+                .map(entity -> ruleEngine.applyActiveRules(entity, accountId))
+                .toList();
         repository.persistBulk(accountId, entities);
+        for (int i = 0; i < entities.size(); i++) {
+            ruleEngine.record(entities.get(i), applied.get(i));
+        }
         entities.stream()
                 .filter(entity -> entity.getStatus() == TransactionStatus.FINAL)
                 .map(Transaction::getDate)
@@ -115,6 +126,7 @@ public class TransactionsServiceImpl implements TransactionsService {
         validator.validate(payload, transaction);
         final TransactionStatus previousStatus = transaction.getStatus();
         mapper.patchDTO(payload, transaction);
+        lockManuallyChangedAttributes(transaction, payload);
 
         if (payload.getItems() != null) {
             updateTransactionItems(transaction, payload.getItems());
@@ -127,6 +139,25 @@ public class TransactionsServiceImpl implements TransactionsService {
         // only final transactions count for the balance
         if (previousStatus != transaction.getStatus()) {
             balanceSync.recalculate(transaction.getAccountId(), transaction.getDate());
+        }
+    }
+
+    /**
+     * Attributes changed by the user are never overwritten by rules.
+     */
+    private static void lockManuallyChangedAttributes(final Transaction transaction,
+            final UpdateTransactionDTO payload) {
+        if (payload.getCategoryId() != null) {
+            transaction.getLockedAttributes().add(RuleEvaluator.CATEGORY);
+        }
+        if (payload.getMerchantId() != null) {
+            transaction.getLockedAttributes().add(RuleEvaluator.MERCHANT);
+        }
+        if (payload.getExcluded() != null) {
+            transaction.getLockedAttributes().add(RuleEvaluator.EXCLUDED);
+        }
+        if (payload.getKind() != null) {
+            transaction.getLockedAttributes().add(RuleEvaluator.KIND);
         }
     }
 

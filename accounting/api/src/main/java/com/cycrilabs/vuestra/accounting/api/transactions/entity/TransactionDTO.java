@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.api.transactions.entity;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -69,6 +70,11 @@ public class TransactionDTO extends BaseDTO {
      * budgets.
      */
     private boolean excluded;
+    /**
+     * Attributes changed manually ({@code category}, {@code merchant}, {@code excluded},
+     * {@code kind}); rules never overwrite them.
+     */
+    private Set<String> lockedAttributes;
     /**
      * List of items that represent the amount of the transaction.
      */
