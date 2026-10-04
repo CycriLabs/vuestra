@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
@@ -35,8 +36,12 @@ public class TaskCreateAccount extends ServiceTask {
         }
 
         if (!validateOnly) {
-            final AccountDTO account = accountsService.create(payload);
-            generalVariableAccessor.setProcessResult(account);
+            try {
+                final AccountDTO account = accountsService.create(payload);
+                generalVariableAccessor.setProcessResult(account);
+            } catch (final InvalidAccountException e) {
+                throw new ProcessValidationError(e.getMessage());
+            }
         }
     }
 }

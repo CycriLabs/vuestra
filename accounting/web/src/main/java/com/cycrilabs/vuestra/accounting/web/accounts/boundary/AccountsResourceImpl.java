@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.web.accounts.boundary;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
@@ -25,7 +27,11 @@ public class AccountsResourceImpl implements AccountsResource {
 
     @Override
     public AccountDTO create(final CreateAccountDTO payload) {
-        return controller.create(payload);
+        try {
+            return controller.create(payload);
+        } catch (final InvalidAccountException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     @Override
@@ -49,6 +55,8 @@ public class AccountsResourceImpl implements AccountsResource {
             return Response.noContent().build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
+        } catch (final InvalidAccountException e) {
+            throw new BadRequestException(e.getMessage());
         }
     }
 }

@@ -1,16 +1,18 @@
 package com.cycrilabs.vuestra.accounting.core.accounts.control;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
-import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountType;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.institutions.boundary.InstitutionsService;
-import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -18,14 +20,19 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class AccountValidator {
     private final InstitutionsService institutionsController;
+    private final AccountStatusTransitionValidator statusTransitionValidator;
 
     /**
      * Validates the account data.
      *
      * @param payload the account data to validate
+     * @throws InvalidAccountException if the data violates a domain rule
      */
     public void validate(final CreateAccountDTO payload) {
         validateInstitutionExist(payload.getInstitutionId());
+        validateDetailsMatchType(payload.getType(), detailTypes(payload.getCreditCard() != null,
+                payload.getLoan() != null, payload.getProperty() != null,
+                payload.getVehicle() != null));
     }
 
     /**
@@ -33,9 +40,14 @@ public class AccountValidator {
      *
      * @param payload the account data to validate
      * @param entity the existing account entity
+     * @throws InvalidAccountException if the data violates a domain rule
      */
     public void validate(final UpdateAccountDTO payload, final Account entity) {
         validateInstitutionExist(payload.getInstitutionId());
+        validateDetailsMatchType(entity.getType(), detailTypes(payload.getCreditCard() != null,
+                payload.getLoan() != null, payload.getProperty() != null,
+                payload.getVehicle() != null));
+        statusTransitionValidator.validateTransition(entity, payload.getStatus());
     }
 
     /**
@@ -49,9 +61,44 @@ public class AccountValidator {
         }
 
         try {
-            final InstitutionDTO entity = institutionsController.read(institutionId);
+            institutionsController.read(institutionId);
         } catch (final DataNotFoundException e) {
-            throw new BadRequestException("Transaction category does not exist");
+            throw new InvalidAccountException("Institution does not exist");
         }
+    }
+
+    /**
+     * Validates that only the details belonging to the account type are given.
+     *
+     * @param type the account type
+     * @param detailTypes the account types for which details are given
+     */
+    static void validateDetailsMatchType(final AccountType type,
+            final List<AccountType> detailTypes) {
+        for (final AccountType detailType : detailTypes) {
+            if (detailType != type) {
+                throw new InvalidAccountException(
+                        "Details for " + detailType + " are not allowed for an account of type "
+                                + type);
+            }
+        }
+    }
+
+    private static List<AccountType> detailTypes(final boolean creditCard, final boolean loan,
+            final boolean property, final boolean vehicle) {
+        final List<AccountType> types = new ArrayList<>();
+        if (creditCard) {
+            types.add(AccountType.CREDIT_CARD);
+        }
+        if (loan) {
+            types.add(AccountType.LOAN);
+        }
+        if (property) {
+            types.add(AccountType.PROPERTY);
+        }
+        if (vehicle) {
+            types.add(AccountType.VEHICLE);
+        }
+        return types;
     }
 }

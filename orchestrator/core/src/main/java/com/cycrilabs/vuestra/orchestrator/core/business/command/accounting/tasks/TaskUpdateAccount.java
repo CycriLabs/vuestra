@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
@@ -49,6 +50,8 @@ public class TaskUpdateAccount extends ServiceTask {
         if (!validateOnly) {
             try {
                 accountsService.update(id, payload);
+            } catch (final InvalidAccountException e) {
+                throw new ProcessValidationError(e.getMessage());
             } catch (final Exception e) {
                 throw new IllegalStateException("Unexpected exception: " + e.getMessage(), e);
             }
