@@ -28,8 +28,10 @@ public class AccountBalanceEntry extends BaseEntity {
     public static final String COLUMN_TRANSACTION_ID = "transaction_id";
 
     @NotNull
+    @Column(precision = 19, scale = 4)
     private BigDecimal balance;
     @NotNull
+    @Column(precision = 19, scale = 4)
     private BigDecimal change;
 
     @Column(name = COLUMN_ACCOUNT_ID, insertable = false, updatable = false)

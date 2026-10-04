@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.validation.constraints.IsoCurrency;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -24,6 +26,7 @@ public class CreateAccountDTO {
      */
     private String description;
     @NotNull
+    @IsoCurrency
     private String currency;
     @NotNull
     private AccountStatus status;

@@ -48,6 +48,7 @@ public class Transaction extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private TransactionStatus status;
     @NotNull
+    @Column(precision = 19, scale = 4)
     private BigDecimal amount;
     @NotNull
     private LocalDateTime issueDate;

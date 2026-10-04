@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.accounts.entity;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -38,6 +39,7 @@ public class Account extends BaseEntity {
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String description;
     @NotNull
+    @Column(length = 3)
     private String currency;
     @NotNull
     @Enumerated(EnumType.STRING)
