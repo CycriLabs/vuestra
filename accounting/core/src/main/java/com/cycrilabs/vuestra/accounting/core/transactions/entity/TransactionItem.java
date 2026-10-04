@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.transactions.entity;
 
 import java.math.BigDecimal;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -25,6 +26,7 @@ public class TransactionItem extends BaseEntity {
     public static final String COLUMN_CATEGORY_ID = "category_id";
 
     @NotNull
+    @Column(precision = 19, scale = 4)
     private BigDecimal amount;
     private String description;
     @ManyToOne(fetch = FetchType.LAZY)
