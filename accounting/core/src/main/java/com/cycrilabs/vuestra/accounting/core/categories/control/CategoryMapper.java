@@ -18,15 +18,19 @@ import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         uses = { IconMapper.class })
 public interface CategoryMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "parent" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "parent", "root" })
     CategoryDTO toDTO(final Category entity);
 
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
+            // parent and classification are resolved and validated by the service
             @Mapping(target = "parent", ignore = true),
+            @Mapping(target = "parentId", ignore = true),
+            @Mapping(target = "classification", ignore = true),
     })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "parentId", "classification" })
     Category fromDTO(final CreateCategoryDTO dto);
 
     @BeanMapping(ignoreByDefault = true,
@@ -35,6 +39,7 @@ public interface CategoryMapper {
             @Mapping(source = "name", target = "name"),
             @Mapping(source = "color", target = "color"),
             @Mapping(source = "icon", target = "icon"),
+            @Mapping(source = "classification", target = "classification"),
     })
     void patchDTO(final UpdateCategoryDTO dto, @MappingTarget final Category entity);
 

@@ -16,4 +16,13 @@ public class CategoryDTO extends BaseDTO {
     private String name;
     private String color;
     private String icon;
+    /**
+     * Whether the category groups income or expenses.
+     */
+    private CategoryClassification classification;
+    /**
+     * Parent category of a subcategory; {@code null} for root categories. Categories have at
+     * most two levels.
+     */
+    private UUID parentId;
 }

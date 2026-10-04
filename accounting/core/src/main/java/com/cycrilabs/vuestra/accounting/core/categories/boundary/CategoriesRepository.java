@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.categories.boundary;
 
 import java.text.MessageFormat;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -60,7 +61,23 @@ public class CategoriesRepository {
         return entity;
     }
 
+    public List<Category> findChildren(final Category parent) {
+        return entityManager.createNamedQuery(Category.FIND_CHILDREN, Category.class)
+                .setParameter("parentId", parent.getId())
+                .getResultList();
+    }
+
+    /**
+     * Turns the subcategories of the given category into root categories.
+     */
+    private void detachChildren(final Category entity) {
+        entityManager.createQuery("UPDATE Category c SET c.parent = null WHERE c.parent = :parent")
+                .setParameter("parent", entity)
+                .executeUpdate();
+    }
+
     public void deleteCategory(final Category entity, final Category newCategory) {
+        detachChildren(entity);
         // First, replace the category in all transactions with the new category
         entityManager.createQuery(
                         "UPDATE TransactionItem t SET t.category = :newCategory WHERE t.category = :oldCategory")
@@ -78,6 +95,7 @@ public class CategoriesRepository {
     }
 
     public void deleteCategory(final Category entity) {
+        detachChildren(entity);
         // First, set all transaction categories to null for this specific category
         entityManager.createQuery(
                         "UPDATE TransactionItem t SET t.category = null WHERE t.category = :category")
@@ -103,7 +121,9 @@ public class CategoriesRepository {
                         "UPDATE Transaction t SET t.category = null WHERE t.category IS NOT NULL")
                 .executeUpdate();
 
-        // Then delete all categories
+        // Then delete all categories, subcategories first because of the parent reference
+        entityManager.createQuery("DELETE FROM Category c WHERE c.parent IS NOT NULL")
+                .executeUpdate();
         entityManager.createQuery("DELETE FROM Category c")
                 .executeUpdate();
     }

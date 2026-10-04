@@ -12,9 +12,11 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesService;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryClassification;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.InvalidCategoryException;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.Icon;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.core.categories.boundary.CategoriesRepository;
@@ -44,6 +46,7 @@ public class CategoriesServiceImpl implements CategoriesService {
             category.setName(defaultCategory.getKey());
             category.setColor(defaultCategory.getColor());
             category.setIcon(Icon.fromValue(defaultCategory.getIcon()));
+            category.setClassification(defaultCategory.getClassification());
             repository.persist(category);
         }
 
@@ -52,7 +55,13 @@ public class CategoriesServiceImpl implements CategoriesService {
 
     @Override
     public CategoryDTO create(final CreateCategoryDTO payload) {
+        final Category parent = findParent(payload.getParentId());
+        final CategoryClassification classification =
+                CategoryValidator.validateNew(parent, payload.getClassification());
+
         final Category entity = mapper.fromDTO(payload);
+        entity.setParent(parent);
+        entity.setClassification(classification);
         repository.persist(entity);
         return mapper.toDTO(entity);
     }
@@ -91,7 +100,25 @@ public class CategoriesServiceImpl implements CategoriesService {
     public void update(final UUID id, final UpdateCategoryDTO payload)
             throws DataNotFoundException {
         final Category entity = repository.findById(id);
+        CategoryValidator.validateClassificationChange(entity, payload.getClassification());
         mapper.patchDTO(payload, entity);
+
+        // subcategories always have the classification of their root category
+        if (entity.isRoot()) {
+            repository.findChildren(entity)
+                    .forEach(child -> child.setClassification(entity.getClassification()));
+        }
+    }
+
+    private Category findParent(final UUID parentId) {
+        if (parentId == null) {
+            return null;
+        }
+        try {
+            return repository.findById(parentId);
+        } catch (final DataNotFoundException e) {
+            throw new InvalidCategoryException("Parent category does not exist");
+        }
     }
 
     @Override
