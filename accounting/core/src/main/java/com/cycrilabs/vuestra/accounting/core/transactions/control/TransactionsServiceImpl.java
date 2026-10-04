@@ -17,7 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactio
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransferTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
@@ -109,13 +109,14 @@ public class TransactionsServiceImpl implements TransactionsService {
         // the money leaves the source account (outflow) and enters the target account (inflow)
         final CreateTransactionDTO fromTransaction = mapper.convertDTO(transferTransaction);
         fromTransaction.setAmount(transferTransaction.getAmount().abs().negate());
-        fromTransaction.setType(TransactionType.TRANSFER);
+        fromTransaction.setKind(TransferKindResolver.resolveOutflowKind(
+                accountsRepository.findById(transferTransaction.getToAccountId()).getType()));
         fromTransaction.setStatus(TransactionStatus.FINAL);
         normalizer.normalize(fromTransaction);
         validator.validate(fromTransaction);
         final CreateTransactionDTO toTransaction = mapper.convertDTO(transferTransaction);
         toTransaction.setAmount(transferTransaction.getAmount().abs());
-        toTransaction.setType(TransactionType.TRANSFER);
+        toTransaction.setKind(TransactionKind.FUNDS_MOVEMENT);
         toTransaction.setStatus(TransactionStatus.FINAL);
         normalizer.normalize(toTransaction);
         validator.validate(toTransaction);

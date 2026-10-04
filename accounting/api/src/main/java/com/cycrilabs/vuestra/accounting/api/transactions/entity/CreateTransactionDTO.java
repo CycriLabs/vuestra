@@ -21,10 +21,9 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CreateTransactionDTO {
     /**
-     * Transaction type.
+     * Financial meaning of the transaction; {@link TransactionKind#STANDARD} if not provided.
      */
-    @NotNull
-    private TransactionType type;
+    private TransactionKind kind;
     /**
      * Transaction status.
      */

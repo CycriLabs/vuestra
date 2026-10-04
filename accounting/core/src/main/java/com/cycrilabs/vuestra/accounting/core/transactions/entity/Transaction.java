@@ -23,7 +23,7 @@ import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
 import com.cycrilabs.vuestra.accounting.core.merchants.entity.Merchant;
@@ -43,7 +43,7 @@ public class Transaction extends Entry {
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    private TransactionType type;
+    private TransactionKind kind;
     @NotEmpty
     @OneToMany(fetch = FetchType.LAZY,
             mappedBy = "transaction",

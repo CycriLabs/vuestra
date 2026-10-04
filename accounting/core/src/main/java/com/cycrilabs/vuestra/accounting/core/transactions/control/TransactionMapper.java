@@ -45,7 +45,7 @@ public interface TransactionMapper {
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "fromAccountId", "toAccountId" })
     @Mappings(value = {
-            @Mapping(target = "type", ignore = true),
+            @Mapping(target = "kind", ignore = true),
             @Mapping(target = "items", ignore = true),
             @Mapping(target = "status", ignore = true),
             @Mapping(target = "notes", ignore = true),
@@ -59,6 +59,7 @@ public interface TransactionMapper {
     )
     @Mappings(value = {
             @Mapping(target = "status", source = "status"),
+            @Mapping(target = "kind", source = "kind"),
             @Mapping(target = "category", source = "categoryId"),
             @Mapping(target = "merchant", source = "merchantId"),
             @Mapping(target = "notes", source = "notes"),

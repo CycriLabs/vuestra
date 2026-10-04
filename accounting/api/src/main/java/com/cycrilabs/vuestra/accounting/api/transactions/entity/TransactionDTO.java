@@ -29,9 +29,9 @@ public class TransactionDTO extends BaseDTO {
      */
     private UUID accountId;
     /**
-     * Transaction type.
+     * Financial meaning of the transaction.
      */
-    private TransactionType type;
+    private TransactionKind kind;
     /**
      * Transaction status.
      */
