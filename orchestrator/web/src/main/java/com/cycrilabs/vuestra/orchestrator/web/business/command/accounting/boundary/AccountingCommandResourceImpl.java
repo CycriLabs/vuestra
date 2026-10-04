@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.RulesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountTradesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.SecuritiesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.BudgetsCommandResource;
@@ -21,6 +22,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountingCommandResourceImpl implements AccountingCommandResource {
+    private final RulesCommandResource rulesResource;
     private final SecuritiesCommandResource securitiesResource;
     private final AccountTradesCommandResource accountTradesResource;
     private final BudgetsCommandResource budgetsResource;
@@ -92,5 +94,10 @@ public class AccountingCommandResourceImpl implements AccountingCommandResource 
     @Override
     public AccountTradesCommandResource accountTrades() {
         return accountTradesResource;
+    }
+
+    @Override
+    public RulesCommandResource rules() {
+        return rulesResource;
     }
 }

@@ -47,6 +47,9 @@ public interface AccountingQueryResource {
     @Path("accounts/{accountId}/investments")
     AccountInvestmentsQueryResource accountInvestments();
 
+    @Path("rules")
+    RulesQueryResource rules();
+
     @Path("transfers")
     TransfersQueryResource transfers();
 

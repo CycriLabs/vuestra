@@ -21,7 +21,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import org.hibernate.envers.Audited;
-import org.hibernate.envers.NotAudited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
@@ -55,12 +54,10 @@ public class Transaction extends Entry {
             cascade = CascadeType.ALL,
             orphanRemoval = true)
     private List<TransactionItem> items;
-    @NotAudited
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_CATEGORY_ID, foreignKey = @ForeignKey(name = "fk_category"))
     private Category category;
-    @NotAudited
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_MERCHANT_ID, foreignKey = @ForeignKey(name = "fk_merchant"))

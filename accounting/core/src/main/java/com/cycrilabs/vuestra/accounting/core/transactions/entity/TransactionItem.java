@@ -15,7 +15,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import org.hibernate.envers.Audited;
-import org.hibernate.envers.NotAudited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
@@ -37,7 +36,6 @@ public class TransactionItem extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_TRANSACTION_ID, foreignKey = @ForeignKey(name = "fk_transaction"))
     private Transaction transaction;
-    @NotAudited
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_CATEGORY_ID, foreignKey = @ForeignKey(name = "fk_category"))

@@ -33,6 +33,9 @@ public interface AccountingCommandResource {
     @Path("accounts/{accountId}/trades")
     AccountTradesCommandResource accountTrades();
 
+    @Path("rules")
+    RulesCommandResource rules();
+
     @Path("transfers")
     TransfersCommandResource transfers();
 

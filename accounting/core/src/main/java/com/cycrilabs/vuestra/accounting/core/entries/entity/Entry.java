@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -116,6 +118,13 @@ public abstract class Entry extends BaseEntity {
      * Import that created this entry, if any.
      */
     private UUID importId;
+    /**
+     * Attributes the user changed manually; rules never overwrite them.
+     */
+    @NotAudited
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(columnDefinition = "varchar(255)[]")
+    private Set<String> lockedAttributes = new HashSet<>();
 
     /**
      * Returns {@link #date} and {@link #time} combined; a missing time is treated as the start
