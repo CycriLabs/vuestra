@@ -4,9 +4,12 @@ import static java.util.function.Predicate.not;
 
 import java.math.BigDecimal;
 import java.text.MessageFormat;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -18,6 +21,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -29,6 +33,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilt
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category_;
+import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry_;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.AccountBalanceEntry_;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
@@ -45,6 +50,13 @@ import io.quarkus.logging.Log;
 @ApplicationScoped
 public class TransactionsRepository {
     private static final int BATCH_SIZE = 50;
+    /**
+     * Fields of the API that are stored differently in the entity; the issue date is stored as
+     * date and time.
+     */
+    private static final Map<String, List<String>> SORT_FIELDS = Map.of(
+            "issueDate", List.of(Entry_.DATE, Entry_.TIME),
+            "description", List.of(Entry_.NAME));
 
     private final AuthenticatedUser authenticatedUser;
 
@@ -59,16 +71,22 @@ public class TransactionsRepository {
     }
 
     public void persistBulk(final UUID accountId, final List<Transaction> entities) {
-        final Account account = entityManager.getReference(Account.class, accountId);
+        Account account = entityManager.getReference(Account.class, accountId);
+        BigDecimal balance = fetchCurrentBalance(account).getBalance();
         for (int i = 0; i < entities.size(); i++) {
             if (i > 0 && i % BATCH_SIZE == 0) {
                 Log.info("Flushing and clearing the entity manager.");
                 entityManager.flush();
                 entityManager.clear();
+                account = entityManager.getReference(Account.class, accountId);
             }
 
             final Transaction entity = entities.get(i);
             persist(entity, account);
+            if (entity.getStatus() == TransactionStatus.FINAL) {
+                balance = balance.add(entity.getAmount());
+                persistBalanceEntry(entity, account, balance);
+            }
         }
     }
 
@@ -80,6 +98,7 @@ public class TransactionsRepository {
 
     private void persist(final Transaction entity, final Account account) {
         entity.setAccount(account);
+        entity.setCurrency(account.getCurrency());
         prepareCategory(entity);
 
         entity.setCreator(authenticatedUser.getCreator());
@@ -118,10 +137,15 @@ public class TransactionsRepository {
         // what about transactions that are added retroactively? we may need to add a
         // a mechanism to recalculate the balance for a given period
         final AccountBalanceEntry currentBalance = fetchCurrentBalance(account);
+        persistBalanceEntry(entity, account, entity.getAmount().add(currentBalance.getBalance()));
+    }
+
+    private void persistBalanceEntry(final Transaction entity, final Account account,
+            final BigDecimal balance) {
         final AccountBalanceEntry balanceEntry = new AccountBalanceEntry();
         balanceEntry.setAccount(account);
         balanceEntry.setTransaction(entity);
-        balanceEntry.setBalance(entity.getAmount().add(currentBalance.getBalance()));
+        balanceEntry.setBalance(balance);
         balanceEntry.setChange(entity.getAmount());
         balanceEntry.setCreator(authenticatedUser.getCreator());
         entityManager.persist(balanceEntry);
@@ -208,16 +232,14 @@ public class TransactionsRepository {
         }
         if (Objects.nonNull(filterParams.getDescription()) && !filterParams.getDescription()
                 .isBlank()) {
-            predicates.add(cb.like(cb.lower(root.get(Transaction_.DESCRIPTION)),
+            predicates.add(cb.like(cb.lower(root.get(Transaction_.NAME)),
                     "%" + filterParams.getDescription().toLowerCase() + "%"));
         }
         if (Objects.nonNull(filterParams.getStartDate())) {
-            predicates.add(cb.greaterThanOrEqualTo(root.get(Transaction_.ISSUE_DATE),
-                    filterParams.getStartDate()));
+            predicates.add(cb.not(issuedBefore(cb, root, filterParams.getStartDate())));
         }
         if (Objects.nonNull(filterParams.getEndDate())) {
-            predicates.add(cb.lessThan(root.get(Transaction_.ISSUE_DATE),
-                    filterParams.getEndDate()));
+            predicates.add(issuedBefore(cb, root, filterParams.getEndDate()));
         }
         if (Objects.nonNull(filterParams.getStatus()) && !filterParams.getStatus().isEmpty()) {
             predicates.add(root.get(Transaction_.STATUS).in(filterParams.getStatus()));
@@ -256,20 +278,34 @@ public class TransactionsRepository {
         return predicates;
     }
 
+    /**
+     * Creates a predicate that matches entries issued strictly before the given timestamp. The
+     * timestamp of an entry is its date plus its optional time (start of day if missing).
+     */
+    private static Predicate issuedBefore(final CriteriaBuilder cb, final Root<Transaction> root,
+            final LocalDateTime timestamp) {
+        final Expression<LocalTime> time =
+                cb.coalesce(root.get(Entry_.time), cb.literal(LocalTime.MIDNIGHT));
+        return cb.or(
+                cb.lessThan(root.get(Entry_.date), timestamp.toLocalDate()),
+                cb.and(cb.equal(root.get(Entry_.date), timestamp.toLocalDate()),
+                        cb.lessThan(time, timestamp.toLocalTime())));
+    }
+
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Transaction> root,
             final TransactionsFilterDTO filterParams) {
-        final Order issueDateOrder = cb.desc(root.get(Transaction_.ISSUE_DATE));
-
         if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {
-            return List.of(issueDateOrder);
+            return List.of(cb.desc(root.get(Entry_.DATE)), cb.desc(root.get(Entry_.TIME)));
         }
 
         return filterParams.getSort()
                 .stream()
-                .map(sortParams -> sortParams.getOrder() == SortOrder.DESC
-                                   ? cb.desc(root.get(sortParams.getField()))
-                                   : cb.asc(root.get(sortParams.getField()))
-                )
+                .flatMap(sortParams -> SORT_FIELDS.getOrDefault(sortParams.getField(),
+                                List.of(sortParams.getField()))
+                        .stream()
+                        .map(field -> sortParams.getOrder() == SortOrder.DESC
+                                      ? cb.desc(root.get(field))
+                                      : cb.asc(root.get(field))))
                 .toList();
     }
 

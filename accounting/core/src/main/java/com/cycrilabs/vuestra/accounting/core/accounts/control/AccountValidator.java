@@ -48,6 +48,20 @@ public class AccountValidator {
                 payload.getLoan() != null, payload.getProperty() != null,
                 payload.getVehicle() != null));
         statusTransitionValidator.validateTransition(entity, payload.getStatus());
+        validateCurrencyUnchanged(payload.getCurrency(), entity);
+    }
+
+    /**
+     * Validates that the currency is not changed. Entries store the currency of their account,
+     * and every account has at least its opening balance entry.
+     *
+     * @param currency the new currency
+     * @param entity the existing account entity
+     */
+    static void validateCurrencyUnchanged(final String currency, final Account entity) {
+        if (currency != null && !currency.equals(entity.getCurrency())) {
+            throw new InvalidAccountException("The currency of an account cannot be changed");
+        }
     }
 
     /**

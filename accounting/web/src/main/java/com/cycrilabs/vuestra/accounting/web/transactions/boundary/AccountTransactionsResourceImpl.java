@@ -57,8 +57,12 @@ public class AccountTransactionsResourceImpl implements AccountTransactionsResou
 
     @Override
     public Response createBulk(final UUID accountId, final List<CreateTransactionDTO> payload) {
-        controller.createBulk(accountId, payload);
-        return Response.noContent().build();
+        try {
+            controller.createBulk(accountId, payload);
+            return Response.noContent().build();
+        } catch (final InvalidTransactionException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     @Override
