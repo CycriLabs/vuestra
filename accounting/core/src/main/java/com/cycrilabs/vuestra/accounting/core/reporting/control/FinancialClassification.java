@@ -6,6 +6,7 @@ import com.cycrilabs.vuestra.accounting.api.shared.entity.MoneyDirection;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.Classification;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.FlowType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
@@ -17,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
  * <ul>
  *     <li>Only {@link TransactionStatus#FINAL final} entries count at all.</li>
  *     <li>Valuations change the net worth, but are neither income nor expense.</li>
+ *     <li>Trades exchange cash for securities; they are neither income nor expense.</li>
  *     <li>{@link TransactionKind#FUNDS_MOVEMENT} and {@link TransactionKind#CC_PAYMENT} are
  *     transfers, so that moving money or paying a credit card bill does not count twice.</li>
  *     <li>{@link TransactionKind#LOAN_PAYMENT} outflows are expenses included in budgets.</li>
@@ -47,6 +49,7 @@ public final class FinancialClassification {
             case final Transaction transaction -> classifyTransaction(transaction.getKind(),
                     transaction.getAmount(), transaction.isExcluded());
             case final Valuation ignored -> new Classification(FlowType.VALUATION, false, false);
+            case final Trade ignored -> new Classification(FlowType.TRADE, false, false);
             default -> throw new IllegalArgumentException(
                     "Unsupported entry type: " + entry.getClass().getName());
         };

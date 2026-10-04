@@ -11,6 +11,8 @@ import com.cycrilabs.vuestra.accounting.client.rest.budgets.boundary.BudgetsReso
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.exchangerates.boundary.ExchangeRatesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.AccountTradesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.SecuritiesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.merchants.boundary.MerchantsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.reports.boundary.ReportsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.TagsResource;
@@ -33,6 +35,8 @@ public class AccountingResourceImpl implements Resources {
     private final ExchangeRatesResource exchangeRatesResource;
     private final ReportsResource reportsResource;
     private final BudgetsResource budgetsResource;
+    private final SecuritiesResource securitiesResource;
+    private final AccountTradesResource accountTradesResource;
     private final CategoriesResource categoriesResource;
     private final InstitutionsResource institutionsResource;
     private final MerchantsResource merchantsResource;
@@ -106,5 +110,15 @@ public class AccountingResourceImpl implements Resources {
     @Override
     public BudgetsResource budgets() {
         return budgetsResource;
+    }
+
+    @Override
+    public SecuritiesResource securities() {
+        return securitiesResource;
+    }
+
+    @Override
+    public AccountTradesResource accountTrades() {
+        return accountTradesResource;
     }
 }

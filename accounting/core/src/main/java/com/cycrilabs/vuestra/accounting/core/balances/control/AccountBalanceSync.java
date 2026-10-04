@@ -3,8 +3,10 @@ package com.cycrilabs.vuestra.accounting.core.balances.control;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.NavigableMap;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -12,6 +14,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
+import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountBalanceType;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.balances.boundary.BalancesRepository;
 import com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.DailyBalance;
@@ -19,6 +22,11 @@ import com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.
 import com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.StartState;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.boundary.ExchangeRatesRepository;
+import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
+import com.cycrilabs.vuestra.accounting.core.investments.control.HoldingsCalculator;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Holding;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
@@ -35,6 +43,10 @@ public class AccountBalanceSync {
     EntityManager entityManager;
     @Inject
     BalancesRepository repository;
+    @Inject
+    InvestmentsRepository investmentsRepository;
+    @Inject
+    ExchangeRatesRepository exchangeRatesRepository;
 
     /**
      * Recalculates the balances of the account from the given date on. The account is locked
@@ -67,8 +79,8 @@ public class AccountBalanceSync {
                 .map(AccountBalanceSync::toMovement)
                 .toList();
         final LocalDate today = LocalDate.now();
-        final List<DailyBalance> balances =
-                BalanceCalculator.calculate(account.getType(), start, movements, today);
+        final List<DailyBalance> balances = BalanceCalculator.calculate(account.getType(), start,
+                movements, recalculateHoldings(account, today), today);
 
         repository.deleteFrom(accountId, recalculateFrom);
         repository.persist(balances.stream()
@@ -76,6 +88,52 @@ public class AccountBalanceSync {
                 .toList());
 
         updateCurrentBalance(account, start, balances, today);
+    }
+
+    /**
+     * Recalculates the holdings of an investment account from its trades.
+     *
+     * @return the market value of the holdings per day or {@code null} if the account has no
+     *         trades
+     */
+    private NavigableMap<LocalDate, BigDecimal> recalculateHoldings(final Account account,
+            final LocalDate today) {
+        if (account.getType().balanceType() != AccountBalanceType.INVESTMENT) {
+            return null;
+        }
+        final List<Trade> trades = investmentsRepository.findFinalTrades(account.getId());
+        if (trades.isEmpty()) {
+            investmentsRepository.replaceHoldings(account.getId(), List.of());
+            return null;
+        }
+
+        final HoldingsCalculator.Result result = HoldingsCalculator.calculate(
+                trades.stream()
+                        .map(trade -> new HoldingsCalculator.TradeLine(trade.getDate(),
+                                trade.getSecurity().getId(), trade.getSecurity().getCurrency(),
+                                trade.getQty(), trade.getPrice()))
+                        .toList(),
+                investmentsRepository.findPriceSeries(trades.stream()
+                        .map(trade -> trade.getSecurity().getId())
+                        .collect(Collectors.toSet())),
+                exchangeRatesRepository.loadConverter(),
+                account.getCurrency(),
+                today);
+        investmentsRepository.replaceHoldings(account.getId(), result.holdings()
+                .stream()
+                .map(line -> {
+                    final Holding holding = new Holding();
+                    holding.setAccountId(account.getId());
+                    holding.setSecurityId(line.securityId());
+                    holding.setDate(line.date());
+                    holding.setQty(line.qty());
+                    holding.setPrice(line.price());
+                    holding.setAmount(line.amount());
+                    holding.setCurrency(line.currency());
+                    return holding;
+                })
+                .toList());
+        return result.values();
     }
 
     /**
@@ -117,9 +175,13 @@ public class AccountBalanceSync {
     }
 
     private static Movement toMovement(final Entry entry) {
-        return entry instanceof Valuation
-               ? Movement.valuation(entry.getDate(), entry.getAmount())
-               : Movement.flow(entry.getDate(), entry.getAmount());
+        return switch (entry) {
+            case final Valuation valuation ->
+                    Movement.valuation(valuation.getDate(), valuation.getAmount());
+            case final Trade trade ->
+                    Movement.trade(trade.getDate(), trade.getAmount(), trade.getValue());
+            default -> Movement.flow(entry.getDate(), entry.getAmount());
+        };
     }
 
     private static Balance toEntity(final Account account, final DailyBalance daily) {
@@ -133,7 +195,7 @@ public class AccountBalanceSync {
         balance.setCashOutflows(daily.cashOutflows());
         balance.setNonCashInflows(daily.nonCashInflows());
         balance.setNonCashOutflows(daily.nonCashOutflows());
-        balance.setNetMarketFlows(BigDecimal.ZERO);
+        balance.setNetMarketFlows(daily.netMarketFlows());
         balance.setCashAdjustments(daily.cashAdjustments());
         balance.setNonCashAdjustments(daily.nonCashAdjustments());
         balance.setCashBalance(daily.cashBalance());
