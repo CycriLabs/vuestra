@@ -6,6 +6,7 @@ import jakarta.enterprise.context.RequestScoped;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 
 /**
  * Normalizes the transaction payload.
@@ -19,6 +20,18 @@ public class TransactionNormalizer {
      */
     public void normalize(final CreateTransactionDTO payload) {
         normalizeEmptyItems(payload);
+        normalizeKind(payload);
+    }
+
+    /**
+     * Transactions without a kind are regular income or expenses.
+     *
+     * @param payload the transaction payload
+     */
+    private void normalizeKind(final CreateTransactionDTO payload) {
+        if (payload.getKind() == null) {
+            payload.setKind(TransactionKind.STANDARD);
+        }
     }
 
     /**

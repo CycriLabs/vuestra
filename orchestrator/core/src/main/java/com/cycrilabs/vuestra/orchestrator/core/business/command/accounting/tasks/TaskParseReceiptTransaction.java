@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.nexus.api.receipts.boundary.ReceiptsService;
@@ -38,7 +38,7 @@ public class TaskParseReceiptTransaction extends ServiceTask {
             final ReceiptDTO receipt = receiptsService.parse(inputStream);
             // TODO: what to do with the category here?
             final CreateTransactionDTO createTransaction = new CreateTransactionDTO();
-            createTransaction.setType(TransactionType.PURCHASE);
+            createTransaction.setKind(TransactionKind.STANDARD);
             createTransaction.setAmount(receipt.getAmount().negate());
             //            createTransaction.setCategoryId(receipt.getCategory());
             createTransaction.setDescription(receipt.getDescription());

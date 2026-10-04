@@ -10,6 +10,10 @@ import lombok.Setter;
 @Setter
 public class UpdateTransactionDTO {
     private TransactionStatus status;
+    /**
+     * Financial meaning of the transaction, e.g. to mark an expense as one-time.
+     */
+    private TransactionKind kind;
     private UUID categoryId;
     private UUID merchantId;
     /**

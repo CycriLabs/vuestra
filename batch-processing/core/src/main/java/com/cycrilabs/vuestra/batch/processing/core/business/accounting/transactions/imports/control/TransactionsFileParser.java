@@ -15,7 +15,7 @@ import jakarta.json.stream.JsonParser;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionType;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 
 public class TransactionsFileParser {
     private final FileInputStream in;
@@ -65,8 +65,7 @@ public class TransactionsFileParser {
     private CreateTransactionDTO parseTransaction(final JsonObject transactionJson) {
         final CreateTransactionDTO transaction = new CreateTransactionDTO();
         transaction.setAmount(transactionJson.getJsonNumber("amount").bigDecimalValue());
-        transaction.setType(
-                TransactionType.valueOf(transactionJson.getJsonString("type").getString()));
+        transaction.setKind(parseKind(transactionJson));
         transaction.setIssueDate(
                 LocalDateTime.parse(transactionJson.getJsonString("issueDate").getString()));
         transaction.setCategoryId(
@@ -79,6 +78,22 @@ public class TransactionsFileParser {
             transaction.setItems(readTransactionItems(transactionJson.getJsonArray("items")));
         }
         return transaction;
+    }
+
+    /**
+     * Reads the transaction kind. Files of the former format contain a "type" (PAYMENT, PURCHASE
+     * or TRANSFER) instead; transfers become funds movements, all other types standard
+     * transactions.
+     */
+    private static TransactionKind parseKind(final JsonObject transactionJson) {
+        if (transactionJson.containsKey("kind")) {
+            return TransactionKind.valueOf(transactionJson.getJsonString("kind").getString());
+        }
+        if (transactionJson.containsKey("type")
+                && "TRANSFER".equals(transactionJson.getJsonString("type").getString())) {
+            return TransactionKind.FUNDS_MOVEMENT;
+        }
+        return TransactionKind.STANDARD;
     }
 
     private List<CreateTransactionItemDTO> readTransactionItems(final JsonArray items) {
