@@ -5,8 +5,10 @@ import jakarta.ws.rs.Path;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountBalancesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.exchangerates.boundary.ExchangeRatesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.merchants.boundary.MerchantsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.reports.boundary.ReportsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.tags.boundary.TagsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.AccountTransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionTagsResource;
@@ -45,6 +47,12 @@ public interface Resources {
 
     @Path("merchants")
     MerchantsResource merchants();
+
+    @Path("exchange-rates")
+    ExchangeRatesResource exchangeRates();
+
+    @Path("reports")
+    ReportsResource reports();
 
     @Path("tags")
     TagsResource tags();

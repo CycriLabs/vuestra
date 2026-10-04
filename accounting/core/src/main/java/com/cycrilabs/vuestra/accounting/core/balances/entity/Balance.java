@@ -40,7 +40,13 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 @NamedQuery(name = Balance.FIND_ACCOUNTS_WITHOUT_BALANCES, query = """
         SELECT DISTINCT e.accountId FROM Entry e
         WHERE NOT EXISTS (SELECT 1 FROM Balance b WHERE b.accountId = e.accountId)""")
+@NamedQuery(name = Balance.FIND_ALL_IN_PERIOD, query = """
+        SELECT b FROM Balance b
+        WHERE b.date <= :end AND (b.date >= :start OR b.date = (
+            SELECT MAX(p.date) FROM Balance p
+            WHERE p.accountId = b.accountId AND p.date < :start))""")
 public class Balance extends BaseEntity {
+    public static final String FIND_ALL_IN_PERIOD = "Balance.findAllInPeriod";
     public static final String FIND_BY_ACCOUNT_AND_PERIOD = "Balance.findByAccountAndPeriod";
     public static final String FIND_LATEST_ON_OR_BEFORE = "Balance.findLatestOnOrBefore";
     public static final String DELETE_FROM = "Balance.deleteFrom";

@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.NamedQuery;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
@@ -36,8 +37,12 @@ import com.cycrilabs.vuestra.accounting.core.merchants.entity.Merchant;
 @Entity
 @Table(name = "transactions")
 @PrimaryKeyJoinColumn(foreignKey = @ForeignKey(name = "fk_transactions_entry"))
+@NamedQuery(name = Transaction.FIND_BY_STATUS_IN_PERIOD, query = """
+        SELECT DISTINCT t FROM Transaction t LEFT JOIN FETCH t.items
+        WHERE t.status = :status AND t.date >= :start AND t.date <= :end""")
 @Audited
 public class Transaction extends Entry {
+    public static final String FIND_BY_STATUS_IN_PERIOD = "Transaction.findByStatusInPeriod";
     public static final String COLUMN_CATEGORY_ID = "category_id";
     public static final String COLUMN_MERCHANT_ID = "merchant_id";
 
