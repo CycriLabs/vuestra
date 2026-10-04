@@ -1,0 +1,83 @@
+package com.cycrilabs.vuestra.accounting.web.investments.boundary;
+
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
+import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.SecuritiesResource;
+import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
+import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class SecuritiesResourceImpl implements SecuritiesResource {
+    private final SecuritiesService controller;
+
+    @Override
+    public SecurityDTO create(final CreateSecurityDTO payload) {
+        try {
+            return controller.create(payload);
+        } catch (final InvalidInvestmentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
+    public Response update(final UUID id, final UpdateSecurityDTO payload) {
+        try {
+            controller.update(id, payload);
+            return Response.noContent().build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ListDTO<SecurityDTO> read(final SecuritiesFilterParamDTO filter) {
+        return controller.read(filter.getSearch());
+    }
+
+    @Override
+    public SecurityDTO read(final UUID id) {
+        try {
+            return controller.read(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SecurityPriceDTO setPrice(final UUID id, final SetSecurityPriceDTO payload) {
+        try {
+            return controller.setPrice(id, payload);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final MissingExchangeRateException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ListDTO<SecurityPriceDTO> readPrices(final UUID id, final PeriodParamDTO period) {
+        try {
+            return controller.readPrices(id, period.getStartDate(), period.getEndDate());
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+}

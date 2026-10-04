@@ -21,10 +21,14 @@ import com.cycrilabs.vuestra.accounting.api.shared.entity.MoneyDirection;
  *     <li>Flows of {@link AccountBalanceType#CASH cash} and
  *     {@link AccountBalanceType#INVESTMENT investment} accounts change the cash balance, flows of
  *     {@link AccountBalanceType#NON_CASH non-cash} accounts the non-cash balance.</li>
+ *     <li>Trades move value between the cash and the holdings of an investment account: the
+ *     cash changes by the amount of the trade, the holdings by its value. If the market value
+ *     of the holdings is known, it is the non-cash balance; the difference to the traded value
+ *     is recorded as market flow.</li>
  *     <li>A valuation sets the total balance at the end of its day, after all flows of that day.
  *     The difference to the calculated balance is recorded as adjustment: of the cash balance
- *     for cash accounts, of the non-cash balance otherwise (e.g. the market value of the
- *     holdings of an investment account).</li>
+ *     for cash accounts and for investment accounts with known holdings, of the non-cash balance
+ *     otherwise (e.g. the estimated value of a property).</li>
  * </ul>
  * The calculator is free of side effects, so that the balance invariants can be tested without
  * a database.
@@ -33,20 +37,35 @@ public final class BalanceCalculator {
     private BalanceCalculator() {
     }
 
+    public enum MovementKind {
+        FLOW,
+        VALUATION,
+        TRADE
+    }
+
     /**
      * A balance-relevant entry.
      *
      * @param date the booking date
-     * @param amount the amount of a transaction or the absolute balance of a valuation
-     * @param valuation whether the entry is a valuation
+     * @param amount the cash amount of a transaction or trade, or the absolute balance of a
+     *               valuation
+     * @param kind the kind of the entry
+     * @param holdingsChange for trades: the value moved into (positive) or out of (negative) the
+     *                       holdings; zero otherwise
      */
-    public record Movement(LocalDate date, BigDecimal amount, boolean valuation) {
+    public record Movement(LocalDate date, BigDecimal amount, MovementKind kind,
+                           BigDecimal holdingsChange) {
         public static Movement flow(final LocalDate date, final BigDecimal amount) {
-            return new Movement(date, amount, false);
+            return new Movement(date, amount, MovementKind.FLOW, BigDecimal.ZERO);
         }
 
         public static Movement valuation(final LocalDate date, final BigDecimal amount) {
-            return new Movement(date, amount, true);
+            return new Movement(date, amount, MovementKind.VALUATION, BigDecimal.ZERO);
+        }
+
+        public static Movement trade(final LocalDate date, final BigDecimal amount,
+                final BigDecimal holdingsChange) {
+            return new Movement(date, amount, MovementKind.TRADE, holdingsChange);
         }
     }
 
@@ -63,6 +82,7 @@ public final class BalanceCalculator {
                                BigDecimal startCashBalance, BigDecimal startNonCashBalance,
                                BigDecimal cashInflows, BigDecimal cashOutflows,
                                BigDecimal nonCashInflows, BigDecimal nonCashOutflows,
+                               BigDecimal netMarketFlows,
                                BigDecimal cashAdjustments, BigDecimal nonCashAdjustments,
                                BigDecimal cashBalance, BigDecimal nonCashBalance) {
         public BigDecimal startBalance() {
@@ -75,6 +95,17 @@ public final class BalanceCalculator {
     }
 
     /**
+     * Calculates one balance per day after the start state up to the end date for an account
+     * without holdings.
+     *
+     * @see #calculate(AccountType, StartState, List, NavigableMap, LocalDate)
+     */
+    public static List<DailyBalance> calculate(final AccountType type, final StartState start,
+            final List<Movement> movements, final LocalDate endDate) {
+        return calculate(type, start, movements, null, endDate);
+    }
+
+    /**
      * Calculates one balance per day after the start state up to the end date.
      *
      * @param type the account type
@@ -82,11 +113,15 @@ public final class BalanceCalculator {
      *              zero balances on the day of the first movement
      * @param movements the movements after the start date, in any order; for several valuations
      *                  on the same day, the last one in the list wins
+     * @param holdingsValues the market value of the holdings at the end of each day (the last
+     *                       value before a day applies if a day is missing); {@code null} if the
+     *                       account has no holdings
      * @param endDate the last calculated day; extended to the last movement if earlier
      * @return the daily balances, ordered by date
      */
     public static List<DailyBalance> calculate(final AccountType type, final StartState start,
-            final List<Movement> movements, final LocalDate endDate) {
+            final List<Movement> movements,
+            final NavigableMap<LocalDate, BigDecimal> holdingsValues, final LocalDate endDate) {
         final TreeMap<LocalDate, List<Movement>> byDate = new TreeMap<>();
         for (final Movement movement : movements) {
             byDate.computeIfAbsent(movement.date(), date -> new ArrayList<>()).add(movement);
@@ -104,8 +139,10 @@ public final class BalanceCalculator {
 
         final List<DailyBalance> balances = new ArrayList<>();
         for (LocalDate day = firstDay; !day.isAfter(lastDay); day = day.plusDays(1)) {
-            final DailyBalance balance =
-                    calculateDay(type, day, cash, nonCash, byDate.getOrDefault(day, List.of()));
+            final BigDecimal holdingsValue =
+                    holdingsValues == null ? null : balanceAt(holdingsValues, day);
+            final DailyBalance balance = calculateDay(type, day, cash, nonCash,
+                    byDate.getOrDefault(day, List.of()), holdingsValue);
             balances.add(balance);
             cash = balance.cashBalance();
             nonCash = balance.nonCashBalance();
@@ -115,17 +152,26 @@ public final class BalanceCalculator {
 
     private static DailyBalance calculateDay(final AccountType type, final LocalDate day,
             final BigDecimal startCash, final BigDecimal startNonCash,
-            final List<Movement> movements) {
+            final List<Movement> movements, final BigDecimal holdingsValue) {
         BigDecimal inflows = BigDecimal.ZERO;
         BigDecimal outflows = BigDecimal.ZERO;
+        BigDecimal holdingsInflows = BigDecimal.ZERO;
+        BigDecimal holdingsOutflows = BigDecimal.ZERO;
         BigDecimal valuation = null;
         for (final Movement movement : movements) {
-            if (movement.valuation()) {
+            if (movement.kind() == MovementKind.VALUATION) {
                 valuation = movement.amount();
-            } else if (MoneyDirection.isInflow(movement.amount())) {
+                continue;
+            }
+            if (MoneyDirection.isInflow(movement.amount())) {
                 inflows = inflows.add(movement.amount());
             } else {
                 outflows = outflows.add(movement.amount().negate());
+            }
+            if (movement.holdingsChange().signum() > 0) {
+                holdingsInflows = holdingsInflows.add(movement.holdingsChange());
+            } else {
+                holdingsOutflows = holdingsOutflows.add(movement.holdingsChange().negate());
             }
         }
 
@@ -136,11 +182,20 @@ public final class BalanceCalculator {
         BigDecimal cash = cashFlows ? startCash.add(change) : startCash;
         BigDecimal nonCash = cashFlows ? startNonCash : startNonCash.add(change);
 
+        // the holdings change by the traded value and by the market
+        BigDecimal marketFlows = BigDecimal.ZERO;
+        final boolean withHoldings = holdingsValue != null;
+        if (withHoldings) {
+            final BigDecimal traded = holdingsInflows.subtract(holdingsOutflows);
+            marketFlows = holdingsValue.subtract(nonCash).subtract(traded);
+            nonCash = holdingsValue;
+        }
+
         BigDecimal cashAdjustment = BigDecimal.ZERO;
         BigDecimal nonCashAdjustment = BigDecimal.ZERO;
         if (valuation != null) {
             final BigDecimal difference = valuation.subtract(cash.add(nonCash));
-            if (type.balanceType() == AccountBalanceType.CASH) {
+            if (type.balanceType() == AccountBalanceType.CASH || withHoldings) {
                 cashAdjustment = difference;
                 cash = cash.add(difference);
             } else {
@@ -152,8 +207,8 @@ public final class BalanceCalculator {
         final BigDecimal zero = BigDecimal.ZERO;
         return new DailyBalance(day, startCash, startNonCash,
                 cashFlows ? inflows : zero, cashFlows ? outflows : zero,
-                cashFlows ? zero : inflows, cashFlows ? zero : outflows,
-                cashAdjustment, nonCashAdjustment, cash, nonCash);
+                cashFlows ? holdingsInflows : inflows, cashFlows ? holdingsOutflows : outflows,
+                marketFlows, cashAdjustment, nonCashAdjustment, cash, nonCash);
     }
 
     /**

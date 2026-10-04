@@ -21,6 +21,10 @@ public enum FlowType {
      */
     VALUATION,
     /**
+     * Exchange of cash for securities or vice versa within an investment account.
+     */
+    TRADE,
+    /**
      * Entry that is not (yet) effective, e.g. a draft or discarded transaction.
      */
     NONE

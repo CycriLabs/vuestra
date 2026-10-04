@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.Classification;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.FlowType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
@@ -66,6 +67,16 @@ class FinancialClassificationTest {
 
         assertThat(FinancialClassification.classify(valuation))
                 .isEqualTo(new Classification(FlowType.VALUATION, false, false));
+    }
+
+    @Test
+    void tradesAreNeitherIncomeNorExpense() {
+        final Trade trade = new Trade();
+        trade.setStatus(TransactionStatus.FINAL);
+        trade.setAmount(new BigDecimal("-5000"));
+
+        assertThat(FinancialClassification.classify(trade))
+                .isEqualTo(new Classification(FlowType.TRADE, false, false));
     }
 
     private static Transaction transaction(final TransactionKind kind, final BigDecimal amount,

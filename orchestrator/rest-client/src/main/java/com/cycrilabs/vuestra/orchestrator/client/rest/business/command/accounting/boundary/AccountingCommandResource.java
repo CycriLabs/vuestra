@@ -27,6 +27,12 @@ public interface AccountingCommandResource {
     @Path("budgets")
     BudgetsCommandResource budgets();
 
+    @Path("securities")
+    SecuritiesCommandResource securities();
+
+    @Path("accounts/{accountId}/trades")
+    AccountTradesCommandResource accountTrades();
+
     @Path("transfers")
     TransfersCommandResource transfers();
 

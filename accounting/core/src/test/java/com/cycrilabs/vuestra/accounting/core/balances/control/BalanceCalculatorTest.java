@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.balances.control;
 
 import static com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.Movement.flow;
+import static com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.Movement.trade;
 import static com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator.Movement.valuation;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -152,4 +153,45 @@ class BalanceCalculatorTest {
         assertThat(BalanceCalculator.balanceAt(balances, D5)).isEqualByComparingTo("20");
     }
 
+
+    @Test
+    void tradesMoveValueBetweenCashAndHoldingsAndRecordMarketFlows() {
+        final TreeMap<LocalDate, BigDecimal> holdings = new TreeMap<>();
+        holdings.put(D2, amount("5000"));
+        holdings.put(D3, amount("5800"));
+
+        final List<DailyBalance> balances = BalanceCalculator.calculate(AccountType.INVESTMENT,
+                null, List.of(
+                        valuation(D1, amount("0")),
+                        flow(D1, amount("10000")),
+                        // buy for 5000 plus 10 fee
+                        trade(D2, amount("-5010"), amount("5000"))),
+                holdings, D3);
+
+        assertThat(day(balances, D1).balance()).isEqualByComparingTo("0");
+        final DailyBalance buyDay = day(balances, D2);
+        assertThat(buyDay.cashBalance()).isEqualByComparingTo("-5010");
+        assertThat(buyDay.nonCashInflows()).isEqualByComparingTo("5000");
+        assertThat(buyDay.netMarketFlows()).isEqualByComparingTo("0");
+        assertThat(buyDay.nonCashBalance()).isEqualByComparingTo("5000");
+
+        final DailyBalance marketDay = day(balances, D3);
+        // the market value rose by 800 without any cash flow
+        assertThat(marketDay.netMarketFlows()).isEqualByComparingTo("800");
+        assertThat(marketDay.balance()).isEqualByComparingTo("790");
+    }
+
+    @Test
+    void valuationsOfAccountsWithHoldingsCorrectTheCash() {
+        final TreeMap<LocalDate, BigDecimal> holdings = new TreeMap<>();
+        holdings.put(D1, amount("5000"));
+
+        final List<DailyBalance> balances = BalanceCalculator.calculate(AccountType.INVESTMENT,
+                null, List.of(trade(D1, amount("-5000"), amount("5000")),
+                        valuation(D2, amount("5200"))), holdings, D2);
+
+        assertThat(day(balances, D2).cashAdjustments()).isEqualByComparingTo("5200");
+        assertThat(day(balances, D2).cashBalance()).isEqualByComparingTo("200");
+        assertThat(day(balances, D2).nonCashBalance()).isEqualByComparingTo("5000");
+    }
 }
