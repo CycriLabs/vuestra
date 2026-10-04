@@ -16,4 +16,9 @@ public class UpdateCategoryDTO {
     private String color;
     @ValidIcon
     private String icon;
+    /**
+     * Whether the category groups income or expenses. Can only be changed on root categories;
+     * their subcategories are changed accordingly.
+     */
+    private CategoryClassification classification;
 }

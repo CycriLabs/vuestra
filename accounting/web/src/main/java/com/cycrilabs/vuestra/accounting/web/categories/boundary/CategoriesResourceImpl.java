@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesServic
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.InvalidCategoryException;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
@@ -36,7 +37,11 @@ public class CategoriesResourceImpl implements CategoriesResource {
 
     @Override
     public CategoryDTO create(final CreateCategoryDTO payload) {
-        return controller.create(payload);
+        try {
+            return controller.create(payload);
+        } catch (final InvalidCategoryException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     @Override
@@ -60,6 +65,8 @@ public class CategoriesResourceImpl implements CategoriesResource {
             return Response.noContent().build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
+        } catch (final InvalidCategoryException e) {
+            throw new BadRequestException(e.getMessage());
         }
     }
 

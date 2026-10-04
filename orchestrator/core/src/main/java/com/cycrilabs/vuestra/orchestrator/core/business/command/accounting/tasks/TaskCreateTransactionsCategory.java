@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesService;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CreateCategoryDTO;
+import com.cycrilabs.vuestra.accounting.api.categories.entity.InvalidCategoryException;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
@@ -36,8 +37,12 @@ public class TaskCreateTransactionsCategory extends ServiceTask {
         }
 
         if (!validateOnly) {
-            final CategoryDTO result = categoriesService.create(payload);
-            generalVariableAccessor.setProcessResult(result);
+            try {
+                final CategoryDTO result = categoriesService.create(payload);
+                generalVariableAccessor.setProcessResult(result);
+            } catch (final InvalidCategoryException e) {
+                throw new ProcessValidationError(e.getMessage());
+            }
         }
     }
 }
