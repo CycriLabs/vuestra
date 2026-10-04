@@ -1,7 +1,8 @@
 # Accounting – feature list
 
 Finance engine of Vuestra. This list describes the current
-implementation; deferred work is tracked in [TODO.md](TODO.md).
+implementation; deferred work is tracked in [TODO.md](TODO.md). How to use the features for a
+typical household is described in [USE_CASES.md](USE_CASES.md).
 
 Commands (create, update, delete, …) are exposed through CIB seven BPMN processes of the
 orchestrator (`/business/command/accounting/...`), queries through the orchestrator query facades
