@@ -22,6 +22,14 @@ public class CreateAttachmentDTO {
     private String mimeType;
     @NotNull
     private AttachmentStatus status;
+    /**
+     * Original file name of the uploaded file. Optional; a placeholder is stored if not given.
+     */
+    private String originalName;
+    /**
+     * Size of the uploaded file in bytes. Optional; a placeholder is stored if not given.
+     */
+    private Long size;
 
     /**
      * List of entity links to create for this attachment.
