@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO;
+import com.cycrilabs.vuestra.orchestrator.bpm.cibseven.impl.control.CibsevenProcessVariableConverter;
 
 /**
  * This class is responsible for starting a process in the CIB seven engine. It uses the
@@ -113,7 +114,9 @@ public class ProcessStarterImpl implements ProcessStarter {
                 processResult.getProcessDefinitionId(),
                 processResult.getCaseInstanceId(),
                 processResult.getProcessDefinitionKey(),
-                jsonMapper.toJson(processResult.getVariables()),
+                jsonMapper.toJson(
+                        CibsevenProcessVariableConverter.toJsonVariables(
+                                processResult.getVariables())),
                 processResult.getTenantId()
         );
     }
@@ -133,7 +136,9 @@ public class ProcessStarterImpl implements ProcessStarter {
         final ProcessErrorResponseDTO errorResponse = new ProcessErrorResponseDTO();
         errorResponse.setMetadata(response.getMetadata());
         errorResponse.setData(jsonMapper.fromJson(
-                processResult.getVariables().get(ProcessConstants.ERROR_PAYLOAD).toString(),
+                CibsevenProcessVariableConverter.toJsonVariables(processResult.getVariables())
+                        .get(ProcessConstants.ERROR_PAYLOAD)
+                        .toString(),
                 ProcessErrorDTO.class));
         return new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
                 .entity(errorResponse)
