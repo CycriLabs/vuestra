@@ -45,9 +45,11 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         attachment.setCreator(attachment.getCreator() != null
                               ? attachment.getCreator()
                               : authenticatedUser.getCreator());
-        // TODO: set other fields
-        attachment.setOriginalName("which?");
-        attachment.setSize(100);
+        // TODO: determine name and size from the upload if not provided by the caller
+        attachment.setOriginalName(payload.getOriginalName() != null
+                                   ? payload.getOriginalName()
+                                   : "which?");
+        attachment.setSize(payload.getSize() != null ? payload.getSize().longValue() : 100);
         attachment.setFileType(payload.getMimeType());
 
         // Handle entity links
