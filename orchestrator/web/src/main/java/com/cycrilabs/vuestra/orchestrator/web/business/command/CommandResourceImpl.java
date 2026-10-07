@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
@@ -22,6 +23,7 @@ public class CommandResourceImpl implements CommandResource {
     private final AiNexusCommandResource aiNexusResource;
     private final BlogCommandResource blogResource;
     private final DocumentsCommandResource documentsResource;
+    private final NotebooksCommandResource notebooksResource;
     private final NotesCommandResource notesResource;
     private final PersonsCommandResource personsResource;
     private final ProjectsCommandResource projectsResource;
@@ -46,6 +48,11 @@ public class CommandResourceImpl implements CommandResource {
     @Override
     public BlogCommandResource blog() {
         return blogResource;
+    }
+
+    @Override
+    public NotebooksCommandResource notebooks() {
+        return notebooksResource;
     }
 
     @Override
