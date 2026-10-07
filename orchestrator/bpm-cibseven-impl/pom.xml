@@ -44,5 +44,11 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>utility-ext</artifactId>
         </dependency>
+
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jsonb</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>
