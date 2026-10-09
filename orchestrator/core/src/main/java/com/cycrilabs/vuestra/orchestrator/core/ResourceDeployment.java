@@ -62,6 +62,8 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/notes/create-note.bpmn")
                 .addClasspathResource("bpmn-7/notes/update-note.bpmn")
                 .addClasspathResource("bpmn-7/notes/delete-note.bpmn")
+                .addClasspathResource("bpmn-7/notes/create-note-version.bpmn")
+                .addClasspathResource("bpmn-7/notes/restore-note-version.bpmn")
                 .addClasspathResource("bpmn-7/notes/create-notebook.bpmn")
                 .addClasspathResource("bpmn-7/notes/update-notebook.bpmn")
                 .addClasspathResource("bpmn-7/notes/delete-notebook.bpmn")
