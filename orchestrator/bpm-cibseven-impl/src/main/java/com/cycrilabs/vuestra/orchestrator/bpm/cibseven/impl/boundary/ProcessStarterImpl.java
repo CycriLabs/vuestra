@@ -15,6 +15,7 @@ import org.cibseven.bpm.engine.runtime.ProcessInstanceWithVariables;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.control.JsonMapper;
 import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessFactory;
+import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessVariableConverter;
 import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessVariableCreator;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
@@ -36,6 +37,7 @@ public class ProcessStarterImpl implements ProcessStarter {
     private final ProcessFactory processFactory;
     private final RuntimeService runtimeService;
     private final ProcessVariableCreator processVariableCreator;
+    private final ProcessVariableConverter processVariableConverter;
 
     /**
      * Starts a process of the given type with the given request payload and custom variables.
@@ -113,7 +115,8 @@ public class ProcessStarterImpl implements ProcessStarter {
                 processResult.getProcessDefinitionId(),
                 processResult.getCaseInstanceId(),
                 processResult.getProcessDefinitionKey(),
-                jsonMapper.toJson(processResult.getVariables()),
+                jsonMapper.toJson(
+                        processVariableConverter.toJsonVariables(processResult.getVariables())),
                 processResult.getTenantId()
         );
     }
@@ -132,8 +135,8 @@ public class ProcessStarterImpl implements ProcessStarter {
             final ProcessResponseDTO<?> response) {
         final ProcessErrorResponseDTO errorResponse = new ProcessErrorResponseDTO();
         errorResponse.setMetadata(response.getMetadata());
-        errorResponse.setData(jsonMapper.fromJson(
-                processResult.getVariables().get(ProcessConstants.ERROR_PAYLOAD).toString(),
+        errorResponse.setData(processVariableConverter.deserialize(
+                processResult.getVariables().get(ProcessConstants.ERROR_PAYLOAD),
                 ProcessErrorDTO.class));
         return new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
                 .entity(errorResponse)
