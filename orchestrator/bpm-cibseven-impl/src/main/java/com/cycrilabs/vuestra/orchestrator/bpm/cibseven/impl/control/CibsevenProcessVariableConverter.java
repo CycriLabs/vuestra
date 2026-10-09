@@ -55,11 +55,9 @@ public class CibsevenProcessVariableConverter implements ProcessVariableConverte
     /**
      * Converts variables that were stored as byte arrays by {@link #serialize(Object)} back to
      * their JSON string representation.
-     *
-     * @param variables the process variables
-     * @return a copy of the variables with byte arrays converted to strings
      */
-    public static Map<String, Object> toJsonVariables(final Map<String, Object> variables) {
+    @Override
+    public Map<String, Object> toJsonVariables(final Map<String, Object> variables) {
         final Map<String, Object> result = new LinkedHashMap<>();
         variables.forEach((name, value) -> result.put(name,
                 value instanceof final byte[] bytes

@@ -28,8 +28,7 @@ class CibsevenProcessVariableConverterTest {
         // the engine returns the plain byte array when the variable is read
         assertEquals(content,
                 converter.deserialize(bytes.getValue(), Map.class).get("content"));
-        final Object json = CibsevenProcessVariableConverter
-                .toJsonVariables(Map.of("result", bytes.getValue()))
+        final Object json = converter.toJsonVariables(Map.of("result", bytes.getValue()))
                 .get("result");
         assertInstanceOf(String.class, json);
         assertEquals(content, converter.deserialize(json, Map.class).get("content"));
