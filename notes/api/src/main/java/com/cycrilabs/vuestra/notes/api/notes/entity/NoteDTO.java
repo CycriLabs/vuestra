@@ -25,20 +25,32 @@ public class NoteDTO extends BaseDTO {
      */
     private String name;
     private int orderIndex;
+    /**
+     * HTML content of the note. It is the only content of notes created via business entities
+     * (e.g. in transactions) and holds the synthesis of research and the notes of PDF notes.
+     */
     private String content;
     private NoteStatus status;
     private String businessModule;
     private String businessType;
     private String businessIdentifier;
     private NoteType type;
+    /**
+     * Notebook the note is filed in; notes without notebook are shown in the inbox.
+     */
     private UUID notebookId;
+    /**
+     * Pinned notes are listed first and shown in the "Pinned" view.
+     */
     private boolean pinned;
     /**
      * Normalized tags of the note, sorted alphabetically.
      */
     private List<String> tags = new ArrayList<>();
     /**
-     * Opaque (JSON) document owned by the frontend, e.g. the state of a canvas.
+     * Opaque (JSON) document owned by the frontend, containing the structured state of the
+     * editor of the note {@link #type}, e.g. the blocks of a page or the strokes of a canvas.
+     * Notes without body are shown based on their {@link #content}.
      */
     private String body;
     /**

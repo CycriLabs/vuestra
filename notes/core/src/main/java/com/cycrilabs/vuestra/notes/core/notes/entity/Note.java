@@ -42,6 +42,9 @@ public class Note extends BaseEntity {
     @NotNull
     private String name;
     private int orderIndex;
+    /**
+     * HTML content; the only content of notes created via business entities.
+     */
     @Column(columnDefinition = "text")
     private String content;
     @NotNull
@@ -56,12 +59,14 @@ public class Note extends BaseEntity {
     private UUID notebookId;
     private boolean pinned;
     /**
-     * Opaque (JSON) document owned by the frontend.
+     * Opaque (JSON) document owned by the frontend with the structured state of the editor of
+     * the note type. Notes without body are shown based on their content.
      */
     @Column(columnDefinition = "text")
     private String body;
     /**
-     * Plain text of the note used for search and excerpts.
+     * Plain text of the note used for search and excerpts, extracted by the frontend from the
+     * body or derived from the content.
      */
     @Column(columnDefinition = "text")
     private String plainText;

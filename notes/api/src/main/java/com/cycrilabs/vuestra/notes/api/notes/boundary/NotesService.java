@@ -33,6 +33,11 @@ public interface NotesService {
     ListDTO<NoteDTO> readNotesForBusinessEntity(String businessModule, String businessType,
             String businessIdentifier, PageRequestDTO pageRequest);
 
+    /**
+     * Reads the notes matching the given filter. Instead of the full content and body, the
+     * summaries contain a short excerpt of the plain text, highlighting the search words if
+     * any.
+     */
     ListDTO<NoteSummaryDTO> readSummaries(NotesFilterRequestDTO filter);
 
     /**

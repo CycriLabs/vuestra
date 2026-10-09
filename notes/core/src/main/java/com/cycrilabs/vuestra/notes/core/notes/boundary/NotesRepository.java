@@ -4,7 +4,6 @@ import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -260,22 +259,21 @@ public class NotesRepository {
         final String ownership = user == null
                                  ? ""
                                  : " AND (n.creator IS NULL OR n.creator = :user)";
-        final TypedQuery<Object[]> query = entityManager.createQuery("""
-                SELECT t, COUNT(n) FROM Note n JOIN n.tags t
+        final TypedQuery<TagDTO> query = entityManager.createQuery("""
+                SELECT new com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO(t, COUNT(n))
+                FROM Note n JOIN n.tags t
                 WHERE n.status = :active AND n.businessModule IS NULL
                   AND (n.expiresAt IS NULL OR n.expiresAt >= :now)
                 """ + ownership + """
                  GROUP BY t
                  ORDER BY COUNT(n) DESC, t ASC
-                """, Object[].class)
+                """, TagDTO.class)
                 .setParameter("active", NoteStatus.ACTIVE)
                 .setParameter("now", now);
         if (user != null) {
             query.setParameter("user", user);
         }
-        return query.getResultStream()
-                .map(row -> new TagDTO((String) row[0], ((Number) row[1]).longValue()))
-                .toList();
+        return query.getResultList();
     }
 
     /**
@@ -298,19 +296,17 @@ public class NotesRepository {
      * @return the time of the last visit by note ID
      */
     public Map<UUID, LocalDateTime> findVisits(final String user, final Collection<UUID> noteIds) {
-        final Map<UUID, LocalDateTime> result = new HashMap<>();
         if (user == null || noteIds.isEmpty()) {
-            return result;
+            return Map.of();
         }
-        entityManager.createQuery("""
-                        SELECT v.noteId, v.visited FROM NoteVisit v
+        return entityManager.createQuery("""
+                        SELECT v FROM NoteVisit v
                         WHERE v.creator = :user AND v.noteId IN :noteIds
-                        """, Object[].class)
+                        """, NoteVisit.class)
                 .setParameter("user", user)
                 .setParameter("noteIds", noteIds)
                 .getResultStream()
-                .forEach(row -> result.put((UUID) row[0], (LocalDateTime) row[1]));
-        return result;
+                .collect(Collectors.toMap(NoteVisit::getNoteId, NoteVisit::getVisited));
     }
 
     public List<NoteVersion> findVersions(final UUID noteId) {
