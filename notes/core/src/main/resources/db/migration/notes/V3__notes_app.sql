@@ -4,24 +4,12 @@
 -- com.cycrilabs.vuestra.notes.core.notes.entity.Note
 -- Content, body and plain text are mapped with columnDefinition "text".
 ALTER TABLE notes
-    ALTER COLUMN content TYPE TEXT;
-
-ALTER TABLE notes
-    ADD COLUMN type        VARCHAR(255) NOT NULL DEFAULT 'PAGE',
-    ADD COLUMN pinned      BOOLEAN      NOT NULL DEFAULT FALSE,
-    ADD COLUMN body        TEXT,
-    ADD COLUMN plain_text  TEXT,
-    ADD COLUMN expires_at  TIMESTAMP(6);
-
--- Best-effort plain text of the existing notes; new values are computed by the application.
-UPDATE notes
-SET plain_text = TRIM(REGEXP_REPLACE(
-        REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
-                REGEXP_REPLACE(content, '<[^>]*>', ' ', 'g'),
-                '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&quot;', '"'), '&#39;', ''''),
-                '&amp;', '&'),
-        '\s+', ' ', 'g'))
-WHERE content IS NOT NULL;
+    ALTER COLUMN content TYPE TEXT,
+    ADD COLUMN type       VARCHAR(255) NOT NULL,
+    ADD COLUMN pinned     BOOLEAN      NOT NULL,
+    ADD COLUMN body       TEXT,
+    ADD COLUMN plain_text TEXT,
+    ADD COLUMN expires_at TIMESTAMP(6);
 
 CREATE INDEX idx_notes_creator_status
     ON notes (creator, status);
