@@ -1,7 +1,10 @@
 package com.cycrilabs.vuestra.notes.core.notes.boundary;
 
 import java.text.MessageFormat;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -99,6 +102,38 @@ public class NotesRepository {
         cq.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(cq).getSingleResult();
+    }
+
+    /**
+     * Removes the given notebook from all notes, i.e. moves the notes to the inbox.
+     */
+    public void clearNotebook(final UUID notebookId) {
+        entityManager.createQuery(
+                        "UPDATE Note n SET n.notebookId = NULL WHERE n.notebookId = :notebookId")
+                .setParameter("notebookId", notebookId)
+                .executeUpdate();
+    }
+
+    /**
+     * Counts the active notes per notebook.
+     *
+     * @return the number of notes by notebook ID
+     */
+    public Map<UUID, Long> countByNotebook(final Collection<UUID> notebookIds) {
+        final Map<UUID, Long> result = new HashMap<>();
+        if (notebookIds.isEmpty()) {
+            return result;
+        }
+        entityManager.createQuery("""
+                        SELECT n.notebookId, COUNT(n) FROM Note n
+                        WHERE n.notebookId IN :notebookIds AND n.status = :active
+                        GROUP BY n.notebookId
+                        """, Object[].class)
+                .setParameter("notebookIds", notebookIds)
+                .setParameter("active", NoteStatus.ACTIVE)
+                .getResultStream()
+                .forEach(row -> result.put((UUID) row[0], ((Number) row[1]).longValue()));
+        return result;
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,
