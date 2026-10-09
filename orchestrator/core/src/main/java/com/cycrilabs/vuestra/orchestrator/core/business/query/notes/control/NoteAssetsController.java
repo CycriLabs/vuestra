@@ -17,7 +17,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentEntity
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
-import com.cycrilabs.vuestra.notes.api.notes.entity.NoteAssetDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;

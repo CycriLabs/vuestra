@@ -12,7 +12,7 @@ import org.jboss.resteasy.reactive.PartType;
 import org.jboss.resteasy.reactive.RestForm;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteAssetDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.notes.entity.CreateNoteAssetDTO;
 
 @Getter
 @Setter

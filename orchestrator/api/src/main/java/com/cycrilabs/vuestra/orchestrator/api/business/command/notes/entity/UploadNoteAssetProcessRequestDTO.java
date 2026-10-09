@@ -6,7 +6,6 @@ import lombok.Getter;
 import lombok.Setter;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteAssetDTO;
 
 @Getter
 @Setter

@@ -14,12 +14,12 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
-import com.cycrilabs.vuestra.notes.api.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.NotesFilterParamDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.RecentNotesParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;

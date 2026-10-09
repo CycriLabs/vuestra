@@ -15,12 +15,12 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteVersionDTO;
-import com.cycrilabs.vuestra.notes.api.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.UpdateNoteDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.notes.boundary.NotesCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.notes.entity.UploadNoteAssetProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.CreateNoteProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.CreateNoteVersionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.DeleteNoteProcess;

@@ -8,7 +8,6 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
-import com.cycrilabs.vuestra.notes.api.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionDTO;
@@ -16,6 +15,7 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NotesFilterRequestDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.boundary.NotesQueryService;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.notes.control.NoteAssetsController;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
