@@ -35,16 +35,20 @@ public class NotebooksServiceImpl implements NotebooksService {
     public ListDTO<NotebookDTO> readAll() {
         final List<Notebook> notebooks = repository.findAll(authenticatedUser.getCreator());
         final Map<UUID, Long> noteCounts = notesRepository.countByNotebook(
-                notebooks.stream().map(Notebook::getId).toList());
+                notebooks.stream()
+                        .map(Notebook::getId)
+                        .toList());
         final List<NotebookDTO> result = notebooks.stream()
-                .map(notebook -> toDTO(notebook, noteCounts.getOrDefault(notebook.getId(), 0L)))
+                .map(notebook -> mapper.toDTO(notebook,
+                        noteCounts.getOrDefault(notebook.getId(), Long.valueOf(0L)).longValue()))
                 .toList();
         return new ListDTO<>(result, Long.valueOf(result.size()));
     }
 
     @Override
     public NotebookDTO read(final UUID id) throws DataNotFoundException {
-        return toDTO(repository.findById(id, authenticatedUser.getCreator()));
+        final Notebook entity = repository.findById(id, authenticatedUser.getCreator());
+        return mapper.toDTO(entity, countNotes(entity.getId()));
     }
 
     @Override
@@ -54,7 +58,7 @@ public class NotebooksServiceImpl implements NotebooksService {
         }
         final Notebook entity = mapper.fromDTO(payload);
         repository.persist(entity);
-        return toDTO(entity, 0L);
+        return mapper.toDTO(entity, 0L);
     }
 
     @Override
@@ -69,19 +73,8 @@ public class NotebooksServiceImpl implements NotebooksService {
             }
             entity.setParentId(payload.getParentId());
         }
-        if (payload.getName() != null && !payload.getName().isBlank()) {
-            entity.setName(payload.getName());
-        }
-        if (payload.getColor() != null) {
-            entity.setColor(payload.getColor());
-        }
-        if (payload.getIcon() != null) {
-            entity.setIcon(payload.getIcon());
-        }
-        if (payload.getOrderIndex() != null) {
-            entity.setOrderIndex(payload.getOrderIndex().intValue());
-        }
-        return toDTO(entity);
+        mapper.patchEntity(payload, entity);
+        return mapper.toDTO(entity, countNotes(entity.getId()));
     }
 
     @Override
@@ -107,15 +100,9 @@ public class NotebooksServiceImpl implements NotebooksService {
         repository.remove(entity);
     }
 
-    private NotebookDTO toDTO(final Notebook entity) {
-        final Map<UUID, Long> noteCounts =
-                notesRepository.countByNotebook(List.of(entity.getId()));
-        return toDTO(entity, noteCounts.getOrDefault(entity.getId(), 0L));
-    }
-
-    private NotebookDTO toDTO(final Notebook entity, final Long noteCount) {
-        final NotebookDTO dto = mapper.toDTO(entity);
-        dto.setNoteCount(noteCount.longValue());
-        return dto;
+    private long countNotes(final UUID id) {
+        return notesRepository.countByNotebook(List.of(id))
+                .getOrDefault(id, Long.valueOf(0L))
+                .longValue();
     }
 }

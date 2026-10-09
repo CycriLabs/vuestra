@@ -2,12 +2,12 @@ package com.cycrilabs.vuestra.notes.core.notes.boundary;
 
 import java.text.MessageFormat;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note_;
+import com.cycrilabs.vuestra.notes.core.notes.entity.NotebookCount;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -117,23 +118,23 @@ public class NotesRepository {
     /**
      * Counts the active notes per notebook.
      *
-     * @return the number of notes by notebook ID
+     * @return the count of notes by notebook ID
      */
     public Map<UUID, Long> countByNotebook(final Collection<UUID> notebookIds) {
-        final Map<UUID, Long> result = new HashMap<>();
         if (notebookIds.isEmpty()) {
-            return result;
+            return Map.of();
         }
-        entityManager.createQuery("""
-                        SELECT n.notebookId, COUNT(n) FROM Note n
+        return entityManager.createQuery("""
+                        SELECT new com.cycrilabs.vuestra.notes.core.notes.entity.NotebookCount(
+                            n.notebookId, COUNT(n))
+                        FROM Note n
                         WHERE n.notebookId IN :notebookIds AND n.status = :active
                         GROUP BY n.notebookId
-                        """, Object[].class)
+                        """, NotebookCount.class)
                 .setParameter("notebookIds", notebookIds)
                 .setParameter("active", NoteStatus.ACTIVE)
                 .getResultStream()
-                .forEach(row -> result.put((UUID) row[0], ((Number) row[1]).longValue()));
-        return result;
+                .collect(Collectors.toMap(NotebookCount::notebookId, NotebookCount::count));
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,

@@ -54,26 +54,20 @@ public class NotebooksRepository {
 
     /**
      * Finds all notebooks of the given user ordered by order index and name.
+     *
+     * @param user the current user, {@code null} disables the ownership check
      */
     public List<Notebook> findAll(final String user) {
-        final String ownership = user == null
-                                 ? ""
-                                 : " WHERE (n.creator IS NULL OR n.creator = :user)";
-        final var query = entityManager.createQuery(
-                "SELECT n FROM Notebook n" + ownership + " ORDER BY n.orderIndex, n.name, n.id",
-                Notebook.class);
-        if (user != null) {
-            query.setParameter("user", user);
-        }
-        return query.getResultList();
+        return entityManager.createNamedQuery(Notebook.FIND_ALL, Notebook.class)
+                .setParameter("user", user)
+                .getResultList();
     }
 
     /**
      * Moves all children of the given notebook to the given new parent.
      */
     public void moveChildren(final UUID parentId, final UUID newParentId) {
-        entityManager.createQuery("UPDATE Notebook n SET n.parentId = :newParentId"
-                        + " WHERE n.parentId = :parentId")
+        entityManager.createNamedQuery(Notebook.MOVE_CHILDREN)
                 .setParameter("newParentId", newParentId)
                 .setParameter("parentId", parentId)
                 .executeUpdate();
