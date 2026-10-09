@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface NoteMapper {
+    @BeanMapping(ignoreUnmappedSourceProperties = { "notebookId" })
     NoteDTO toDTO(final Note entity);
 
     @Mappings(value = {
@@ -22,6 +23,7 @@ public interface NoteMapper {
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "notebookId", ignore = true),
     })
     Note fromDTO(final CreateNoteDTO dto);
 

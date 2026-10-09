@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.notes.core.notes.entity;
 
+import java.util.UUID;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -41,4 +43,5 @@ public class Note extends BaseEntity {
     private String businessModule;
     private String businessType;
     private String businessIdentifier;
+    private UUID notebookId;
 }

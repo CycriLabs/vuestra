@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.persons.boundary.PersonsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.ProfileQueryResource;
@@ -24,6 +25,7 @@ public class QueryResourceImpl implements QueryResource {
     private final AttachmentsQueryResource attachmentsResource;
     private final BlogQueryResource blogResource;
     private final CommentsQueryResource commentsResource;
+    private final NotebooksQueryResource notebooksResource;
     private final NotesQueryResource notesResource;
     private final PersonsQueryResource personsResource;
     private final ProfileQueryResource profileResource;
@@ -50,6 +52,11 @@ public class QueryResourceImpl implements QueryResource {
     @Override
     public CommentsQueryResource comments() {
         return commentsResource;
+    }
+
+    @Override
+    public NotebooksQueryResource notebooks() {
+        return notebooksResource;
     }
 
     @Override

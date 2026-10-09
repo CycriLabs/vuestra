@@ -1,10 +1,13 @@
 package com.cycrilabs.vuestra.notes.core.notes.boundary;
 
 import java.text.MessageFormat;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note_;
+import com.cycrilabs.vuestra.notes.core.notes.entity.NotebookCount;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -99,6 +103,38 @@ public class NotesRepository {
         cq.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(cq).getSingleResult();
+    }
+
+    /**
+     * Removes the given notebook from all notes, i.e. moves the notes to the inbox.
+     */
+    public void clearNotebook(final UUID notebookId) {
+        entityManager.createQuery(
+                        "UPDATE Note n SET n.notebookId = NULL WHERE n.notebookId = :notebookId")
+                .setParameter("notebookId", notebookId)
+                .executeUpdate();
+    }
+
+    /**
+     * Counts the active notes per notebook.
+     *
+     * @return the count of notes by notebook ID
+     */
+    public Map<UUID, Long> countByNotebook(final Collection<UUID> notebookIds) {
+        if (notebookIds.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager.createQuery("""
+                        SELECT new com.cycrilabs.vuestra.notes.core.notes.entity.NotebookCount(
+                            n.notebookId, COUNT(n))
+                        FROM Note n
+                        WHERE n.notebookId IN :notebookIds AND n.status = :active
+                        GROUP BY n.notebookId
+                        """, NotebookCount.class)
+                .setParameter("notebookIds", notebookIds)
+                .setParameter("active", NoteStatus.ACTIVE)
+                .getResultStream()
+                .collect(Collectors.toMap(NotebookCount::notebookId, NotebookCount::count));
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,
