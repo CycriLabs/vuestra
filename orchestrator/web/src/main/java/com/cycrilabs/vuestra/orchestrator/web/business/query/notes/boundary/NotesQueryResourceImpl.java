@@ -25,9 +25,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.boundary.Note
 import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.NotesFilterParamDTO;
-import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.RecentNotesParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
-import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -74,11 +72,8 @@ public class NotesQueryResourceImpl implements NotesQueryResource {
     }
 
     @Override
-    public ListDTO<NoteSummaryDTO> readRecent(final RecentNotesParamDTO params) {
-        return service.readRecent(PageRequestDTO.builder()
-                .top(params.getTop())
-                .skip(params.getSkip())
-                .build());
+    public ListDTO<NoteSummaryDTO> readRecent(final ListRequestParamDTO listRequestParam) {
+        return service.readRecent(ListRequestParamMapper.toPageRequest(listRequestParam));
     }
 
     @Override

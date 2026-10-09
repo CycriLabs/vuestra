@@ -21,7 +21,6 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionSummaryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.NotesFilterParamDTO;
-import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.RecentNotesParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -59,11 +58,13 @@ public interface NotesQueryResource {
     ListDTO<NoteSummaryDTO> readSummaries(@BeanParam @Valid final NotesFilterParamDTO filter);
 
     /**
-     * List the notes most recently visited by the current user.
+     * List the notes most recently visited by the current user, ordered by the time of the
+     * last visit; {@code $sort} is ignored.
      */
     @GET
     @Path("recent")
-    ListDTO<NoteSummaryDTO> readRecent(@BeanParam @Valid final RecentNotesParamDTO params);
+    ListDTO<NoteSummaryDTO> readRecent(
+            @BeanParam @Valid final ListRequestParamDTO listRequestParam);
 
     /**
      * List the tags of the current user's notes with their usage count.
