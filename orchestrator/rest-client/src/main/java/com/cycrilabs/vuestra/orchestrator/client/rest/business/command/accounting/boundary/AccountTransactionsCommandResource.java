@@ -5,7 +5,6 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
-import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -29,7 +28,7 @@ public interface AccountTransactionsCommandResource {
     ProcessResponseDTO<TransactionDTO> create(@PathParam("accountId") final UUID accountId,
             @NotNull @Valid final ProcessRequestDTO<CreateTransactionDTO> payload);
 
-    @PATCH
+    @POST
     @Path("{id}")
     ProcessResponseDTO<TransactionDTO> update(@PathParam("accountId") final UUID accountId,
             @PathParam("id") final UUID id,
