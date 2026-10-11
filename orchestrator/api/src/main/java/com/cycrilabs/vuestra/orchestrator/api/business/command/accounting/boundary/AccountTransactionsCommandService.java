@@ -13,10 +13,17 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
 
 public interface AccountTransactionsCommandService {
     ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
             @NotNull @Valid final ProcessRequestDTO<CreateTransactionDTO> payload);
+
+    /**
+     * Updates the attributes of a transaction that do not affect balances, e.g. its category.
+     */
+    ProcessResponseDTO<TransactionDTO> update(final UUID accountId, final UUID id,
+            @NotNull @Valid final ProcessRequestDTO<UpdateTransactionAttributesDTO> payload);
 
     ProcessResponseDTO<TransactionDTO> discardDraftTransaction(
             final UUID accountId,

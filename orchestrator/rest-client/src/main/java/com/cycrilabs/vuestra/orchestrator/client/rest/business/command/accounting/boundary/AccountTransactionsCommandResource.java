@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -26,6 +27,12 @@ public interface AccountTransactionsCommandResource {
     @POST
     ProcessResponseDTO<TransactionDTO> create(@PathParam("accountId") final UUID accountId,
             @NotNull @Valid final ProcessRequestDTO<CreateTransactionDTO> payload);
+
+    @POST
+    @Path("{id}")
+    ProcessResponseDTO<TransactionDTO> update(@PathParam("accountId") final UUID accountId,
+            @PathParam("id") final UUID id,
+            @NotNull @Valid final ProcessRequestDTO<UpdateTransactionAttributesDTO> payload);
 
     @POST
     @Path("discard-draft-transaction")

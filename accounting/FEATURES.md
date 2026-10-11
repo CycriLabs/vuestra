@@ -85,7 +85,10 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   - `INTEREST`: interest earned (income) or paid (expense), included in budgets
 - **Excluded transactions** are kept in balances, but left out of reports and budgets.
 - **Tags:** see [Merchants and tags](#merchants-and-tags).
-- **Merchants and categories** can be assigned per transaction (categories also per item).
+- **Merchants and categories** can be assigned per transaction (categories also per item) and
+  cleared again. When the category of a transaction changes, its items with the previous category
+  follow; items of a split with other categories keep theirs. The orchestrator only updates
+  category and merchant; amount, date and status are corrected with counter bookings.
 - **Locked attributes:** manually changed category, merchant, excluded flag or kind are locked, so
   rules never overwrite them.
 - **Chart data:** time series of an account's transactions with a configurable number of data
