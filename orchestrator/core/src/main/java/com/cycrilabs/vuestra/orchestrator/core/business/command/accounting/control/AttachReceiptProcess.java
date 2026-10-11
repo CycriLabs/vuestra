@@ -9,7 +9,6 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptDTO;
-import com.cycrilabs.vuestra.utility.json.JsonUtil;
 
 @RequestScoped
 public class AttachReceiptProcess extends BpmnProcess<AttachReceiptDTO, TransactionDTO> {
@@ -23,7 +22,7 @@ public class AttachReceiptProcess extends BpmnProcess<AttachReceiptDTO, Transact
     @Override
     public TransactionDTO createResponseData(final ProcessInstanceResult processResult) {
         final Map<String, Object> variables = processResult.getVariablesAsMap();
-        return JsonUtil.fromJson(JsonUtil.toJson(variables.get(ProcessConstants.PROCESS_RESULT)),
+        return processVariableConverter.deserialize(variables.get(ProcessConstants.PROCESS_RESULT),
                 TransactionDTO.class);
     }
 }

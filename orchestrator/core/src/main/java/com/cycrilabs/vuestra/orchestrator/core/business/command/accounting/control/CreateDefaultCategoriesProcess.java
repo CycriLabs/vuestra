@@ -26,7 +26,9 @@ public class CreateDefaultCategoriesProcess
     @Override
     public ListDTO<CategoryDTO> createResponseData(final ProcessInstanceResult processResult) {
         final Map<String, Object> variables = processResult.getVariablesAsMap();
-        return JsonUtil.fromJson(variables.get(ProcessConstants.PROCESS_RESULT).toString(),
+        return JsonUtil.fromJson(
+                processVariableConverter.deserialize(
+                        variables.get(ProcessConstants.PROCESS_RESULT), String.class),
                 new GenericType<ListDTO<CategoryDTO>>() {
                 }.getType());
     }

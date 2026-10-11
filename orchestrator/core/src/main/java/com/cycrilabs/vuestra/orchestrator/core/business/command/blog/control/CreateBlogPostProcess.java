@@ -9,7 +9,6 @@ import com.cycrilabs.vuestra.blog.api.posts.entity.PostDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
-import com.cycrilabs.vuestra.utility.json.JsonUtil;
 
 @RequestScoped
 public class CreateBlogPostProcess extends BpmnProcess<CreatePostDTO, PostDTO> {
@@ -23,7 +22,7 @@ public class CreateBlogPostProcess extends BpmnProcess<CreatePostDTO, PostDTO> {
     @Override
     public PostDTO createResponseData(final ProcessInstanceResult processResult) {
         final Map<String, Object> variables = processResult.getVariablesAsMap();
-        return JsonUtil.fromJson(variables.get(ProcessConstants.PROCESS_RESULT).toString(),
+        return processVariableConverter.deserialize(variables.get(ProcessConstants.PROCESS_RESULT),
                 PostDTO.class);
     }
 }
