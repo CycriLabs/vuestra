@@ -17,6 +17,14 @@ public class UpdateTransactionDTO {
     private UUID categoryId;
     private UUID merchantId;
     /**
+     * Removes the category; a {@code null} category ID leaves it unchanged.
+     */
+    private boolean clearCategory;
+    /**
+     * Removes the merchant; a {@code null} merchant ID leaves it unchanged.
+     */
+    private boolean clearMerchant;
+    /**
      * Free-text notes.
      */
     private String notes;

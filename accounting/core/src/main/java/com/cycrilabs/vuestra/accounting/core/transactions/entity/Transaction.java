@@ -1,6 +1,8 @@
 package com.cycrilabs.vuestra.accounting.core.transactions.entity;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -62,4 +64,21 @@ public class Transaction extends Entry {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_MERCHANT_ID, foreignKey = @ForeignKey(name = "fk_merchant"))
     private Merchant merchant;
+
+    /**
+     * Moves the items that had the previous category of the transaction to its current one, as
+     * reports use the item categories. Items of a split with other categories keep theirs.
+     *
+     * @param previous the category of the transaction before it was changed
+     */
+    public void moveItemsFromCategory(final Category previous) {
+        final UUID previousId = previous == null ? null : previous.getId();
+        if (Objects.equals(previousId, category == null ? null : category.getId())) {
+            return;
+        }
+        items.stream()
+                .filter(item -> item.getCategory() != null
+                        && item.getCategory().getId().equals(previousId))
+                .forEach(item -> item.setCategory(category));
+    }
 }

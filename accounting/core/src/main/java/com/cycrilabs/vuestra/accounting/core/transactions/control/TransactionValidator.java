@@ -53,11 +53,19 @@ public class TransactionValidator {
      * @param transaction the existing transaction entity
      * @throws DataNotFoundException            thrown if a category or merchant does not exist
      * @throws InvalidStatusTransitionException thrown if the status transition is not allowed
-     * @throws InvalidTransactionException      thrown if the transaction is not balanced
+     * @throws InvalidTransactionException      thrown if the transaction is not balanced or an
+     *                                          attribute is set and cleared at once
      */
     public void validate(final UpdateTransactionDTO payload, final Transaction transaction)
             throws DataNotFoundException {
         transitionValidator.validateTransition(transaction, payload.getStatus());
+
+        if (payload.isClearCategory() && payload.getCategoryId() != null) {
+            throw new InvalidTransactionException("Category cannot be set and cleared at once");
+        }
+        if (payload.isClearMerchant() && payload.getMerchantId() != null) {
+            throw new InvalidTransactionException("Merchant cannot be set and cleared at once");
+        }
 
         if (payload.getCategoryId() != null) {
             final Map<UUID, CategoryDTO> categories = categoriesController.readAllAsMap();

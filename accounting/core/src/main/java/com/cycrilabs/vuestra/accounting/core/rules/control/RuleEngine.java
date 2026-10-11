@@ -121,8 +121,12 @@ public class RuleEngine {
 
     private void apply(final Transaction transaction, final Change change) {
         switch (change.attribute()) {
-            case RuleEvaluator.CATEGORY -> transaction.setCategory(
-                    repository.getReference(Category.class, UUID.fromString(change.to())));
+            case RuleEvaluator.CATEGORY -> {
+                final Category previous = transaction.getCategory();
+                transaction.setCategory(
+                        repository.getReference(Category.class, UUID.fromString(change.to())));
+                transaction.moveItemsFromCategory(previous);
+            }
             case RuleEvaluator.MERCHANT -> transaction.setMerchant(
                     repository.getReference(Merchant.class, UUID.fromString(change.to())));
             case RuleEvaluator.EXCLUDED ->

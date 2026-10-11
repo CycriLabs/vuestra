@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountTransactionsCommandResource;
 
 @RequiredArgsConstructor
@@ -26,6 +27,12 @@ public class AccountTransactionsCommandResourceImpl implements AccountTransactio
     public ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
             final ProcessRequestDTO<CreateTransactionDTO> request) {
         return service.create(accountId, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> update(final UUID accountId, final UUID id,
+            final ProcessRequestDTO<UpdateTransactionAttributesDTO> request) {
+        return service.update(accountId, id, request);
     }
 
     @Override

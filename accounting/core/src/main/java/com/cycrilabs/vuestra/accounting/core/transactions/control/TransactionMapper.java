@@ -57,7 +57,7 @@ public interface TransactionMapper {
 
     @BeanMapping(ignoreByDefault = true,
             nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
-            ignoreUnmappedSourceProperties = { "items" }
+            ignoreUnmappedSourceProperties = { "items", "clearCategory", "clearMerchant" }
     )
     @Mappings(value = {
             @Mapping(target = "status", source = "status"),

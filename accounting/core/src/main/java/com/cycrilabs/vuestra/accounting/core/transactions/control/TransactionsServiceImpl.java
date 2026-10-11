@@ -22,6 +22,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilt
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
+import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEngine;
 import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEvaluator;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
@@ -125,8 +126,11 @@ public class TransactionsServiceImpl implements TransactionsService {
         final Transaction transaction = repository.findById(id);
         validator.validate(payload, transaction);
         final TransactionStatus previousStatus = transaction.getStatus();
+        final Category previousCategory = transaction.getCategory();
         mapper.patchDTO(payload, transaction);
+        clearAttributes(transaction, payload);
         lockManuallyChangedAttributes(transaction, payload);
+        transaction.moveItemsFromCategory(previousCategory);
 
         if (payload.getItems() != null) {
             updateTransactionItems(transaction, payload.getItems());
@@ -142,15 +146,25 @@ public class TransactionsServiceImpl implements TransactionsService {
         }
     }
 
+    private static void clearAttributes(final Transaction transaction,
+            final UpdateTransactionDTO payload) {
+        if (payload.isClearCategory()) {
+            transaction.setCategory(null);
+        }
+        if (payload.isClearMerchant()) {
+            transaction.setMerchant(null);
+        }
+    }
+
     /**
      * Attributes changed by the user are never overwritten by rules.
      */
     private static void lockManuallyChangedAttributes(final Transaction transaction,
             final UpdateTransactionDTO payload) {
-        if (payload.getCategoryId() != null) {
+        if (payload.getCategoryId() != null || payload.isClearCategory()) {
             transaction.getLockedAttributes().add(RuleEvaluator.CATEGORY);
         }
-        if (payload.getMerchantId() != null) {
+        if (payload.getMerchantId() != null || payload.isClearMerchant()) {
             transaction.getLockedAttributes().add(RuleEvaluator.MERCHANT);
         }
         if (payload.getExcluded() != null) {

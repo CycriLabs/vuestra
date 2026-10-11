@@ -18,12 +18,14 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ApplyDraftTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.AttachReceiptProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateAccountTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateReceiptTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DiscardDraftTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ReceiptAttachmentController;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
 
 @RequiredArgsConstructor
@@ -40,6 +42,16 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
         );
         return processStarter.startProcess(CreateAccountTransactionProcess.class, request,
                 variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> update(final UUID accountId, final UUID id,
+            final ProcessRequestDTO<UpdateTransactionAttributesDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
+                Map.entry(AccountingProcessConstants.TRANSACTION_ID, id)
+        );
+        return processStarter.startProcess(UpdateTransactionProcess.class, request, variables);
     }
 
     @Override
