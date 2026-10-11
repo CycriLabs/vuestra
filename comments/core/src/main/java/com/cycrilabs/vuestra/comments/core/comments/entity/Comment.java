@@ -1,13 +1,20 @@
 package com.cycrilabs.vuestra.comments.core.comments.entity;
 
+import java.util.ArrayList;
+import java.util.List;
+
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.OneToMany;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.Getter;
 import lombok.Setter;
+
+import org.hibernate.annotations.BatchSize;
 
 import com.cycrilabs.vuestra.comments.api.comments.entity.Constants;
 import com.cycrilabs.vuestra.comments.api.comments.entity.Status;
@@ -29,6 +36,9 @@ public class Comment extends BusinessRelationEntity {
     @NotNull
     private Status status;
     private boolean deleted;
+    @BatchSize(size = 100)
+    @OneToMany(mappedBy = "comment", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RelatedEntity> relatedEntities = new ArrayList<>();
 
     @Override
     public boolean equals(final Object o) {
