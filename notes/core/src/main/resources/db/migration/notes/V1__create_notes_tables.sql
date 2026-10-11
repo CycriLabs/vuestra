@@ -1,15 +1,61 @@
--- Extends the notes domain to a personal notes app: note types, tags, links between notes,
--- versions, visits and scratch notes with an expiry.
+-- Tables for the notes domain: notebooks, notes with tags, links between notes, versions and
+-- visits.
+-- The schema is created and set as default by Flyway (quarkus.flyway.notes.schemas=notes).
+
+-- com.cycrilabs.vuestra.notes.core.notebooks.entity.Notebook
+CREATE TABLE notebooks
+(
+    -- BaseEntity
+    id          UUID         NOT NULL,
+    creator     VARCHAR(255),
+    created     TIMESTAMP(6),
+    updated     TIMESTAMP(6),
+    -- Notebook
+    name        VARCHAR(255) NOT NULL,
+    color       VARCHAR(255),
+    icon        VARCHAR(255),
+    parent_id   UUID,
+    order_index INTEGER      NOT NULL,
+
+    CONSTRAINT pk_notebooks PRIMARY KEY (id)
+);
+
+CREATE INDEX idx_notebooks_creator
+    ON notebooks (creator);
 
 -- com.cycrilabs.vuestra.notes.core.notes.entity.Note
 -- Content, body and plain text are mapped with columnDefinition "text".
-ALTER TABLE notes
-    ALTER COLUMN content TYPE TEXT,
-    ADD COLUMN type       VARCHAR(255) NOT NULL,
-    ADD COLUMN pinned     BOOLEAN      NOT NULL,
-    ADD COLUMN body       TEXT,
-    ADD COLUMN plain_text TEXT,
-    ADD COLUMN expires_at TIMESTAMP(6);
+CREATE TABLE notes
+(
+    -- BaseEntity
+    id                  UUID         NOT NULL,
+    creator             VARCHAR(255),
+    created             TIMESTAMP(6),
+    updated             TIMESTAMP(6),
+    -- Note
+    name                VARCHAR(255) NOT NULL,
+    order_index         INTEGER      NOT NULL,
+    content             TEXT,
+    status              VARCHAR(255) NOT NULL,
+    business_module     VARCHAR(255),
+    business_type       VARCHAR(255),
+    business_identifier VARCHAR(255),
+    type                VARCHAR(255) NOT NULL,
+    notebook_id         UUID,
+    pinned              BOOLEAN      NOT NULL,
+    body                TEXT,
+    plain_text          TEXT,
+    expires_at          TIMESTAMP(6),
+
+    CONSTRAINT pk_notes PRIMARY KEY (id)
+);
+
+-- Notes are looked up by the business object they are attached to.
+CREATE INDEX idx_notes_business_relation
+    ON notes (business_module, business_type, business_identifier);
+
+CREATE INDEX idx_notes_notebook
+    ON notes (notebook_id);
 
 CREATE INDEX idx_notes_creator_status
     ON notes (creator, status);
