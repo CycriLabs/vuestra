@@ -12,7 +12,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
@@ -29,16 +28,7 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.NoteType;
 @Setter
 @Entity
 @Table(name = "notes")
-@NamedQuery(name = Note.FIND_ALL,
-        query = "SELECT n FROM Note n WHERE n.status <> :" + Note.PARAM_EXCLUDED_STATUS
-                + " ORDER BY n.orderIndex, n.id")
-@NamedQuery(name = Note.COUNT_ALL,
-        query = "SELECT COUNT(n) FROM Note n WHERE n.status <> :" + Note.PARAM_EXCLUDED_STATUS)
 public class Note extends BaseEntity {
-    public static final String FIND_ALL = "Note.findAll";
-    public static final String COUNT_ALL = "Note.countAll";
-    public static final String PARAM_EXCLUDED_STATUS = "excludedStatus";
-
     @NotNull
     private String name;
     private int orderIndex;

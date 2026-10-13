@@ -62,11 +62,12 @@ public class NotesServiceImpl implements NotesService {
 
     @Override
     public ListDTO<NoteDTO> readAll(final PageRequestDTO listRequestParam) {
+        final String user = authenticatedUser.getCreator();
         final List<NoteDTO> result =
-                repository.findAll(listRequestParam.getTop(), listRequestParam.getSkip())
+                repository.findAll(user, listRequestParam.getTop(), listRequestParam.getSkip())
                         .map(mapper::toDTO)
                         .toList();
-        final Long count = repository.count();
+        final Long count = repository.count(user);
         return new ListDTO<>(result, count);
     }
 
