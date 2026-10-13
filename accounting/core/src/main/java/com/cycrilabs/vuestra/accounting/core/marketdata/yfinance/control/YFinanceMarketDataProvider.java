@@ -110,6 +110,9 @@ public class YFinanceMarketDataProvider implements MarketDataProvider {
         dto.setName(firstNonBlank(info.getLongName(), info.getShortName(), symbol));
         dto.setExchangeName(info.getExchangeName());
         dto.setCurrency(currency(info.getCurrency()));
+        if (dto.getCurrency() != null) {
+            dto.setPrice(firstNonNull(info.getCurrentPrice(), info.getRegularMarketPrice()));
+        }
         dto.setCountryCode(info.getCountry() == null ? null
                 : COUNTRY_CODES.get(info.getCountry()));
         dto.setSector(info.getSector());

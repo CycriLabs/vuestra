@@ -104,6 +104,7 @@ class YFinanceMarketDataProviderTest {
         assertThat(result.getExchangeName()).isEqualTo("XETRA");
         assertThat(result.getCurrency()).isEqualTo("EUR");
         assertThat(result.getCountryCode()).isEqualTo("DE");
+        assertThat(result.getPrice()).isEqualByComparingTo("197.28");
         assertThat(provider.instrument("UNKNOWN")).isEmpty();
     }
 
