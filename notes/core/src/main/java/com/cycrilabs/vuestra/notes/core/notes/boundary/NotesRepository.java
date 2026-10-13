@@ -88,7 +88,7 @@ public class NotesRepository {
     /**
      * Finds the notes that are visible to the given user and not deleted.
      *
-     * @param user the current user, {@code null} disables the ownership check
+     * @param user the current user, {@code null} only sees shared notes
      */
     public Stream<Note> findAll(final String user, final Integer top, final Integer skip) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
@@ -420,10 +420,10 @@ public class NotesRepository {
             final String user) {
         final List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.notEqual(root.get(Note_.STATUS), NoteStatus.DELETED));
-        final Predicate visible = createVisiblePredicate(cb, root, user);
-        if (visible != null) {
-            predicates.add(visible);
-        }
+        predicates.add(user == null
+                       ? cb.or(cb.isNotNull(root.get(Note_.BUSINESS_MODULE)),
+                               cb.isNull(root.get(Note_.CREATOR)))
+                       : createVisiblePredicate(cb, root, user));
         return predicates;
     }
 
