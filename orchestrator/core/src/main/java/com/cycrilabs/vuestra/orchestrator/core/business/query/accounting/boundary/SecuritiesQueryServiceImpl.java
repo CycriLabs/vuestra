@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.boundary.MarketDataService;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.SecuritiesQueryService;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -18,6 +20,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class SecuritiesQueryServiceImpl implements SecuritiesQueryService {
     private final SecuritiesService service;
+    private final MarketDataService marketData;
 
     @Override
     public ListDTO<SecurityDTO> read(final String search) {
@@ -33,5 +36,10 @@ public class SecuritiesQueryServiceImpl implements SecuritiesQueryService {
     public ListDTO<SecurityPriceDTO> readPrices(final UUID id, final LocalDate startDate,
             final LocalDate endDate) throws DataNotFoundException {
         return service.readPrices(id, startDate, endDate);
+    }
+
+    @Override
+    public SecurityFundamentalsDTO readFundamentals(final UUID id) throws DataNotFoundException {
+        return marketData.readFundamentals(id);
     }
 }

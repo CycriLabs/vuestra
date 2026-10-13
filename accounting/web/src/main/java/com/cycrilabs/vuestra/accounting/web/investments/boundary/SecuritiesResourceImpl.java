@@ -5,6 +5,7 @@ import java.util.UUID;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,9 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.boundary.MarketDataService;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.SecuritiesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
@@ -27,6 +31,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class SecuritiesResourceImpl implements SecuritiesResource {
     private final SecuritiesService controller;
+    private final MarketDataService marketData;
 
     @Override
     public SecurityDTO create(final CreateSecurityDTO payload) {
@@ -78,6 +83,17 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
             return controller.readPrices(id, period.getStartDate(), period.getEndDate());
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SecurityFundamentalsDTO readFundamentals(final UUID id) {
+        try {
+            return marketData.readFundamentals(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final MarketDataUnavailableException e) {
+            throw new ServiceUnavailableException(e.getMessage());
         }
     }
 }

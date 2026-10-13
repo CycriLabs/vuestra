@@ -21,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -52,4 +53,8 @@ public interface SecuritiesResource {
     @Path("{id}/prices")
     ListDTO<SecurityPriceDTO> readPrices(@PathParam("id") final UUID id,
             @BeanParam final PeriodParamDTO period);
+
+    @GET
+    @Path("{id}/fundamentals")
+    SecurityFundamentalsDTO readFundamentals(@PathParam("id") final UUID id);
 }

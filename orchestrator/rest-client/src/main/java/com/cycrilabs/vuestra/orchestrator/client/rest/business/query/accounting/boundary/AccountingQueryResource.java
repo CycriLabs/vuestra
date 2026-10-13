@@ -44,6 +44,9 @@ public interface AccountingQueryResource {
     @Path("securities")
     SecuritiesQueryResource securities();
 
+    @Path("market-data")
+    MarketDataQueryResource marketData();
+
     @Path("accounts/{accountId}/investments")
     AccountInvestmentsQueryResource accountInvestments();
 

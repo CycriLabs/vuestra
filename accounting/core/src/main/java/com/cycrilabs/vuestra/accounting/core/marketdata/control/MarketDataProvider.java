@@ -1,0 +1,32 @@
+package com.cycrilabs.vuestra.accounting.core.marketdata.control;
+
+import java.util.List;
+import java.util.Optional;
+
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
+
+/**
+ * Source of market data, e.g. Yahoo Finance. Implementations are CDI beans and are selected by
+ * their {@link #id()} with {@code vuestra.accounting.market-data.provider}. They map the data of
+ * the provider to the domain, e.g. exchanges to their MIC and ratios to fractions.
+ * <p>
+ * All methods throw a {@link MarketDataUnavailableException} if the provider cannot be reached.
+ */
+public interface MarketDataProvider {
+    String id();
+
+    List<InstrumentDTO> search(String query, int limit);
+
+    /**
+     * Reads an instrument by the symbol a {@link #search} returned; empty if unknown.
+     */
+    Optional<InstrumentDTO> instrument(String symbol);
+
+    /**
+     * Reads the key figures of a security; empty if the provider does not know it. The
+     * {@code securityId} of the result is left to the caller.
+     */
+    Optional<SecurityFundamentalsDTO> fundamentals(InstrumentIdentity identity);
+}
