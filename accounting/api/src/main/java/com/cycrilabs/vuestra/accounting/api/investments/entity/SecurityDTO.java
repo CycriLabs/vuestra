@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.investments.entity;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -26,4 +28,9 @@ public class SecurityDTO extends BaseDTO {
     private String isin;
     private AssetClass assetClass;
     private AssetSubClass assetSubClass;
+    /**
+     * Latest known price in the currency of the security; {@code null} if no price is known.
+     */
+    private BigDecimal latestPrice;
+    private LocalDate latestPriceDate;
 }

@@ -107,6 +107,22 @@ public class InvestmentsRepository {
     }
 
     /**
+     * Returns the latest known price per security; securities without a price are missing.
+     */
+    public Map<UUID, SecurityPrice> findLatestPrices(final Collection<UUID> securityIds) {
+        if (securityIds.isEmpty()) {
+            return Map.of();
+        }
+        final Map<UUID, SecurityPrice> prices = new HashMap<>();
+        entityManager.createNamedQuery(SecurityPrice.FIND_LATEST_BY_SECURITIES,
+                        SecurityPrice.class)
+                .setParameter("securityIds", securityIds)
+                .getResultStream()
+                .forEach(price -> prices.put(price.getSecurity().getId(), price));
+        return prices;
+    }
+
+    /**
      * Returns the known prices per security, ordered by date.
      */
     public Map<UUID, NavigableMap<LocalDate, BigDecimal>> findPriceSeries(

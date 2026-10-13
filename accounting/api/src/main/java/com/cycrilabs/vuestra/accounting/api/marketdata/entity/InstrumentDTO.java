@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.marketdata.entity;
 
+import java.math.BigDecimal;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -40,4 +42,8 @@ public class InstrumentDTO {
     private AssetSubClass assetSubClass;
     private String sector;
     private String industry;
+    /**
+     * Current price in the {@link #currency}; only known when reading a single instrument.
+     */
+    private BigDecimal price;
 }

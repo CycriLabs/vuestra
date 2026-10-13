@@ -30,10 +30,15 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         columnNames = { "security_id", "date", "currency" }))
 @NamedQuery(name = SecurityPrice.FIND_BY_SECURITIES, query = """
         SELECT p FROM SecurityPrice p WHERE p.security.id IN :securityIds ORDER BY p.date""")
+@NamedQuery(name = SecurityPrice.FIND_LATEST_BY_SECURITIES, query = """
+        SELECT p FROM SecurityPrice p
+        WHERE p.security.id IN :securityIds
+            AND p.date = (SELECT MAX(o.date) FROM SecurityPrice o WHERE o.security = p.security)""")
 @NamedQuery(name = SecurityPrice.FIND_BY_SECURITY_AND_DATE, query = """
         SELECT p FROM SecurityPrice p WHERE p.security = :security AND p.date = :date""")
 public class SecurityPrice extends BaseEntity {
     public static final String FIND_BY_SECURITIES = "SecurityPrice.findBySecurities";
+    public static final String FIND_LATEST_BY_SECURITIES = "SecurityPrice.findLatestBySecurities";
     public static final String FIND_BY_SECURITY_AND_DATE = "SecurityPrice.findBySecurityAndDate";
 
     @NotNull

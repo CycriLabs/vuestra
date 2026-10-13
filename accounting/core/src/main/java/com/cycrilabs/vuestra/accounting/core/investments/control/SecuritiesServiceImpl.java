@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.investments.control;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -97,21 +98,26 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     @Override
     public ListDTO<SecurityDTO> read(final String search) {
         final String text = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
-        final List<SecurityDTO> data = repository.findAllSecurities()
+        final List<Security> securities = repository.findAllSecurities()
                 .stream()
                 .filter(security -> text.isEmpty()
                         || security.getTicker().toLowerCase(Locale.ROOT).contains(text)
                         || security.getName().toLowerCase(Locale.ROOT).contains(text)
                         || security.getIsin() != null
                         && security.getIsin().toLowerCase(Locale.ROOT).contains(text))
-                .map(SecuritiesServiceImpl::toDTO)
+                .toList();
+        final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(
+                securities.stream().map(Security::getId).toList());
+        final List<SecurityDTO> data = securities.stream()
+                .map(security -> toDTO(security, latestPrices.get(security.getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
 
     @Override
     public SecurityDTO read(final UUID id) throws DataNotFoundException {
-        return toDTO(repository.findSecurity(id));
+        final Security security = repository.findSecurity(id);
+        return toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
     }
 
     @Override
@@ -166,6 +172,15 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         dto.setCreator(security.getCreator());
         dto.setCreated(security.getCreated());
         dto.setUpdated(security.getUpdated());
+        return dto;
+    }
+
+    private static SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice) {
+        final SecurityDTO dto = toDTO(security);
+        if (latestPrice != null) {
+            dto.setLatestPrice(latestPrice.getPrice());
+            dto.setLatestPriceDate(latestPrice.getDate());
+        }
         return dto;
     }
 
