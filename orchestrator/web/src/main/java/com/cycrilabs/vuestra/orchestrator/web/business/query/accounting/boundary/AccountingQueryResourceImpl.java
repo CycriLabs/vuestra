@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.EntryTagsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.RulesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountInvestmentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.MarketDataQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.SecuritiesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.BudgetsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.ReportsQueryResource;
@@ -28,6 +29,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.
 public class AccountingQueryResourceImpl implements AccountingQueryResource {
     private final RulesQueryResource rulesResource;
     private final SecuritiesQueryResource securitiesResource;
+    private final MarketDataQueryResource marketDataResource;
     private final AccountInvestmentsQueryResource accountInvestmentsResource;
     private final BudgetsQueryResource budgetsResource;
     private final ExchangeRatesQueryResource exchangeRatesResource;
@@ -112,6 +114,11 @@ public class AccountingQueryResourceImpl implements AccountingQueryResource {
     @Override
     public SecuritiesQueryResource securities() {
         return securitiesResource;
+    }
+
+    @Override
+    public MarketDataQueryResource marketData() {
+        return marketDataResource;
     }
 
     @Override
