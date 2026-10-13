@@ -85,18 +85,33 @@ public class NotesRepository {
         entityManager.flush();
     }
 
-    public Stream<Note> findAll(final Integer top, final Integer skip) {
-        return entityManager.createNamedQuery(Note.FIND_ALL, Note.class)
-                .setParameter(Note.PARAM_EXCLUDED_STATUS, NoteStatus.DELETED)
+    /**
+     * Finds the notes that are visible to the given user and not deleted.
+     *
+     * @param user the current user, {@code null} disables the ownership check
+     */
+    public Stream<Note> findAll(final String user, final Integer top, final Integer skip) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Note> cq = cb.createQuery(Note.class);
+        final Root<Note> root = cq.from(Note.class);
+
+        cq.select(root)
+                .where(createAllPredicates(cb, root, user).toArray(Predicate[]::new))
+                .orderBy(cb.asc(root.get(Note_.ORDER_INDEX)), cb.asc(root.get(Note_.ID)));
+        return entityManager.createQuery(cq)
                 .setFirstResult(skip.intValue())
                 .setMaxResults(top.intValue())
                 .getResultStream();
     }
 
-    public Long count() {
-        return entityManager.createNamedQuery(Note.COUNT_ALL, Long.class)
-                .setParameter(Note.PARAM_EXCLUDED_STATUS, NoteStatus.DELETED)
-                .getSingleResult();
+    public Long count(final String user) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        final Root<Note> root = cq.from(Note.class);
+
+        cq.select(cb.count(root))
+                .where(createAllPredicates(cb, root, user).toArray(Predicate[]::new));
+        return entityManager.createQuery(cq).getSingleResult();
     }
 
     public Note findById(final UUID id) throws DataNotFoundException {
@@ -399,6 +414,17 @@ public class NotesRepository {
                 .setParameter("now", now)
                 .getResultStream()
                 .collect(Collectors.toMap(NotebookCount::notebookId, NotebookCount::count));
+    }
+
+    private List<Predicate> createAllPredicates(final CriteriaBuilder cb, final Root<Note> root,
+            final String user) {
+        final List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.notEqual(root.get(Note_.STATUS), NoteStatus.DELETED));
+        final Predicate visible = createVisiblePredicate(cb, root, user);
+        if (visible != null) {
+            predicates.add(visible);
+        }
+        return predicates;
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Note> root,
