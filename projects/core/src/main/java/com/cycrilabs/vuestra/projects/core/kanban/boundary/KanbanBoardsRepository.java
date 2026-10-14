@@ -21,7 +21,9 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard_;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -54,6 +56,30 @@ public class KanbanBoardsRepository {
                     "Kanban board \"{0}\" not found in project \"{1}\".", boardId, projectSlug));
         }
         return entity;
+    }
+
+    /**
+     * Find all boards, including deleted ones, of the projects using the given workflow.
+     */
+    @NotNull
+    public List<KanbanBoard> findAllByWorkflow(@NotNull final Workflow workflow) {
+        return entityManager.createQuery(
+                        "SELECT b FROM KanbanBoard b WHERE b.project.workflow = :workflow",
+                        KanbanBoard.class)
+                .setParameter("workflow", workflow)
+                .getResultList();
+    }
+
+    /**
+     * Find all boards, including deleted ones, of the given project.
+     */
+    @NotNull
+    public List<KanbanBoard> findAllByProject(@NotNull final Project project) {
+        return entityManager.createQuery(
+                        "SELECT b FROM KanbanBoard b WHERE b.project = :project",
+                        KanbanBoard.class)
+                .setParameter("project", project)
+                .getResultList();
     }
 
     @NotNull

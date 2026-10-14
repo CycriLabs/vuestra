@@ -3,8 +3,10 @@ package com.cycrilabs.vuestra.projects.core.kanban.control;
 import java.text.MessageFormat;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
@@ -19,7 +21,7 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
  * Validates the rules of Kanban boards:
  * <ul>
  *     <li>a board uses the workflow of its project,</li>
- *     <li>the visible states of a board belong to the workflow of the board,</li>
+ *     <li>the visible states of a board belong to the workflow of its project,</li>
  *     <li>updated swimlanes belong to the board and new swimlanes have a name and a filter
  *     string.</li>
  * </ul>
@@ -52,25 +54,24 @@ public final class KanbanBoardValidator {
     }
 
     /**
-     * Validates that all visible states belong to the workflow of the board, which is the
-     * workflow of its project.
+     * Validates that all visible states belong to the workflow of the project of the board.
      *
-     * @param workflow the workflow of the board
+     * @param workflow the workflow of the project of the board
      * @param visibleStateIds the IDs of the visible states, may be {@code null} or empty to show
      *                        all workflow states
+     * @return the visible states in the given order
      * @throws InvalidKanbanBoardException if a state does not belong to the workflow
      */
-    public static void validateVisibleStates(final Workflow workflow,
+    public static List<WorkflowState> validateVisibleStates(final Workflow workflow,
             final List<UUID> visibleStateIds) {
         if (visibleStateIds == null || visibleStateIds.isEmpty()) {
-            return;
+            return List.of();
         }
-        final Set<UUID> workflowStateIds = workflow.getStates()
+        final Map<UUID, WorkflowState> workflowStates = workflow.getStates()
                 .stream()
-                .map(WorkflowState::getId)
-                .collect(Collectors.toSet());
+                .collect(Collectors.toMap(WorkflowState::getId, Function.identity()));
         final List<UUID> unknownStateIds = visibleStateIds.stream()
-                .filter(stateId -> !workflowStateIds.contains(stateId))
+                .filter(stateId -> !workflowStates.containsKey(stateId))
                 .distinct()
                 .toList();
         if (!unknownStateIds.isEmpty()) {
@@ -78,6 +79,9 @@ public final class KanbanBoardValidator {
                     "Visible states {0} do not belong to the workflow \"{1}\".",
                     unknownStateIds, workflow.getName()));
         }
+        return visibleStateIds.stream()
+                .map(workflowStates::get)
+                .toList();
     }
 
     /**

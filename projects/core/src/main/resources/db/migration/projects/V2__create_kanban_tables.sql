@@ -13,11 +13,9 @@ CREATE TABLE kanban_board
     description VARCHAR(32600),
     deleted     BOOLEAN        NOT NULL DEFAULT FALSE,
     project_id  UUID           NOT NULL,
-    workflow_id UUID           NOT NULL,
 
     CONSTRAINT pk_kanban_board PRIMARY KEY (id),
-    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES project (id),
-    CONSTRAINT fk_workflow FOREIGN KEY (workflow_id) REFERENCES workflow (id)
+    CONSTRAINT fk_project FOREIGN KEY (project_id) REFERENCES project (id)
 );
 
 -- KanbanBoard#visibleStateIds; no rows means all workflow states are visible.
@@ -52,8 +50,6 @@ CREATE TABLE kanban_board_swimlane
 -- Supports KanbanBoardsRepository#findByFilter/#countByFilter.
 CREATE INDEX idx_kanban_board_project_id
     ON kanban_board (project_id);
-CREATE INDEX idx_kanban_board_workflow_id
-    ON kanban_board (workflow_id);
 CREATE INDEX idx_kanban_board_visible_state_workflow_state_id
     ON kanban_board_visible_state (workflow_state_id);
 CREATE INDEX idx_kanban_board_swimlane_kanban_board_id

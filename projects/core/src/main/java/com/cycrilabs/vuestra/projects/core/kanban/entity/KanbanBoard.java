@@ -2,16 +2,15 @@ package com.cycrilabs.vuestra.projects.core.kanban.entity;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
-import jakarta.persistence.CollectionTable;
-import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
@@ -27,10 +26,12 @@ import org.hibernate.type.SqlTypes;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 /**
  * Represents a Kanban board of a project. The columns of the board are the states of the
- * project's workflow, optionally limited to the visible states. Swimlanes group the issues on the
+ * project's workflow, optionally limited to the visible states. The board has no workflow of its
+ * own, it always follows the workflow of its project. Swimlanes group the issues on the
  * board by their filter string.
  */
 @Getter
@@ -38,7 +39,6 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 @Entity
 public class KanbanBoard extends BaseEntity {
     public static final String COLUMN_PROJECT_ID = "project_id";
-    public static final String COLUMN_WORKFLOW_ID = "workflow_id";
     public static final String COLUMN_KANBAN_BOARD_ID = "kanban_board_id";
     public static final String COLUMN_WORKFLOW_STATE_ID = "workflow_state_id";
     public static final String TABLE_VISIBLE_STATE = "kanban_board_visible_state";
@@ -52,19 +52,16 @@ public class KanbanBoard extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_PROJECT_ID, foreignKey = @ForeignKey(name = "fk_project"))
     private Project project;
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = COLUMN_WORKFLOW_ID, foreignKey = @ForeignKey(name = "fk_workflow"))
-    private Workflow workflow;
     /**
-     * IDs of the workflow states shown as columns. If empty, all workflow states are shown.
+     * Workflow states shown as columns. If empty, all workflow states are shown.
      */
-    @ElementCollection
-    @CollectionTable(name = TABLE_VISIBLE_STATE,
+    @ManyToMany
+    @JoinTable(name = TABLE_VISIBLE_STATE,
             joinColumns = @JoinColumn(name = COLUMN_KANBAN_BOARD_ID,
-                    foreignKey = @ForeignKey(name = "fk_kanban_board")))
-    @Column(name = COLUMN_WORKFLOW_STATE_ID, nullable = false)
-    private List<UUID> visibleStateIds = new ArrayList<>();
+                    foreignKey = @ForeignKey(name = "fk_kanban_board")),
+            inverseJoinColumns = @JoinColumn(name = COLUMN_WORKFLOW_STATE_ID,
+                    foreignKey = @ForeignKey(name = "fk_workflow_state")))
+    private List<WorkflowState> visibleStates = new ArrayList<>();
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<KanbanBoardSwimlane> swimlanes = new ArrayList<>();
@@ -77,15 +74,28 @@ public class KanbanBoard extends BaseEntity {
     /**
      * Replace the visible states of the board.
      *
-     * @param stateIds the IDs of the visible workflow states, {@code null} or empty to show all
-     *                 workflow states
+     * @param states the visible workflow states, {@code null} or empty to show all workflow
+     *               states
      */
-    public void replaceVisibleStateIds(final List<UUID> stateIds) {
-        visibleStateIds.clear();
-        if (stateIds != null) {
-            stateIds.stream()
+    public void replaceVisibleStates(final List<WorkflowState> states) {
+        visibleStates.clear();
+        if (states != null) {
+            states.stream()
                     .distinct()
-                    .forEach(visibleStateIds::add);
+                    .forEach(visibleStates::add);
         }
+    }
+
+    /**
+     * Move the visible states into the given workflow: each visible state is replaced by the
+     * state with the same name, states without such a state in the workflow are dropped.
+     *
+     * @param workflow the workflow of the board's project
+     */
+    public void migrateVisibleStates(final Workflow workflow) {
+        replaceVisibleStates(visibleStates.stream()
+                .map(state -> workflow.findStateByName(state.getName()))
+                .filter(Objects::nonNull)
+                .toList());
     }
 }

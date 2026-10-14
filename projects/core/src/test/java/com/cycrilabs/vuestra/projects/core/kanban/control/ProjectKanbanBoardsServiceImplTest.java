@@ -27,6 +27,7 @@ import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardSwimlane;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -46,6 +47,10 @@ class ProjectKanbanBoardsServiceImplTest {
 
     private UUID stateId(final int index) {
         return workflow.getStates().get(index).getId();
+    }
+
+    private WorkflowState state(final int index) {
+        return workflow.getStates().get(index);
     }
 
     private static CreateKanbanBoardSwimlaneDTO createSwimlane(final String name,
@@ -156,7 +161,7 @@ class ProjectKanbanBoardsServiceImplTest {
 
         assertThat(board.getName()).isEqualTo("Renamed");
         assertThat(board.getDescription()).isEqualTo("Board of the team");
-        assertThat(board.getVisibleStateIds()).containsExactly(stateId(1));
+        assertThat(board.getVisibleStates()).containsExactly(state(1));
         assertThat(board.getSwimlanes()).doesNotContain(bugs)
                 .extracting(KanbanBoardSwimlane::getName, KanbanBoardSwimlane::getFilterString)
                 .containsExactly(
@@ -175,7 +180,7 @@ class ProjectKanbanBoardsServiceImplTest {
         service.update(project.getSlug(), board.getId(), payload);
 
         assertThat(board.getDescription()).isEqualTo("Updated");
-        assertThat(board.getVisibleStateIds()).containsExactly(stateId(0), stateId(2));
+        assertThat(board.getVisibleStates()).containsExactly(state(0), state(2));
         assertThat(board.getSwimlanes()).hasSize(2);
     }
 
@@ -188,8 +193,29 @@ class ProjectKanbanBoardsServiceImplTest {
         payload.setSwimlanes(List.of());
         service.update(project.getSlug(), board.getId(), payload);
 
-        assertThat(board.getVisibleStateIds()).isEmpty();
+        assertThat(board.getVisibleStates()).isEmpty();
         assertThat(board.getSwimlanes()).isEmpty();
+    }
+
+    @Test
+    void validatesVisibleStatesAgainstTheCurrentWorkflowOfTheProject()
+            throws DataNotFoundException {
+        final KanbanBoard board = persistedBoard();
+        final UUID oldState = stateId(0);
+        final Workflow newWorkflow = workflow("Open", "Done");
+        project.setWorkflow(newWorkflow);
+
+        final UpdateKanbanBoardDTO payload = new UpdateKanbanBoardDTO();
+        payload.setVisibleStateIds(List.of(oldState));
+        assertThatThrownBy(() -> service.update(project.getSlug(), board.getId(), payload))
+                .isInstanceOf(InvalidKanbanBoardException.class);
+
+        payload.setVisibleStateIds(List.of(newWorkflow.getStates().get(1).getId()));
+        service.update(project.getSlug(), board.getId(), payload);
+
+        assertThat(board.getVisibleStates()).containsExactly(newWorkflow.getStates().get(1));
+        assertThat(service.read(project.getSlug(), board.getId()).getWorkflowId())
+                .isEqualTo(newWorkflow.getId());
     }
 
     @Test
@@ -209,7 +235,7 @@ class ProjectKanbanBoardsServiceImplTest {
                 .isInstanceOf(InvalidKanbanBoardException.class);
 
         assertThat(board.getName()).isEqualTo("Team board");
-        assertThat(board.getVisibleStateIds()).containsExactly(stateId(0), stateId(2));
+        assertThat(board.getVisibleStates()).containsExactly(state(0), state(2));
         assertThat(board.getSwimlanes()).hasSize(2);
     }
 

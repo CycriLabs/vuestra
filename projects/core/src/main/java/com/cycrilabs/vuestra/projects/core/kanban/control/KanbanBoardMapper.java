@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.kanban.control;
 
+import java.util.UUID;
+
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -16,21 +18,26 @@ import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardSwimlane;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface KanbanBoardMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "project", "workflow" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "project" })
     @Mapping(target = "projectId", source = "project.id")
-    @Mapping(target = "workflowId", source = "workflow.id")
+    @Mapping(target = "workflowId", source = "project.workflow.id")
+    @Mapping(target = "visibleStateIds", source = "visibleStates")
     KanbanBoardDTO toDTO(final KanbanBoard entity);
+
+    default UUID toStateId(final WorkflowState state) {
+        return state.getId();
+    }
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "workflowId", "visibleStateIds", "swimlanes" })
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "deleted", ignore = true),
             @Mapping(target = "project", ignore = true),
-            @Mapping(target = "workflow", ignore = true),
-            @Mapping(target = "visibleStateIds", ignore = true),
+            @Mapping(target = "visibleStates", ignore = true),
             @Mapping(target = "swimlanes", ignore = true),
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
@@ -44,8 +51,7 @@ public interface KanbanBoardMapper {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "deleted", ignore = true),
             @Mapping(target = "project", ignore = true),
-            @Mapping(target = "workflow", ignore = true),
-            @Mapping(target = "visibleStateIds", ignore = true),
+            @Mapping(target = "visibleStates", ignore = true),
             @Mapping(target = "swimlanes", ignore = true),
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
