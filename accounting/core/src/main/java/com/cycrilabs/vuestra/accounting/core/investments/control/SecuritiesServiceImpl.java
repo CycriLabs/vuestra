@@ -31,6 +31,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class SecuritiesServiceImpl implements SecuritiesService {
     private final InvestmentsRepository repository;
     private final AccountBalanceSync balanceSync;
+    private final SecurityMapper mapper;
 
     @Override
     public SecurityDTO create(final CreateSecurityDTO payload) {
@@ -51,7 +52,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         security.setAssetClass(payload.getAssetClass());
         security.setAssetSubClass(payload.getAssetSubClass());
         repository.persist(security);
-        return toDTO(security);
+        return mapper.toDTO(security);
     }
 
     @Override
@@ -109,7 +110,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(
                 securities.stream().map(Security::getId).toList());
         final List<SecurityDTO> data = securities.stream()
-                .map(security -> toDTO(security, latestPrices.get(security.getId())))
+                .map(security -> mapper.toDTO(security, latestPrices.get(security.getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
@@ -117,7 +118,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     @Override
     public SecurityDTO read(final UUID id) throws DataNotFoundException {
         final Security security = repository.findSecurity(id);
-        return toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
+        return mapper.toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
     }
 
     @Override
@@ -142,7 +143,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                 .stream()
                 .sorted()
                 .forEach(accountId -> balanceSync.recalculate(accountId, payload.getDate()));
-        return toDTO(price);
+        return mapper.toDTO(price);
     }
 
     @Override
@@ -153,43 +154,8 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                 .stream()
                 .filter(price -> startDate == null || !price.getDate().isBefore(startDate))
                 .filter(price -> endDate == null || !price.getDate().isAfter(endDate))
-                .map(SecuritiesServiceImpl::toDTO)
+                .map(mapper::toDTO)
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
-    }
-
-    static SecurityDTO toDTO(final Security security) {
-        final SecurityDTO dto = new SecurityDTO();
-        dto.setId(security.getId());
-        dto.setTicker(security.getTicker());
-        dto.setName(security.getName());
-        dto.setExchangeOperatingMic(security.getExchangeOperatingMic());
-        dto.setCountryCode(security.getCountryCode());
-        dto.setCurrency(security.getCurrency());
-        dto.setIsin(security.getIsin());
-        dto.setAssetClass(security.getAssetClass());
-        dto.setAssetSubClass(security.getAssetSubClass());
-        dto.setCreator(security.getCreator());
-        dto.setCreated(security.getCreated());
-        dto.setUpdated(security.getUpdated());
-        return dto;
-    }
-
-    private static SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice) {
-        final SecurityDTO dto = toDTO(security);
-        if (latestPrice != null) {
-            dto.setLatestPrice(latestPrice.getPrice());
-            dto.setLatestPriceDate(latestPrice.getDate());
-        }
-        return dto;
-    }
-
-    private static SecurityPriceDTO toDTO(final SecurityPrice price) {
-        final SecurityPriceDTO dto = new SecurityPriceDTO();
-        dto.setSecurityId(price.getSecurity().getId());
-        dto.setDate(price.getDate());
-        dto.setPrice(price.getPrice());
-        dto.setCurrency(price.getCurrency());
-        return dto;
     }
 }
