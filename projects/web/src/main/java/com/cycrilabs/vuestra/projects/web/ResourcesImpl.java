@@ -24,6 +24,7 @@ public class ResourcesImpl implements Resources {
     private final ProjectIssueRevisionsResource projectIssueRevisionsResource;
     private final ProjectMilestonesResource projectMilestonesResource;
     private final IssueRelationshipsResource issueRelationshipsResource;
+    private final ProjectKanbanBoardsResource projectKanbanBoardsResource;
 
     @Override
     public ProjectsResource projects() {
@@ -62,6 +63,6 @@ public class ResourcesImpl implements Resources {
 
     @Override
     public ProjectKanbanBoardsResource projectKanbanBoards() {
-        return null;
+        return projectKanbanBoardsResource;
     }
 }

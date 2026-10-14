@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.projects.api.kanban.entity;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -40,5 +41,5 @@ public class CreateKanbanBoardDTO {
     /**
      * List of swimlane configurations for this board.
      */
-    private List<CreateKanbanBoardSwimlaneDTO> swimlanes;
+    private List<@Valid CreateKanbanBoardSwimlaneDTO> swimlanes;
 }

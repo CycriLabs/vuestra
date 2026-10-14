@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.projects.api.kanban.entity;
 
+import java.util.UUID;
+
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,6 +14,11 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 @Getter
 @Setter
 public class KanbanBoardSwimlaneDTO extends BaseDTO {
+    /**
+     * Unique identifier of the swimlane.
+     */
+    private UUID id;
+
     /**
      * Name of the swimlane.
      */

@@ -17,6 +17,11 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 @Setter
 public class KanbanBoardDTO extends BaseDTO {
     /**
+     * Unique identifier of the Kanban board.
+     */
+    private UUID id;
+
+    /**
      * Name of the Kanban board.
      */
     private String name;

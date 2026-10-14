@@ -1,0 +1,79 @@
+package com.cycrilabs.vuestra.projects.core.kanban.control;
+
+import org.mapstruct.BeanMapping;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
+import org.mapstruct.MappingConstants;
+import org.mapstruct.MappingTarget;
+import org.mapstruct.Mappings;
+import org.mapstruct.NullValuePropertyMappingStrategy;
+
+import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardSwimlane;
+
+@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
+public interface KanbanBoardMapper {
+    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "project", "workflow" })
+    @Mapping(target = "projectId", source = "project.id")
+    @Mapping(target = "workflowId", source = "workflow.id")
+    KanbanBoardDTO toDTO(final KanbanBoard entity);
+
+    @BeanMapping(ignoreUnmappedSourceProperties = { "workflowId", "visibleStateIds", "swimlanes" })
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "deleted", ignore = true),
+            @Mapping(target = "project", ignore = true),
+            @Mapping(target = "workflow", ignore = true),
+            @Mapping(target = "visibleStateIds", ignore = true),
+            @Mapping(target = "swimlanes", ignore = true),
+            @Mapping(target = "creator", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true)
+    })
+    KanbanBoard fromDTO(final CreateKanbanBoardDTO dto);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+            ignoreUnmappedSourceProperties = { "visibleStateIds", "swimlanes" })
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "deleted", ignore = true),
+            @Mapping(target = "project", ignore = true),
+            @Mapping(target = "workflow", ignore = true),
+            @Mapping(target = "visibleStateIds", ignore = true),
+            @Mapping(target = "swimlanes", ignore = true),
+            @Mapping(target = "creator", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true)
+    })
+    void patchDTO(final UpdateKanbanBoardDTO dto, @MappingTarget final KanbanBoard entity);
+
+    @BeanMapping(ignoreUnmappedSourceProperties = { "board" })
+    KanbanBoardSwimlaneDTO toDTO(final KanbanBoardSwimlane entity);
+
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "board", ignore = true),
+            @Mapping(target = "creator", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true)
+    })
+    KanbanBoardSwimlane fromDTO(final CreateKanbanBoardSwimlaneDTO dto);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
+            ignoreUnmappedSourceProperties = { "id" })
+    @Mappings(value = {
+            @Mapping(target = "id", ignore = true),
+            @Mapping(target = "board", ignore = true),
+            @Mapping(target = "creator", ignore = true),
+            @Mapping(target = "created", ignore = true),
+            @Mapping(target = "updated", ignore = true)
+    })
+    void patchDTO(final UpdateKanbanBoardSwimlaneDTO dto,
+            @MappingTarget final KanbanBoardSwimlane entity);
+}
