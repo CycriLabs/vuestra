@@ -14,12 +14,17 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.boundary.ProjectKanbanBoardsService;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
+import com.cycrilabs.vuestra.projects.core.issues.control.IssueMapper;
 import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardColumnSetting;
@@ -39,6 +44,8 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
     private final KanbanBoardsRepository repository;
     private final KanbanBoardMapper mapper;
     private final ProjectsRepository projectsRepository;
+    private final IssuesRepository issuesRepository;
+    private final IssueMapper issueMapper;
 
     @Override
     public KanbanBoardDTO create(@NotNull final String projectSlug,
@@ -52,6 +59,7 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         final List<KanbanBoardColumnSetting> columnSettings =
                 KanbanBoardValidator.validateColumnSettings(workflow.getStates(),
                         payload.getColumnSettings());
+        KanbanBoardValidator.validateNewSwimlanes(payload.getSwimlanes());
 
         final KanbanBoard entity = mapper.fromDTO(payload);
         entity.setProject(project);
@@ -82,6 +90,27 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
     public KanbanBoardDTO read(@NotNull final String projectSlug, @NotNull final UUID boardId)
             throws DataNotFoundException {
         return mapper.toDTO(repository.findOne(projectSlug, boardId));
+    }
+
+    @Override
+    public KanbanBoardIssuesDTO readIssues(@NotNull final String projectSlug,
+            @NotNull final UUID boardId) throws DataNotFoundException {
+        final KanbanBoard board = repository.findOne(projectSlug, boardId);
+        final List<UUID> columnStateIds = KanbanBoardIssuesGrouping.columns(
+                        board.getVisibleStates(), workflowStates(board.getProject().getWorkflow()))
+                .stream()
+                .map(WorkflowState::getId)
+                .toList();
+        final List<IssueDTO> issues = columnStateIds.isEmpty()
+                ? List.of()
+                : issuesRepository.findByFilter(projectSlug, IssuesRequestDTO.builder()
+                                // a non-positive top loads all issues of the board
+                                .top(0)
+                                .workflowStates(Set.copyOf(columnStateIds))
+                                .build())
+                        .map(issueMapper::toDTO)
+                        .toList();
+        return KanbanBoardIssuesGrouping.group(columnStateIds, board.getSwimlanes(), issues);
     }
 
     @Override

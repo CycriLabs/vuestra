@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
@@ -19,6 +20,9 @@ public interface ProjectKanbanBoardsService {
             @NotNull PageRequestDTO requestParams);
 
     KanbanBoardDTO read(@NotNull String projectSlug, @NotNull UUID boardId)
+            throws DataNotFoundException;
+
+    KanbanBoardIssuesDTO readIssues(@NotNull String projectSlug, @NotNull UUID boardId)
             throws DataNotFoundException;
 
     void update(@NotNull String projectSlug, @NotNull UUID boardId,

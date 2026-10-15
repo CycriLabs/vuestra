@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardColumnSettingDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
@@ -44,6 +45,13 @@ class KanbanBoardValidatorTest {
         columnSetting.setStateId(stateId);
         columnSetting.setWipLimit(wipLimit);
         return columnSetting;
+    }
+
+    private static CreateKanbanBoardSwimlaneDTO newSwimlane(final String filterString) {
+        final CreateKanbanBoardSwimlaneDTO swimlane = new CreateKanbanBoardSwimlaneDTO();
+        swimlane.setName("Lane");
+        swimlane.setFilterString(filterString);
+        return swimlane;
     }
 
     @Test
@@ -216,5 +224,43 @@ class KanbanBoardValidatorTest {
                 List.of(columnSetting(open, 0))))
                 .isInstanceOf(InvalidKanbanBoardException.class)
                 .hasMessageContaining("must be positive");
+    }
+
+    @Test
+    void rejectsSwimlanesWithAnInvalidFilterString() {
+        final UUID swimlaneId = UUID.randomUUID();
+        final Set<UUID> boardSwimlaneIds = Set.of(swimlaneId);
+
+        assertThatThrownBy(() -> KanbanBoardValidator.validateSwimlanes(boardSwimlaneIds,
+                List.of(swimlane(null, "Mine", "assignee"))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("Invalid swimlane filter");
+        assertThatThrownBy(() -> KanbanBoardValidator.validateSwimlanes(boardSwimlaneIds,
+                List.of(swimlane(swimlaneId, null, "type:TASK"))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("Invalid swimlane filter");
+    }
+
+    @Test
+    void acceptsNewBoardSwimlanesWithValidFilterStrings() {
+        assertThatCode(() -> KanbanBoardValidator.validateNewSwimlanes(List.of(
+                newSwimlane("assignee:jdoe priority:HIGH,URGENT type:BUG"),
+                newSwimlane("type:feature")))).doesNotThrowAnyException();
+        assertThatCode(() -> KanbanBoardValidator.validateNewSwimlanes(List.of()))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> KanbanBoardValidator.validateNewSwimlanes(null))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsNewBoardSwimlanesWithAnInvalidFilterString() {
+        assertThatThrownBy(() -> KanbanBoardValidator.validateNewSwimlanes(List.of(
+                newSwimlane("type:BUG"), newSwimlane("status:OPEN"))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("unknown key \"status\"");
+        assertThatThrownBy(() -> KanbanBoardValidator.validateNewSwimlanes(
+                Arrays.asList(newSwimlane("type:BUG"), null)))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("must not be null");
     }
 }
