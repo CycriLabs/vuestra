@@ -1,10 +1,14 @@
 package com.cycrilabs.vuestra.projects.core.kanban.entity;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -14,6 +18,7 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -30,9 +35,9 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 /**
  * Represents a Kanban board of a project. The columns of the board are the states of the
- * project's workflow, optionally limited to the visible states. The board has no workflow of its
- * own, it always follows the workflow of its project. Swimlanes group the issues on the
- * board by their filter string.
+ * project's workflow, optionally limited to the visible states, and may have settings such as a
+ * WIP limit. The board has no workflow of its own, it always follows the workflow of its project.
+ * Swimlanes group the issues on the board by their filter string.
  */
 @Getter
 @Setter
@@ -42,6 +47,7 @@ public class KanbanBoard extends BaseEntity {
     public static final String COLUMN_KANBAN_BOARD_ID = "kanban_board_id";
     public static final String COLUMN_WORKFLOW_STATE_ID = "workflow_state_id";
     public static final String TABLE_VISIBLE_STATE = "kanban_board_visible_state";
+    public static final String TABLE_COLUMN_SETTING = "kanban_board_column_setting";
 
     @NotBlank
     private String name;
@@ -62,6 +68,15 @@ public class KanbanBoard extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = COLUMN_WORKFLOW_STATE_ID,
                     foreignKey = @ForeignKey(name = "fk_workflow_state")))
     private List<WorkflowState> visibleStates = new ArrayList<>();
+    /**
+     * Settings of the columns, at most one per workflow state. Columns without settings have no
+     * WIP limit.
+     */
+    @ElementCollection
+    @CollectionTable(name = TABLE_COLUMN_SETTING,
+            joinColumns = @JoinColumn(name = COLUMN_KANBAN_BOARD_ID,
+                    foreignKey = @ForeignKey(name = "fk_kanban_board")))
+    private List<@Valid KanbanBoardColumnSetting> columnSettings = new ArrayList<>();
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
     private List<KanbanBoardSwimlane> swimlanes = new ArrayList<>();
@@ -87,32 +102,81 @@ public class KanbanBoard extends BaseEntity {
     }
 
     /**
-     * Move the visible states into the given workflow: each visible state is replaced by the
-     * state with the same name, states without such a state in the workflow are dropped.
+     * Replace the column settings of the board.
      *
-     * @param workflow the workflow of the board's project
+     * @param settings the column settings, {@code null} or empty to remove all column settings
      */
-    public void migrateVisibleStates(final Workflow workflow) {
-        migrateVisibleStates(workflow, visibleStateNames());
+    public void replaceColumnSettings(final List<KanbanBoardColumnSetting> settings) {
+        columnSettings.clear();
+        if (settings != null) {
+            columnSettings.addAll(settings);
+        }
     }
 
     /**
-     * Replace the visible states by the states of the given workflow with the given names, names
-     * without such a state in the workflow are dropped.
+     * Remove all references to workflow states from the board, e.g. before the states of its
+     * workflow are replaced.
+     */
+    public void clearStates() {
+        replaceVisibleStates(null);
+        replaceColumnSettings(null);
+    }
+
+    /**
+     * Move the visible states and column settings into the given workflow: each state is replaced
+     * by the state with the same name, states without such a state in the workflow are dropped.
+     *
+     * @param workflow the workflow of the board's project
+     */
+    public void migrateStates(final Workflow workflow) {
+        migrateStates(workflow, stateNames());
+    }
+
+    /**
+     * Replace the visible states and column settings by the states of the given workflow with the
+     * given names, names without such a state in the workflow are dropped.
      *
      * @param workflow   the workflow of the board's project
-     * @param stateNames the names of the visible states
+     * @param stateNames the names of the states referenced by the board
      */
-    public void migrateVisibleStates(final Workflow workflow, final List<String> stateNames) {
-        replaceVisibleStates(stateNames.stream()
+    public void migrateStates(final Workflow workflow, final StateNames stateNames) {
+        replaceVisibleStates(stateNames.visibleStates()
+                .stream()
                 .map(workflow::findStateByName)
                 .filter(Objects::nonNull)
                 .toList());
+        final List<KanbanBoardColumnSetting> settings = new ArrayList<>();
+        stateNames.wipLimits().forEach((stateName, wipLimit) -> {
+            final WorkflowState state = workflow.findStateByName(stateName);
+            if (state != null) {
+                final KanbanBoardColumnSetting setting = new KanbanBoardColumnSetting();
+                setting.setState(state);
+                setting.setWipLimit(wipLimit);
+                settings.add(setting);
+            }
+        });
+        replaceColumnSettings(settings);
     }
 
-    public List<String> visibleStateNames() {
-        return visibleStates.stream()
+    /**
+     * Collect the names of the states referenced by the board.
+     */
+    public StateNames stateNames() {
+        final Map<String, Integer> wipLimits = new LinkedHashMap<>();
+        columnSettings.forEach(
+                setting -> wipLimits.put(setting.getState().getName(), setting.getWipLimit()));
+        return new StateNames(visibleStates.stream()
                 .map(WorkflowState::getName)
-                .toList();
+                .toList(), wipLimits);
+    }
+
+    /**
+     * The workflow states referenced by a board, by state name.
+     *
+     * @param visibleStates the names of the visible states
+     * @param wipLimits     the WIP limits of the column settings by state name, a value is
+     *                      {@code null} if the column has no limit
+     */
+    public record StateNames(List<String> visibleStates, Map<String, Integer> wipLimits) {
     }
 }

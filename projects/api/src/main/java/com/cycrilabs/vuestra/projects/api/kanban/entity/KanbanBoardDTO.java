@@ -49,6 +49,12 @@ public class KanbanBoardDTO extends BaseDTO {
     private List<UUID> visibleStateIds;
 
     /**
+     * List of column settings, such as WIP limits, of this board. Columns without settings have
+     * no WIP limit.
+     */
+    private List<KanbanBoardColumnSettingDTO> columnSettings;
+
+    /**
      * List of swimlane configurations for this board.
      * Swimlanes are horizontal sections that group issues based on filter criteria.
      */
