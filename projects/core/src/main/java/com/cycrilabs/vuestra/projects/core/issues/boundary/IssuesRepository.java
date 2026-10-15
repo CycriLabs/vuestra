@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.projects.core.issues.boundary;
 
 import java.text.MessageFormat;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -28,7 +27,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssueSortField;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
@@ -37,6 +35,7 @@ import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState_;
+import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -156,25 +155,8 @@ public class IssuesRepository {
     }
 
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Issue> root,
-            final IssuesRequestDTO filterParams) {
+            final PageRequestDTO filterParams) {
         final Order createdOrder = cb.desc(root.get(Issue_.CREATED));
-
-        if (isNotEmpty(filterParams.getOrderBy())) {
-            final List<Order> orders = new ArrayList<>(filterParams.getOrderBy()
-                    .stream()
-                    .map(sort -> {
-                        final Expression<?> expression = toSortExpression(cb, root,
-                                sort.getField());
-                        return sort.getOrder() == SortOrder.DESC
-                               ? cb.desc(expression)
-                               : cb.asc(expression);
-                    })
-                    .toList());
-            // Tie-breakers to keep the order stable across pages
-            orders.add(createdOrder);
-            orders.add(cb.asc(root.get(Issue_.ID)));
-            return orders;
-        }
 
         if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {
             return List.of(createdOrder);
@@ -182,29 +164,29 @@ public class IssuesRepository {
 
         return filterParams.getSort()
                 .stream()
-                .map(sortParams -> sortParams.getOrder() == SortOrder.DESC
-                                   ? cb.desc(root.get(sortParams.getField()))
-                                   : cb.asc(root.get(sortParams.getField()))
-                )
+                .map(sortParams -> {
+                    final Expression<?> expression =
+                            toSortExpression(cb, root, sortParams.getField());
+                    return sortParams.getOrder() == SortOrder.DESC
+                           ? cb.desc(expression)
+                           : cb.asc(expression);
+                })
                 .toList();
     }
 
+    /**
+     * Sorts priorities and types by the declaration order of their enum constants and workflow
+     * states by their position within the workflow. Other fields are sorted by their value.
+     */
     private Expression<?> toSortExpression(final CriteriaBuilder cb, final Root<Issue> root,
-            final IssueSortField field) {
+            final String field) {
         return switch (field) {
-            case BUSINESS_ID -> root.get(Issue_.businessId);
-            case TITLE -> root.get(Issue_.title);
-            case TYPE -> toDeclarationOrder(cb, root.get(Issue_.type), IssueType.values());
-            case PRIORITY ->
+            case Issue_.PRIORITY ->
                     toDeclarationOrder(cb, root.get(Issue_.priority), IssuePriority.values());
-            case WORKFLOW_STATE -> root.join(Issue_.workflowState, JoinType.LEFT)
+            case Issue_.TYPE -> toDeclarationOrder(cb, root.get(Issue_.type), IssueType.values());
+            case Issue_.WORKFLOW_STATE -> root.join(Issue_.workflowState, JoinType.LEFT)
                     .get(WorkflowState_.position);
-            case ASSIGNEE -> root.get(Issue_.assignee);
-            case START_DATE -> root.get(Issue_.startDate);
-            case DUE_DATE -> root.get(Issue_.dueDate);
-            case ESTIMATION -> root.get(Issue_.estimation);
-            case CREATED -> root.get(Issue_.CREATED);
-            case UPDATED -> root.get(Issue_.UPDATED);
+            default -> root.get(field);
         };
     }
 

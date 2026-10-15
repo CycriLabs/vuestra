@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.projects.client.rest.issues.entity;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,7 +12,6 @@ import lombok.experimental.SuperBuilder;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssueSortField;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 
 @Getter
@@ -57,13 +55,4 @@ public class IssuesRequestParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("priority")
     private Set<IssuePriority> priorities;
-    /**
-     * Comma separated list of fields to sort by, e.g. {@code sort=priority,-dueDate}. A field
-     * prefixed with {@code -} is sorted in descending order, otherwise in ascending order. The
-     * parameter can be repeated; the fields are applied in the given order. See
-     * {@link IssueSortField} for the supported fields. If specified, it takes precedence over
-     * {@code $sort}.
-     */
-    @QueryParam("sort")
-    private List<String> orderBy;
 }

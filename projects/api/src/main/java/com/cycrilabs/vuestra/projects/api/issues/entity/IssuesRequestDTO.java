@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.projects.api.issues.entity;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -46,8 +45,4 @@ public class IssuesRequestDTO extends PageRequestDTO {
      * be returned.
      */
     private Set<IssuePriority> priorities;
-    /**
-     * Ordered sort criteria. If specified, they take precedence over {@link #getSort()}.
-     */
-    private List<IssueSortDTO> orderBy;
 }

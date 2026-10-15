@@ -2,21 +2,14 @@ package com.cycrilabs.vuestra.projects.client.rest.issues.entity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-
-import jakarta.ws.rs.BadRequestException;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.SortQueryParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssueSortDTO;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssueSortField;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
@@ -70,45 +63,5 @@ class IssuesRequestParamMapperTest {
         assertNull(request.getAssignees());
         assertNull(request.getTypes());
         assertNull(request.getPriorities());
-        assertTrue(request.getOrderBy().isEmpty());
-    }
-
-    @Test
-    void shouldParseSortFieldsInOrder() {
-        final List<IssueSortDTO> sorts =
-                IssuesRequestParamMapper.toIssueSorts(List.of("priority,-dueDate"));
-
-        assertSorts(List.of(IssueSortField.PRIORITY, IssueSortField.DUE_DATE),
-                List.of(SortOrder.ASC, SortOrder.DESC), sorts);
-    }
-
-    @Test
-    void shouldParseRepeatedSortParameters() {
-        final List<IssueSortDTO> sorts = IssuesRequestParamMapper.toIssueSorts(
-                List.of("-workflowState", " businessId , ", "created"));
-
-        assertSorts(List.of(IssueSortField.WORKFLOW_STATE, IssueSortField.BUSINESS_ID,
-                        IssueSortField.CREATED),
-                List.of(SortOrder.DESC, SortOrder.ASC, SortOrder.ASC), sorts);
-    }
-
-    @Test
-    void shouldReturnNoSortsWithoutParameters() {
-        assertTrue(IssuesRequestParamMapper.toIssueSorts(null).isEmpty());
-        assertTrue(IssuesRequestParamMapper.toIssueSorts(List.of("", " , ")).isEmpty());
-    }
-
-    @Test
-    void shouldRejectUnsupportedSortField() {
-        final BadRequestException exception = assertThrows(BadRequestException.class,
-                () -> IssuesRequestParamMapper.toIssueSorts(List.of("priority,-description")));
-
-        assertTrue(exception.getMessage().contains("\"description\""));
-    }
-
-    private static void assertSorts(final List<IssueSortField> fields,
-            final List<SortOrder> orders, final List<IssueSortDTO> sorts) {
-        assertEquals(fields, sorts.stream().map(IssueSortDTO::getField).toList());
-        assertEquals(orders, sorts.stream().map(IssueSortDTO::getOrder).toList());
     }
 }
