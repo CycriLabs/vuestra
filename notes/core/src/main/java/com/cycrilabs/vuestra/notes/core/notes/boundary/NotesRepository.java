@@ -528,7 +528,7 @@ public class NotesRepository {
     }
 
     private List<Order> createSummaryOrder(final CriteriaBuilder cb, final Root<Note> root,
-            final Set<SortRequestDTO> sort) {
+            final List<SortRequestDTO> sort) {
         final List<Order> orders = new ArrayList<>();
         if (sort != null) {
             sort.stream()

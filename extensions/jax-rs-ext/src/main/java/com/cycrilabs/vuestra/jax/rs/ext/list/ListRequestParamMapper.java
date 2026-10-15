@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.jax.rs.ext.list;
 
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.List;
 
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
@@ -55,15 +54,15 @@ public final class ListRequestParamMapper {
      * @param sort the sort query parameters
      * @return the mapped sort request DTOs, never {@code null}
      */
-    public static Set<SortRequestDTO> toSortRequests(final Set<SortQueryParamDTO> sort) {
+    public static List<SortRequestDTO> toSortRequests(final List<SortQueryParamDTO> sort) {
         if (sort == null) {
-            return Set.of();
+            return List.of();
         }
         return sort.stream()
-                .map(entry -> SortRequestDTO.builder()
+                .<SortRequestDTO> map(entry -> SortRequestDTO.builder()
                         .field(entry.getField())
                         .order(entry.getOrder())
                         .build())
-                .collect(Collectors.toSet());
+                .toList();
     }
 }

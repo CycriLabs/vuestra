@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.service.api.common;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
@@ -33,5 +33,5 @@ public class PageRequestDTO {
      * The sort field and order.
      */
     @Builder.Default
-    private Set<SortRequestDTO> sort = new HashSet<>();
+    private List<SortRequestDTO> sort = new ArrayList<>();
 }

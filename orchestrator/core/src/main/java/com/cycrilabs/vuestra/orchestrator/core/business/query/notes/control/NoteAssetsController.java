@@ -4,7 +4,6 @@ import java.io.OutputStream;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -42,7 +41,7 @@ public class NoteAssetsController {
         final AttachmentsFilterRequestDTO filter = AttachmentsFilterRequestDTO.builder()
                 .top(Integer.valueOf(MAX_ASSETS))
                 .skip(Integer.valueOf(0))
-                .sort(Set.of())
+                .sort(List.of())
                 .businessModule(BusinessModule.NOTES.name())
                 .businessType(BUSINESS_TYPE)
                 .businessIdentifier(noteId.toString())

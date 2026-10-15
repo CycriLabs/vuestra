@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.projects.client.rest.issues.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
+import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 
 class IssuesRequestParamMapperTest {
     @Test
@@ -43,7 +45,7 @@ class IssuesRequestParamMapperTest {
         final IssuesRequestParamDTO params = new IssuesRequestParamDTO();
         params.setTop(Integer.valueOf(10));
         params.setSkip(Integer.valueOf(20));
-        params.setSort(Set.of(new SortQueryParamDTO("title", SortOrder.DESC)));
+        params.setSort(List.of(new SortQueryParamDTO("title", SortOrder.DESC)));
 
         final IssuesRequestDTO request = IssuesRequestParamMapper.toIssuesRequest(params);
 
@@ -52,6 +54,21 @@ class IssuesRequestParamMapperTest {
         assertEquals(1, request.getSort().size());
         assertEquals("title", request.getSort().iterator().next().getField());
         assertEquals(SortOrder.DESC, request.getSort().iterator().next().getOrder());
+    }
+
+    @Test
+    void shouldKeepSortOrderOfMultipleFields() {
+        final IssuesRequestParamDTO params = new IssuesRequestParamDTO();
+        params.setSort(List.of(new SortQueryParamDTO("priority", SortOrder.ASC),
+                new SortQueryParamDTO("dueDate", SortOrder.DESC),
+                new SortQueryParamDTO("title", SortOrder.ASC)));
+
+        final IssuesRequestDTO request = IssuesRequestParamMapper.toIssuesRequest(params);
+
+        assertEquals(List.of("priority", "dueDate", "title"),
+                request.getSort().stream().map(SortRequestDTO::getField).toList());
+        assertEquals(List.of(SortOrder.ASC, SortOrder.DESC, SortOrder.ASC),
+                request.getSort().stream().map(SortRequestDTO::getOrder).toList());
     }
 
     @Test
