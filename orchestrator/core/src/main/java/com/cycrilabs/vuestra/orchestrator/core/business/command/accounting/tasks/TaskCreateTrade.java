@@ -36,6 +36,14 @@ public class TaskCreateTrade extends ServiceTask {
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
             }
+            // the process reports only errors of this task to the caller, so the trade is
+            // validated here and not only when it is created
+            try {
+                tradesService.validate(accountId, payload);
+            } catch (final DataNotFoundException | InvalidInvestmentException
+                           | MissingExchangeRateException e) {
+                throw new ProcessValidationError(e.getMessage());
+            }
             return;
         }
 

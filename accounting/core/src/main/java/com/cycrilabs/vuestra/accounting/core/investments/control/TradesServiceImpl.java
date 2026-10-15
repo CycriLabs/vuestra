@@ -15,6 +15,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountBalanceType;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.TradesService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateTradeDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
@@ -51,26 +52,27 @@ public class TradesServiceImpl implements TradesService {
     private final AccountBalanceSync balanceSync;
     private final EntryTagsServiceImpl entryTags;
 
+    /**
+     * Only reads data, so a violated rule does not mark the transaction for rollback. Within the
+     * transaction of a calling process, the process can then report the violation as validation
+     * error instead of failing to commit.
+     */
+    @Override
+    @Transactional(dontRollbackOn = { InvalidInvestmentException.class,
+            MissingExchangeRateException.class })
+    public void validate(final UUID accountId, final CreateTradeDTO payload)
+            throws DataNotFoundException {
+        value(accountsRepository.findById(accountId),
+                repository.findSecurity(payload.getSecurityId()), payload);
+    }
+
     @Override
     public TradeDTO create(final UUID accountId, final CreateTradeDTO payload)
             throws DataNotFoundException {
         final Account account = accountsRepository.findById(accountId);
-        if (account.getType().balanceType() != AccountBalanceType.INVESTMENT) {
-            throw new InvalidInvestmentException(
-                    "Trades are only possible in investment and crypto accounts");
-        }
         final Security security = repository.findSecurity(payload.getSecurityId());
-        final BigDecimal qty = payload.getType() == TradeType.SELL
-                               ? payload.getQty().negate()
-                               : payload.getQty();
-        if (payload.getType() != TradeType.DIVIDEND) {
-            final List<Trade> trades = repository.findFinalTrades(accountId);
-            validatePositions(trades, security.getId(), payload.getDate(), qty);
-        }
-
-        final CurrencyConverter converter = exchangeRatesRepository.loadConverter();
-        final BigDecimal value = converter.convert(qty.multiply(payload.getPrice()),
-                security.getCurrency(), account.getCurrency(), payload.getDate());
+        final BigDecimal qty = qty(payload);
+        final BigDecimal value = value(account, security, payload);
         final BigDecimal fee = payload.getFee() == null ? BigDecimal.ZERO : payload.getFee();
 
         final Trade trade = new Trade();
@@ -96,6 +98,39 @@ public class TradesServiceImpl implements TradesService {
 
         balanceSync.recalculate(accountId, trade.getDate());
         return toDTO(trade, accountId);
+    }
+
+    /**
+     * Validates the trade and returns its value in the currency of the account.
+     *
+     * @throws InvalidInvestmentException if the trade violates a rule of the account
+     * @throws MissingExchangeRateException if the value cannot be converted into the currency
+     *         of the account
+     */
+    private BigDecimal value(final Account account, final Security security,
+            final CreateTradeDTO payload) {
+        if (account.getType().balanceType() != AccountBalanceType.INVESTMENT) {
+            throw new InvalidInvestmentException(
+                    "Trades are only possible in investment and crypto accounts");
+        }
+        final BigDecimal qty = qty(payload);
+        if (payload.getType() != TradeType.DIVIDEND) {
+            final List<Trade> trades = repository.findFinalTrades(account.getId());
+            validatePositions(trades, security.getId(), payload.getDate(), qty);
+        }
+
+        final CurrencyConverter converter = exchangeRatesRepository.loadConverter();
+        return converter.convert(qty.multiply(payload.getPrice()), security.getCurrency(),
+                account.getCurrency(), payload.getDate());
+    }
+
+    /**
+     * Returns the quantity of the trade; negative for sells.
+     */
+    private static BigDecimal qty(final CreateTradeDTO payload) {
+        return payload.getType() == TradeType.SELL
+               ? payload.getQty().negate()
+               : payload.getQty();
     }
 
     private static String name(final TradeType type, final BigDecimal qty,
