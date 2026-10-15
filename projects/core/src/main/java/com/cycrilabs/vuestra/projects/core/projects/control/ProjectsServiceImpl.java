@@ -73,7 +73,7 @@ public class ProjectsServiceImpl implements ProjectsService {
             entity.setWorkflow(workflow);
             migrateIssueStates(entity, workflow);
             kanbanBoardsRepository.findAllByProject(entity)
-                    .forEach(board -> board.migrateVisibleStates(workflow));
+                    .forEach(board -> board.migrateStates(workflow));
         }
         mapper.patchDTO(project, entity);
     }

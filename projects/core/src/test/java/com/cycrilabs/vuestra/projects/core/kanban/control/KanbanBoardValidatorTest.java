@@ -12,7 +12,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardColumnSettingDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardColumnSetting;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 class KanbanBoardValidatorTest {
@@ -34,6 +36,14 @@ class KanbanBoardValidatorTest {
         swimlane.setName(name);
         swimlane.setFilterString(filterString);
         return swimlane;
+    }
+
+    private static KanbanBoardColumnSettingDTO columnSetting(final UUID stateId,
+            final Integer wipLimit) {
+        final KanbanBoardColumnSettingDTO columnSetting = new KanbanBoardColumnSettingDTO();
+        columnSetting.setStateId(stateId);
+        columnSetting.setWipLimit(wipLimit);
+        return columnSetting;
     }
 
     @Test
@@ -144,5 +154,67 @@ class KanbanBoardValidatorTest {
         assertThatThrownBy(() -> KanbanBoardValidator.validateSwimlanes(boardSwimlaneIds,
                 List.of(swimlane(null, "Mine", ""))))
                 .isInstanceOf(InvalidKanbanBoardException.class);
+    }
+
+    @Test
+    void returnsTheColumnSettingsOfTheWorkflowInTheGivenOrder() {
+        final List<WorkflowState> states = states("Open", "In Progress", "Done");
+        final WorkflowState inProgress = states.get(1);
+        final WorkflowState done = states.get(2);
+
+        final List<KanbanBoardColumnSetting> columnSettings =
+                KanbanBoardValidator.validateColumnSettings(states, List.of(
+                        columnSetting(done.getId(), null),
+                        columnSetting(inProgress.getId(), 3)));
+
+        assertThat(columnSettings).extracting(KanbanBoardColumnSetting::getState)
+                .containsExactly(done, inProgress);
+        assertThat(columnSettings).extracting(KanbanBoardColumnSetting::getWipLimit)
+                .containsExactly(null, 3);
+        assertThat(KanbanBoardValidator.validateColumnSettings(states, List.of())).isEmpty();
+        assertThat(KanbanBoardValidator.validateColumnSettings(states, null)).isEmpty();
+    }
+
+    @Test
+    void rejectsColumnSettingsOfAnotherWorkflow() {
+        final List<WorkflowState> states = states("Open", "Done");
+        final UUID open = states.getFirst().getId();
+        final UUID foreignState = states("Open").getFirst().getId();
+
+        assertThatThrownBy(() -> KanbanBoardValidator.validateColumnSettings(states,
+                List.of(columnSetting(open, 2), columnSetting(foreignState, 2))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining(foreignState.toString())
+                .hasMessageNotContaining(open.toString());
+    }
+
+    @Test
+    void rejectsColumnSettingsListedTwiceForAState() {
+        final List<WorkflowState> states = states("Open", "Done");
+        final UUID open = states.getFirst().getId();
+
+        assertThatThrownBy(() -> KanbanBoardValidator.validateColumnSettings(states,
+                List.of(columnSetting(open, 2), columnSetting(open, 5))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("more than once");
+    }
+
+    @Test
+    void rejectsIncompleteColumnSettingsOrNonPositiveWipLimits() {
+        final List<WorkflowState> states = states("Open", "Done");
+        final UUID open = states.getFirst().getId();
+
+        assertThatThrownBy(() -> KanbanBoardValidator.validateColumnSettings(states,
+                Arrays.asList(columnSetting(open, 2), null)))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("must not be null");
+        assertThatThrownBy(() -> KanbanBoardValidator.validateColumnSettings(states,
+                List.of(columnSetting(null, 2))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("require a state");
+        assertThatThrownBy(() -> KanbanBoardValidator.validateColumnSettings(states,
+                List.of(columnSetting(open, 0))))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("must be positive");
     }
 }

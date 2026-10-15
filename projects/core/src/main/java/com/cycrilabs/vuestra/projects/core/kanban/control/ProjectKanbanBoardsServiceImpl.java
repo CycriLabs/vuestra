@@ -22,6 +22,7 @@ import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
 import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardColumnSetting;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardSwimlane;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
@@ -48,10 +49,14 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
                 workflow == null ? null : workflow.getId(), payload.getWorkflowId());
         final List<WorkflowState> visibleStates = KanbanBoardValidator.validateVisibleStates(
                 workflow.getStates(), payload.getVisibleStateIds());
+        final List<KanbanBoardColumnSetting> columnSettings =
+                KanbanBoardValidator.validateColumnSettings(workflow.getStates(),
+                        payload.getColumnSettings());
 
         final KanbanBoard entity = mapper.fromDTO(payload);
         entity.setProject(project);
         entity.replaceVisibleStates(visibleStates);
+        entity.replaceColumnSettings(columnSettings);
         if (payload.getSwimlanes() != null) {
             for (final CreateKanbanBoardSwimlaneDTO swimlane : payload.getSwimlanes()) {
                 entity.addSwimlane(mapper.fromDTO(swimlane));
@@ -83,11 +88,16 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
     public void update(@NotNull final String projectSlug, @NotNull final UUID boardId,
             @NotNull final UpdateKanbanBoardDTO payload) throws DataNotFoundException {
         final KanbanBoard entity = repository.findOne(projectSlug, boardId);
+        final List<WorkflowState> workflowStates =
+                workflowStates(entity.getProject().getWorkflow());
         final List<WorkflowState> visibleStates = payload.getVisibleStateIds() == null
                 ? null
-                : KanbanBoardValidator.validateVisibleStates(
-                        workflowStates(entity.getProject().getWorkflow()),
+                : KanbanBoardValidator.validateVisibleStates(workflowStates,
                         payload.getVisibleStateIds());
+        final List<KanbanBoardColumnSetting> columnSettings = payload.getColumnSettings() == null
+                ? null
+                : KanbanBoardValidator.validateColumnSettings(workflowStates,
+                        payload.getColumnSettings());
         if (payload.getSwimlanes() != null) {
             KanbanBoardValidator.validateSwimlanes(swimlaneIds(entity), payload.getSwimlanes());
         }
@@ -95,6 +105,9 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         mapper.patchEntity(payload, entity);
         if (visibleStates != null) {
             entity.replaceVisibleStates(visibleStates);
+        }
+        if (columnSettings != null) {
+            entity.replaceColumnSettings(columnSettings);
         }
         if (payload.getSwimlanes() != null) {
             replaceSwimlanes(entity, payload.getSwimlanes());

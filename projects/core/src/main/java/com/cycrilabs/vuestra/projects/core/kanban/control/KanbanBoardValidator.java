@@ -10,7 +10,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardColumnSettingDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardColumnSetting;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 /**
@@ -19,6 +21,8 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
  * <ul>
  *     <li>a board uses the workflow of its project,</li>
  *     <li>the visible states of a board belong to the workflow of its project,</li>
+ *     <li>the column settings of a board belong to states of the workflow of its project, one
+ *     per state, and their WIP limits are positive,</li>
  *     <li>updated swimlanes belong to the board and new swimlanes have a name and a filter
  *     string.</li>
  * </ul>
@@ -64,20 +68,78 @@ public final class KanbanBoardValidator {
         if (visibleStateIds == null || visibleStateIds.isEmpty()) {
             return List.of();
         }
-        final Map<UUID, WorkflowState> workflowStatesById = workflowStates.stream()
+        final Map<UUID, WorkflowState> workflowStatesById = byId(workflowStates);
+        validateStatesBelongToWorkflow(workflowStatesById, visibleStateIds, "Visible states");
+        return visibleStateIds.stream()
+                .map(workflowStatesById::get)
+                .toList();
+    }
+
+    /**
+     * Validates that the column settings belong to states of the workflow of the project of the
+     * board, that each state has at most one column setting and that the WIP limits are positive.
+     *
+     * @param workflowStates the states of the workflow of the project of the board
+     * @param columnSettings the column settings, may be {@code null} or empty for no settings
+     * @return the column settings in the given order
+     * @throws InvalidKanbanBoardException if a column setting is invalid
+     */
+    public static List<KanbanBoardColumnSetting> validateColumnSettings(
+            final List<WorkflowState> workflowStates,
+            final List<KanbanBoardColumnSettingDTO> columnSettings) {
+        if (columnSettings == null || columnSettings.isEmpty()) {
+            return List.of();
+        }
+        final Set<UUID> seenStateIds = new HashSet<>();
+        for (final KanbanBoardColumnSettingDTO columnSetting : columnSettings) {
+            if (columnSetting == null) {
+                throw new InvalidKanbanBoardException("Column settings must not be null.");
+            }
+            final UUID stateId = columnSetting.getStateId();
+            if (stateId == null) {
+                throw new InvalidKanbanBoardException("Column settings require a state.");
+            }
+            if (!seenStateIds.add(stateId)) {
+                throw new InvalidKanbanBoardException(MessageFormat.format(
+                        "Column setting state \"{0}\" is listed more than once.", stateId));
+            }
+            if (columnSetting.getWipLimit() != null && columnSetting.getWipLimit() <= 0) {
+                throw new InvalidKanbanBoardException(MessageFormat.format(
+                        "The WIP limit of column setting state \"{0}\" must be positive.",
+                        stateId));
+            }
+        }
+        final Map<UUID, WorkflowState> workflowStatesById = byId(workflowStates);
+        validateStatesBelongToWorkflow(workflowStatesById, columnSettings.stream()
+                .map(KanbanBoardColumnSettingDTO::getStateId)
+                .toList(), "Column setting states");
+        return columnSettings.stream()
+                .map(columnSetting -> {
+                    final KanbanBoardColumnSetting entity = new KanbanBoardColumnSetting();
+                    entity.setState(workflowStatesById.get(columnSetting.getStateId()));
+                    entity.setWipLimit(columnSetting.getWipLimit());
+                    return entity;
+                })
+                .toList();
+    }
+
+    private static Map<UUID, WorkflowState> byId(final List<WorkflowState> workflowStates) {
+        return workflowStates.stream()
                 .collect(Collectors.toMap(WorkflowState::getId, Function.identity()));
-        final List<UUID> unknownStateIds = visibleStateIds.stream()
+    }
+
+    private static void validateStatesBelongToWorkflow(
+            final Map<UUID, WorkflowState> workflowStatesById, final List<UUID> stateIds,
+            final String label) {
+        final List<UUID> unknownStateIds = stateIds.stream()
                 .filter(stateId -> !workflowStatesById.containsKey(stateId))
                 .distinct()
                 .toList();
         if (!unknownStateIds.isEmpty()) {
             throw new InvalidKanbanBoardException(MessageFormat.format(
-                    "Visible states {0} do not belong to the workflow of the project.",
+                    "{0} {1} do not belong to the workflow of the project.", label,
                     unknownStateIds));
         }
-        return visibleStateIds.stream()
-                .map(workflowStatesById::get)
-                .toList();
     }
 
     /**

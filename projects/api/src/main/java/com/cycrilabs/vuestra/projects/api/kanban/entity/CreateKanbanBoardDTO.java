@@ -40,6 +40,13 @@ public class CreateKanbanBoardDTO {
     private List<UUID> visibleStateIds;
 
     /**
+     * List of column settings, such as WIP limits, of this board. The states must belong to the
+     * workflow of the project and may each be listed once. Columns without settings have no WIP
+     * limit.
+     */
+    private List<@Valid KanbanBoardColumnSettingDTO> columnSettings;
+
+    /**
      * List of swimlane configurations for this board.
      */
     private List<@Valid CreateKanbanBoardSwimlaneDTO> swimlanes;
