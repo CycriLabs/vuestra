@@ -32,7 +32,8 @@ public class KanbanBoardDTO extends BaseDTO {
     private String description;
 
     /**
-     * Reference to the workflow whose states are used as board columns.
+     * Reference to the workflow whose states are used as board columns, always the current
+     * workflow of the project.
      */
     private UUID workflowId;
 
