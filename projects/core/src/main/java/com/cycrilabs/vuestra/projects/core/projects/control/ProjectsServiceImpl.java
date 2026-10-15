@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
+import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
@@ -30,6 +31,7 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class ProjectsServiceImpl implements ProjectsService {
     private final ProjectsRepository repository;
     private final WorkflowsRepository workflowsRepository;
+    private final KanbanBoardsRepository kanbanBoardsRepository;
     private final ProjectMapper mapper;
 
     @Override
@@ -70,6 +72,8 @@ public class ProjectsServiceImpl implements ProjectsService {
             final Workflow workflow = workflowsRepository.findById(project.getWorkflowId());
             entity.setWorkflow(workflow);
             migrateIssueStates(entity, workflow);
+            kanbanBoardsRepository.findAllByProject(entity)
+                    .forEach(board -> board.migrateVisibleStates(workflow));
         }
         mapper.patchDTO(project, entity);
     }

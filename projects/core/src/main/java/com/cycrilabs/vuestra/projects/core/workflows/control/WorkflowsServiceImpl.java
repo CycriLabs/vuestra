@@ -19,6 +19,8 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowTransit
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowTransitionDTO;
+import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
@@ -34,6 +36,7 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class WorkflowsServiceImpl implements WorkflowsService {
     private final WorkflowsRepository repository;
     private final WorkflowMapper mapper;
+    private final KanbanBoardsRepository kanbanBoardsRepository;
 
     @Override
     public WorkflowDTO create(@NotNull final CreateWorkflowDTO workflow)
@@ -92,12 +95,20 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         final Map<String, WorkflowState> stateMap = new HashMap<>();
 
         if (workflow.getStates() != null) {
+            final Map<KanbanBoard, List<String>> visibleStateNames = new HashMap<>();
+            for (final KanbanBoard board : kanbanBoardsRepository.findAllByWorkflow(entity)) {
+                visibleStateNames.put(board, board.visibleStateNames());
+                board.replaceVisibleStates(null);
+            }
+            kanbanBoardsRepository.flush();
             entity.getStates().clear();
             for (final CreateWorkflowStateDTO stateDTO : workflow.getStates()) {
                 final WorkflowState state = mapper.fromDTO(stateDTO);
                 entity.addState(state);
                 stateMap.put(stateDTO.getName(), state);
             }
+            visibleStateNames.forEach(
+                    (board, names) -> board.migrateVisibleStates(entity, names));
         } else {
             // Use existing states for transition validation
             for (final WorkflowState state : entity.getStates()) {

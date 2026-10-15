@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.projects.api.kanban.entity;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -26,19 +27,20 @@ public class CreateKanbanBoardDTO {
     private String description;
 
     /**
-     * Reference to the workflow whose states are used as board columns.
+     * Reference to the workflow whose states are used as board columns. Must be the workflow of
+     * the project.
      */
     @NotNull
     private UUID workflowId;
 
     /**
-     * List of workflow state IDs that should be visible as columns on this board.
-     * If null or empty, all workflow states are shown.
+     * List of workflow state IDs that should be visible as columns on this board. The states
+     * must belong to the workflow of the project. If null or empty, all workflow states are shown.
      */
     private List<UUID> visibleStateIds;
 
     /**
      * List of swimlane configurations for this board.
      */
-    private List<CreateKanbanBoardSwimlaneDTO> swimlanes;
+    private List<@Valid CreateKanbanBoardSwimlaneDTO> swimlanes;
 }
