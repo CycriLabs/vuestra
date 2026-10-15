@@ -93,9 +93,26 @@ public class KanbanBoard extends BaseEntity {
      * @param workflow the workflow of the board's project
      */
     public void migrateVisibleStates(final Workflow workflow) {
-        replaceVisibleStates(visibleStates.stream()
-                .map(state -> workflow.findStateByName(state.getName()))
+        migrateVisibleStates(workflow, visibleStateNames());
+    }
+
+    /**
+     * Replace the visible states by the states of the given workflow with the given names, names
+     * without such a state in the workflow are dropped.
+     *
+     * @param workflow   the workflow of the board's project
+     * @param stateNames the names of the visible states
+     */
+    public void migrateVisibleStates(final Workflow workflow, final List<String> stateNames) {
+        replaceVisibleStates(stateNames.stream()
+                .map(workflow::findStateByName)
                 .filter(Objects::nonNull)
                 .toList());
+    }
+
+    public List<String> visibleStateNames() {
+        return visibleStates.stream()
+                .map(WorkflowState::getName)
+                .toList();
     }
 }

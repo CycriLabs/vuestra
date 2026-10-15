@@ -95,14 +95,20 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         final Map<String, WorkflowState> stateMap = new HashMap<>();
 
         if (workflow.getStates() != null) {
-            final List<KanbanBoard> boards = kanbanBoardsRepository.findAllByWorkflow(entity);
+            final Map<KanbanBoard, List<String>> visibleStateNames = new HashMap<>();
+            for (final KanbanBoard board : kanbanBoardsRepository.findAllByWorkflow(entity)) {
+                visibleStateNames.put(board, board.visibleStateNames());
+                board.replaceVisibleStates(null);
+            }
+            kanbanBoardsRepository.flush();
             entity.getStates().clear();
             for (final CreateWorkflowStateDTO stateDTO : workflow.getStates()) {
                 final WorkflowState state = mapper.fromDTO(stateDTO);
                 entity.addState(state);
                 stateMap.put(stateDTO.getName(), state);
             }
-            boards.forEach(board -> board.migrateVisibleStates(entity));
+            visibleStateNames.forEach(
+                    (board, names) -> board.migrateVisibleStates(entity, names));
         } else {
             // Use existing states for transition validation
             for (final WorkflowState state : entity.getStates()) {
