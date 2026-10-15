@@ -14,9 +14,9 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.IssuesResource;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
+import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -27,10 +27,7 @@ public class IssuesResourceImpl implements IssuesResource {
 
     @Override
     public ListDTO<IssueDTO> read(@NotNull final IssuesRequestParamDTO queryParams) {
-        return controller.read(ListRequestParamMapper.apply(IssuesRequestDTO.builder(), queryParams)
-                .parents(queryParams.getParents())
-                .projects(queryParams.getProjects())
-                .build());
+        return controller.read(IssuesRequestParamMapper.toIssuesRequest(queryParams));
     }
 
     @Override

@@ -25,4 +25,24 @@ public class IssuesRequestDTO extends PageRequestDTO {
      * projects will be returned.
      */
     private Set<UUID> projects;
+    /**
+     * Filter by workflow state IDs. If specified, only issues in one of the specified workflow
+     * states will be returned.
+     */
+    private Set<UUID> workflowStates;
+    /**
+     * Filter by assignees. If specified, only issues assigned to one of the specified assignees
+     * will be returned.
+     */
+    private Set<String> assignees;
+    /**
+     * Filter by issue types. If specified, only issues of one of the specified types will be
+     * returned.
+     */
+    private Set<IssueType> types;
+    /**
+     * Filter by priorities. If specified, only issues with one of the specified priorities will
+     * be returned.
+     */
+    private Set<IssuePriority> priorities;
 }

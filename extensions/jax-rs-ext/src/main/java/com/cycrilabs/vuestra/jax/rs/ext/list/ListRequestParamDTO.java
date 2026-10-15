@@ -1,13 +1,14 @@
 package com.cycrilabs.vuestra.jax.rs.ext.list;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
 
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,6 +29,7 @@ public class ListRequestParamDTO {
     @QueryParam("$top")
     @DefaultValue("100")
     @Positive
+    @Builder.Default
     private Integer top = Integer.valueOf(100);
 
     /**
@@ -36,6 +38,7 @@ public class ListRequestParamDTO {
     @QueryParam("$skip")
     @DefaultValue("0")
     @PositiveOrZero
+    @Builder.Default
     private Integer skip = Integer.valueOf(0);
 
     /**
@@ -46,5 +49,6 @@ public class ListRequestParamDTO {
      * order. The sort order can be omitted, in which case it defaults to ascending.
      */
     @QueryParam("$sort")
-    private Set<SortQueryParamDTO> sort = new HashSet<>();
+    @Builder.Default
+    private List<SortQueryParamDTO> sort = new ArrayList<>();
 }

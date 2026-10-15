@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.jax.rs.ext.list;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.util.List;
 import java.util.Set;
 
 import jakarta.validation.ConstraintViolation;
@@ -41,7 +42,7 @@ class ListRequestParamDTOTest {
         final ListRequestParamDTO params = ListRequestParamDTO.builder()
                 .top(Integer.valueOf(55))
                 .skip(Integer.valueOf(25))
-                .sort(Set.of(SortQueryParamDTO.builder()
+                .sort(List.of(SortQueryParamDTO.builder()
                         .field("name")
                         .order(SortOrder.DESC)
                         .build()

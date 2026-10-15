@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.issues.boundary;
 
 import java.text.MessageFormat;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -15,6 +16,7 @@ import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Order;
@@ -24,12 +26,15 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue_;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState_;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -125,12 +130,28 @@ public class IssuesRepository {
             final IssuesRequestDTO requestParams) {
         final Set<Predicate> predicates = new HashSet<>();
         predicates.add(cb.equal(root.get(Issue_.deleted), Boolean.FALSE));
-        predicates.add(cb.equal(root.get(Issue_.deleted), Boolean.FALSE));
-        if (Objects.nonNull(requestParams.getParents()) && !requestParams.getParents().isEmpty()) {
+        if (isNotEmpty(requestParams.getParents())) {
             predicates.add(root.get(Issue_.PARENT).get(Issue_.ID)
                     .in(requestParams.getParents()));
         }
+        if (isNotEmpty(requestParams.getWorkflowStates())) {
+            predicates.add(root.get(Issue_.workflowStateId)
+                    .in(requestParams.getWorkflowStates()));
+        }
+        if (isNotEmpty(requestParams.getAssignees())) {
+            predicates.add(root.get(Issue_.assignee).in(requestParams.getAssignees()));
+        }
+        if (isNotEmpty(requestParams.getTypes())) {
+            predicates.add(root.get(Issue_.type).in(requestParams.getTypes()));
+        }
+        if (isNotEmpty(requestParams.getPriorities())) {
+            predicates.add(root.get(Issue_.priority).in(requestParams.getPriorities()));
+        }
         return predicates;
+    }
+
+    private static boolean isNotEmpty(final Collection<?> values) {
+        return Objects.nonNull(values) && !values.isEmpty();
     }
 
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Issue> root,
@@ -143,11 +164,43 @@ public class IssuesRepository {
 
         return filterParams.getSort()
                 .stream()
-                .map(sortParams -> sortParams.getOrder() == SortOrder.DESC
-                                   ? cb.desc(root.get(sortParams.getField()))
-                                   : cb.asc(root.get(sortParams.getField()))
-                )
+                .map(sortParams -> {
+                    final Expression<?> expression =
+                            toSortExpression(cb, root, sortParams.getField());
+                    return sortParams.getOrder() == SortOrder.DESC
+                           ? cb.desc(expression)
+                           : cb.asc(expression);
+                })
                 .toList();
+    }
+
+    /**
+     * Sorts priorities and types by the declaration order of their enum constants and workflow
+     * states by their position within the workflow. Other fields are sorted by their value.
+     */
+    private Expression<?> toSortExpression(final CriteriaBuilder cb, final Root<Issue> root,
+            final String field) {
+        return switch (field) {
+            case Issue_.PRIORITY ->
+                    toDeclarationOrder(cb, root.get(Issue_.priority), IssuePriority.values());
+            case Issue_.TYPE -> toDeclarationOrder(cb, root.get(Issue_.type), IssueType.values());
+            case Issue_.WORKFLOW_STATE -> root.join(Issue_.workflowState, JoinType.LEFT)
+                    .get(WorkflowState_.position);
+            default -> root.get(field);
+        };
+    }
+
+    /**
+     * Maps an enum valued attribute to the declaration order of its constants, so that sorting
+     * does not depend on how the enum is persisted.
+     */
+    private static <E extends Enum<E>> Expression<Integer> toDeclarationOrder(
+            final CriteriaBuilder cb, final Expression<E> attribute, final E[] constants) {
+        CriteriaBuilder.SimpleCase<E, Integer> selectCase = cb.selectCase(attribute);
+        for (final E constant : constants) {
+            selectCase = selectCase.when(constant, constant.ordinal());
+        }
+        return selectCase.otherwise(constants.length);
     }
 
     @NotNull

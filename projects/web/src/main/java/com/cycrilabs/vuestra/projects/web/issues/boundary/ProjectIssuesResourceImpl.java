@@ -15,10 +15,10 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.ProjectIssuesResource;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
+import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -41,10 +41,7 @@ public class ProjectIssuesResourceImpl implements ProjectIssuesResource {
     public ListDTO<IssueDTO> read(@NotNull final String projectSlug,
             @NotNull final IssuesRequestParamDTO queryParams) {
         return controller.read(projectSlug,
-                ListRequestParamMapper.apply(IssuesRequestDTO.builder(), queryParams)
-                        .parents(queryParams.getParents())
-                        .projects(queryParams.getProjects())
-                        .build());
+                IssuesRequestParamMapper.toIssuesRequest(queryParams));
     }
 
     @Override
