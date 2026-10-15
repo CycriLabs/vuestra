@@ -43,10 +43,11 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
     public KanbanBoardDTO create(@NotNull final String projectSlug,
             @NotNull final CreateKanbanBoardDTO payload) throws DataNotFoundException {
         final Project project = projectsRepository.findBySlug(projectSlug);
-        final Workflow workflow = KanbanBoardValidator.validateWorkflow(project,
-                payload.getWorkflowId());
-        final List<WorkflowState> visibleStates =
-                KanbanBoardValidator.validateVisibleStates(workflow, payload.getVisibleStateIds());
+        final Workflow workflow = project.getWorkflow();
+        KanbanBoardValidator.validateWorkflow(project.getTitle(),
+                workflow == null ? null : workflow.getId(), payload.getWorkflowId());
+        final List<WorkflowState> visibleStates = KanbanBoardValidator.validateVisibleStates(
+                workflow.getStates(), payload.getVisibleStateIds());
 
         final KanbanBoard entity = mapper.fromDTO(payload);
         entity.setProject(project);
@@ -84,13 +85,14 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         final KanbanBoard entity = repository.findOne(projectSlug, boardId);
         final List<WorkflowState> visibleStates = payload.getVisibleStateIds() == null
                 ? null
-                : KanbanBoardValidator.validateVisibleStates(entity.getProject().getWorkflow(),
+                : KanbanBoardValidator.validateVisibleStates(
+                        workflowStates(entity.getProject().getWorkflow()),
                         payload.getVisibleStateIds());
         if (payload.getSwimlanes() != null) {
-            KanbanBoardValidator.validateSwimlanes(entity, payload.getSwimlanes());
+            KanbanBoardValidator.validateSwimlanes(swimlaneIds(entity), payload.getSwimlanes());
         }
 
-        mapper.patchDTO(payload, entity);
+        mapper.patchEntity(payload, entity);
         if (visibleStates != null) {
             entity.replaceVisibleStates(visibleStates);
         }
@@ -104,6 +106,17 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
             throws DataNotFoundException {
         final KanbanBoard entity = repository.findOne(projectSlug, boardId);
         entity.setDeleted(true);
+    }
+
+    private static List<WorkflowState> workflowStates(final Workflow workflow) {
+        return workflow == null ? List.of() : workflow.getStates();
+    }
+
+    private static Set<UUID> swimlaneIds(final KanbanBoard entity) {
+        return entity.getSwimlanes()
+                .stream()
+                .map(KanbanBoardSwimlane::getId)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -124,10 +137,10 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         for (final UpdateKanbanBoardSwimlaneDTO swimlane : swimlanes) {
             if (swimlane.getId() == null) {
                 final KanbanBoardSwimlane newSwimlane = new KanbanBoardSwimlane();
-                mapper.patchDTO(swimlane, newSwimlane);
+                mapper.patchEntity(swimlane, newSwimlane);
                 entity.addSwimlane(newSwimlane);
             } else {
-                mapper.patchDTO(swimlane, existingSwimlanes.get(swimlane.getId()));
+                mapper.patchEntity(swimlane, existingSwimlanes.get(swimlane.getId()));
             }
         }
     }

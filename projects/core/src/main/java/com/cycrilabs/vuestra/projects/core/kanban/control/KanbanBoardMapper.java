@@ -57,7 +57,7 @@ public interface KanbanBoardMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true)
     })
-    void patchDTO(final UpdateKanbanBoardDTO dto, @MappingTarget final KanbanBoard entity);
+    void patchEntity(final UpdateKanbanBoardDTO dto, @MappingTarget final KanbanBoard entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "board" })
     KanbanBoardSwimlaneDTO toDTO(final KanbanBoardSwimlane entity);
@@ -80,6 +80,6 @@ public interface KanbanBoardMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true)
     })
-    void patchDTO(final UpdateKanbanBoardSwimlaneDTO dto,
+    void patchEntity(final UpdateKanbanBoardSwimlaneDTO dto,
             @MappingTarget final KanbanBoardSwimlane entity);
 }
