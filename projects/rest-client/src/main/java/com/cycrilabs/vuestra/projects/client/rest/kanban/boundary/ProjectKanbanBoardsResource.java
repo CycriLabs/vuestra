@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -34,7 +35,8 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
 @Consumes(MediaType.APPLICATION_JSON)
 public interface ProjectKanbanBoardsResource {
     /**
-     * Create a new Kanban board for the project.
+     * Create a new Kanban board for the project. Invalid swimlane filter strings are rejected
+     * with HTTP 400, see {@link #update} for their syntax.
      *
      * @param projectSlug the project slug
      * @param payload the board creation data including workflow reference and optional swimlanes
@@ -75,12 +77,38 @@ public interface ProjectKanbanBoardsResource {
             @PathParam("boardId") final UUID boardId);
 
     /**
+     * Retrieve the issues shown on a Kanban board.
+     * <p>
+     * The result contains the project's issues in the visible states of the board, grouped by
+     * swimlane and state:
+     * - Swimlanes in position order, followed by a default swimlane (without ID and name) holding
+     *   the issues that match no swimlane filter
+     * - An issue appears in the first swimlane whose filter it matches only
+     * - Each swimlane lists every visible state in workflow order with its issues
+     * <p>
+     * A board whose stored swimlane filter is invalid is rejected with HTTP 400.
+     *
+     * @param projectSlug the project slug
+     * @param boardId the unique identifier of the board
+     * @return the issues of the board grouped by swimlane and state
+     */
+    @GET
+    @Path("{boardId}/issues")
+    KanbanBoardIssuesDTO readIssues(@PathParam("projectSlug") final String projectSlug,
+            @PathParam("boardId") final UUID boardId);
+
+    /**
      * Update a Kanban board's configuration.
      * <p>
      * This endpoint allows updating:
      * - Board name and description
      * - Which workflow states are visible as columns
      * - Swimlane configurations and filter strings
+     * <p>
+     * Swimlane filter strings consist of whitespace separated {@code key:value[,value...]} terms
+     * with the keys {@code assignee}, {@code type} and {@code priority}, e.g.
+     * {@code assignee:jdoe priority:HIGH,URGENT type:BUG}. Invalid filter strings are rejected
+     * with HTTP 400.
      *
      * @param projectSlug the project slug
      * @param boardId the unique identifier of the board

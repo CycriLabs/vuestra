@@ -16,6 +16,7 @@ import com.cycrilabs.vuestra.projects.api.kanban.boundary.ProjectKanbanBoardsSer
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.client.rest.kanban.boundary.ProjectKanbanBoardsResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -50,6 +51,17 @@ public class ProjectKanbanBoardsResourceImpl implements ProjectKanbanBoardsResou
             return controller.read(projectSlug, boardId);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public KanbanBoardIssuesDTO readIssues(final String projectSlug, final UUID boardId) {
+        try {
+            return controller.readIssues(projectSlug, boardId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidKanbanBoardException e) {
+            throw new BadRequestException(e.getMessage());
         }
     }
 

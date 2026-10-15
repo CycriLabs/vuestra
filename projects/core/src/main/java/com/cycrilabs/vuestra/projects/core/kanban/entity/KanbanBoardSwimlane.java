@@ -18,7 +18,8 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
 /**
  * Represents a swimlane of a Kanban board. The filter string determines which issues are shown in
- * the swimlane; it is stored as given.
+ * the swimlane, its syntax is described by
+ * {@link com.cycrilabs.vuestra.projects.core.kanban.control.SwimlaneFilter}.
  */
 @Getter
 @Setter

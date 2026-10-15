@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardColumnSettingDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardSwimlaneDTO;
@@ -24,7 +25,8 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
  *     <li>the column settings of a board belong to states of the workflow of its project, one
  *     per state, and their WIP limits are positive,</li>
  *     <li>updated swimlanes belong to the board and new swimlanes have a name and a filter
- *     string.</li>
+ *     string,</li>
+ *     <li>the filter strings of the swimlanes follow the {@link SwimlaneFilter} syntax.</li>
  * </ul>
  */
 public final class KanbanBoardValidator {
@@ -143,12 +145,33 @@ public final class KanbanBoardValidator {
     }
 
     /**
+     * Validates the swimlanes of a new board.
+     *
+     * @param swimlanes the swimlanes of the new board, may be {@code null}
+     * @throws InvalidKanbanBoardException if a swimlane is {@code null} or its filter string does
+     *                                     not follow the {@link SwimlaneFilter} syntax
+     */
+    public static void validateNewSwimlanes(final List<CreateKanbanBoardSwimlaneDTO> swimlanes) {
+        if (swimlanes == null) {
+            return;
+        }
+        for (final CreateKanbanBoardSwimlaneDTO swimlane : swimlanes) {
+            if (swimlane == null) {
+                throw new InvalidKanbanBoardException("Swimlanes must not be null.");
+            }
+            SwimlaneFilter.parse(swimlane.getFilterString());
+        }
+    }
+
+    /**
      * Validates the swimlanes replacing the swimlanes of the board.
      *
      * @param boardSwimlaneIds the IDs of the existing swimlanes of the board
      * @param swimlanes the swimlanes replacing the existing ones
      * @throws InvalidKanbanBoardException if a swimlane does not belong to the board, is listed
-     *                                     twice, or a new swimlane has no name or filter string
+     *                                     twice, a new swimlane has no name or filter string, or a
+     *                                     filter string does not follow the {@link SwimlaneFilter}
+     *                                     syntax
      */
     public static void validateSwimlanes(final Set<UUID> boardSwimlaneIds,
             final List<UpdateKanbanBoardSwimlaneDTO> swimlanes) {
@@ -169,6 +192,9 @@ public final class KanbanBoardValidator {
             }
             validateNotBlankIfPresent(swimlane.getName(), "name");
             validateNotBlankIfPresent(swimlane.getFilterString(), "filter string");
+            if (swimlane.getFilterString() != null) {
+                SwimlaneFilter.parse(swimlane.getFilterString());
+            }
         }
     }
 
