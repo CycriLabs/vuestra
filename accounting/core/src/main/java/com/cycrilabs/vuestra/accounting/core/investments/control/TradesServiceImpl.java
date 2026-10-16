@@ -15,6 +15,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountBalanceType;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.TradesService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateTradeDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
@@ -38,6 +39,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.tags.control.EntryTagsServiceImpl;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Transactional
@@ -50,8 +52,16 @@ public class TradesServiceImpl implements TradesService {
     private final ExchangeRatesRepository exchangeRatesRepository;
     private final AccountBalanceSync balanceSync;
     private final EntryTagsServiceImpl entryTags;
+    private final RequestExecutionContext requestExecutionContext;
 
+    /**
+     * The rules are checked before anything is written, so a violated rule does not need to mark
+     * the transaction for rollback. Within the transaction of a calling process, the process can
+     * then report the violation as validation error instead of failing to commit.
+     */
     @Override
+    @Transactional(dontRollbackOn = { InvalidInvestmentException.class,
+            MissingExchangeRateException.class })
     public TradeDTO create(final UUID accountId, final CreateTradeDTO payload)
             throws DataNotFoundException {
         final Account account = accountsRepository.findById(accountId);
@@ -91,6 +101,10 @@ public class TradesServiceImpl implements TradesService {
         trade.setName(name(payload.getType(), payload.getQty(), security));
         trade.setNotes(payload.getNotes());
         trade.setStatus(TransactionStatus.FINAL);
+        if (requestExecutionContext.isValidateOnly()) {
+            return toDTO(trade, accountId);
+        }
+
         repository.persist(trade);
         entryTags.addAll(trade, payload.getTagIds());
 
