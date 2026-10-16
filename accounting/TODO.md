@@ -32,8 +32,8 @@ rules). The following phases and decisions are deferred.
   completed / failed, with parent/child syncs).
 - Provider DTOs are normalized to entries. Pipeline: deduplicate on `external_id`, respect
   `locked_attributes`, run the rules, run the transfer matcher, recalculate balances.
-- Exchange-rate and security-price providers plug in behind the same abstraction (today rates and
-  prices are entered manually).
+- Security-price providers plug in behind the same abstraction (today prices are entered
+  manually); exchange rates are already synchronized through `ExchangeRateProvider`.
 - `DataEnrichment` table for provider metadata.
 
 ## Open questions

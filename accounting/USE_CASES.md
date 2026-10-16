@@ -357,6 +357,21 @@ holdings value, total value, cost basis (weighted average), unrealized and reali
 dividend income and per position the allocation and asset class. The trade history is at
 `GET accounts/{accountId}/investments/trades`.
 
+### 5.7 Securities in foreign currencies
+
+A security traded in USD is valued in the EUR Depot with exchange rates (`1 EUR = rate USD`).
+They are synchronized automatically: on working days at 17:00 the backend reads the ECB
+reference rates of the last 7 days from Frankfurter for EUR to the currencies of all accounts and
+securities.
+
+- Load the history once, e.g. since the first trade: `POST exchange-rates/sync` with
+  `{"startDate": "2026-01-01", "endDate": "2026-10-16"}`; the result counts the created, updated
+  and skipped rates. `GET exchange-rates/sync` shows the running or last run.
+- Correct a rate by setting it (`POST exchange-rates` with from, to, date and rate); it becomes
+  `MANUAL` and the synchronization does not overwrite it.
+- Check the rates of a period:
+  `GET exchange-rates?fromCurrency=EUR&toCurrency=USD&startDate=2026-10-01&endDate=2026-10-16&$sort=date,desc`.
+
 ---
 
 ## 6. Planning and analysis

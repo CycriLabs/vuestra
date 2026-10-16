@@ -1,0 +1,144 @@
+package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSyncPolicy.Decision;
+
+class ExchangeRateSyncRunTest {
+    private static final LocalDate END = LocalDate.of(2026, 10, 16);
+    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 17, 0);
+    private static final LocalDateTime FINISHED = STARTED.plusSeconds(3);
+
+    private static ExchangeRateSyncRun run() {
+        final ExchangeRateSyncRun run = new ExchangeRateSyncRun(
+                ExchangeRateSyncTrigger.SCHEDULED, "frankfurter", END.minusDays(7), END,
+                STARTED);
+        run.currencies("EUR", Set.of("USD", "CHF"));
+        return run;
+    }
+
+    @Test
+    void isRunningUntilFinished() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(2);
+        run.record(Decision.CREATE);
+
+        final ExchangeRateSyncDTO running = run.snapshot();
+
+        assertThat(running.getStatus()).isEqualTo(ExchangeRateSyncStatus.RUNNING);
+        assertThat(running.getCreated()).isEqualTo(1);
+        assertThat(running.getFinishedAt()).isNull();
+        assertThat(running.getCurrencies()).containsExactly("CHF", "USD");
+    }
+
+    @Test
+    void countsEveryRetrievedRateOnce() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(5);
+        run.record(Decision.CREATE);
+        run.record(Decision.UPDATE);
+        run.record(Decision.KEEP_MANUAL);
+        run.record(Decision.UNCHANGED);
+        run.record(Decision.CREATE);
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
+        assertThat(result.getRetrieved()).isEqualTo(5);
+        assertThat(result.getCreated()).isEqualTo(2);
+        assertThat(result.getUpdated()).isEqualTo(1);
+        assertThat(result.getSkipped()).isEqualTo(2);
+        assertThat(result.getFailed()).isZero();
+        assertThat(result.getErrors()).isEmpty();
+        assertThat(result.getTrigger()).isEqualTo(ExchangeRateSyncTrigger.SCHEDULED);
+        assertThat(result.getProvider()).isEqualTo("frankfurter");
+        assertThat(result.getBaseCurrency()).isEqualTo("EUR");
+        assertThat(result.getStartDate()).isEqualTo(END.minusDays(7));
+        assertThat(result.getEndDate()).isEqualTo(END);
+        assertThat(result.getStartedAt()).isEqualTo(STARTED);
+        assertThat(result.getFinishedAt()).isEqualTo(FINISHED);
+    }
+
+    @Test
+    void completesWithErrorsIfSomeRatesFailed() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(2);
+        run.record(Decision.CREATE);
+        run.fail("EUR/USD on 2026-10-16: rate must be greater than 0");
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.COMPLETED_WITH_ERRORS);
+        assertThat(result.getFailed()).isEqualTo(1);
+        assertThat(result.getErrors()).containsExactly(
+                "EUR/USD on 2026-10-16: rate must be greater than 0");
+    }
+
+    @Test
+    void failsIfNoRateCouldBeProcessed() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(1);
+        run.fail("EUR/USD on 2026-10-16: could not be saved");
+
+        assertThat(run.finish(FINISHED).getStatus()).isEqualTo(ExchangeRateSyncStatus.FAILED);
+    }
+
+    @Test
+    void failsIfAborted() {
+        final ExchangeRateSyncRun run = run();
+        run.abort("The exchange-rate server is not reachable");
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.FAILED);
+        assertThat(result.getErrors()).containsExactly(
+                "The exchange-rate server is not reachable");
+        assertThat(result.getFinishedAt()).isEqualTo(FINISHED);
+    }
+
+    @Test
+    void succeedsWithoutRates() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(0);
+
+        assertThat(run.finish(FINISHED).getStatus())
+                .isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
+    }
+
+    @Test
+    void limitsTheErrorMessages() {
+        final ExchangeRateSyncRun run = run();
+        final int failures = ExchangeRateSyncRun.MAX_ERRORS + 5;
+        run.retrieved(failures + 1);
+        run.record(Decision.CREATE);
+        for (int i = 0; i < failures; i++) {
+            run.fail("failure " + i);
+        }
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getFailed()).isEqualTo(failures);
+        assertThat(result.getErrors()).hasSize(ExchangeRateSyncRun.MAX_ERRORS);
+    }
+
+    @Test
+    void snapshotsAreNotChangedByTheRun() {
+        final ExchangeRateSyncRun run = run();
+        final ExchangeRateSyncDTO before = run.snapshot();
+
+        run.retrieved(1);
+        run.fail("failure");
+
+        assertThat(before.getRetrieved()).isZero();
+        assertThat(before.getErrors()).isEmpty();
+    }
+}

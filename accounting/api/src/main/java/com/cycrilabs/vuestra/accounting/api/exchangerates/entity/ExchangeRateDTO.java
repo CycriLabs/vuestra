@@ -23,4 +23,8 @@ public class ExchangeRateDTO extends BaseDTO {
     private String toCurrency;
     private LocalDate date;
     private BigDecimal rate;
+    /**
+     * Read only: whether the rate is maintained manually or by the synchronization.
+     */
+    private ExchangeRateSource source;
 }

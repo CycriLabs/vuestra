@@ -8,7 +8,9 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRatesDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
@@ -17,6 +19,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.ExchangeRatesCommandService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DeleteExchangeRateProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.SetExchangeRateProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.SynchronizeExchangeRatesProcess;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -36,5 +39,11 @@ public class ExchangeRatesCommandServiceImpl implements ExchangeRatesCommandServ
                 Map.entry(ProcessConstants.ENTITY_ID, id)
         );
         return processStarter.startProcess(DeleteExchangeRateProcess.class, request, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<ExchangeRateSyncDTO> synchronize(
+            final ProcessRequestDTO<SyncExchangeRatesDTO> request) {
+        return processStarter.startProcess(SynchronizeExchangeRatesProcess.class, request);
     }
 }

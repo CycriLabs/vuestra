@@ -7,7 +7,9 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRatesDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
@@ -29,5 +31,11 @@ public class ExchangeRatesCommandResourceImpl implements ExchangeRatesCommandRes
     public ProcessResponseDTO<Void> delete(final UUID id,
             final ProcessRequestDTO<EmptyDataDTO> request) {
         return service.delete(id, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<ExchangeRateSyncDTO> synchronize(
+            final ProcessRequestDTO<SyncExchangeRatesDTO> request) {
+        return service.synchronize(request);
     }
 }

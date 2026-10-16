@@ -12,20 +12,39 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRatesDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
+/**
+ * Commands on exchange rates {@code 1 fromCurrency = rate toCurrency}. Invalid requests are
+ * answered with 400 and the code {@code VALIDATION_ERROR}.
+ */
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface ExchangeRatesCommandResource {
     /**
-     * Creates the rate or replaces the rate of the same currency pair and date.
+     * Creates the rate or replaces the rate of the same currency pair and date; the rate becomes
+     * {@code MANUAL}, so the synchronization does not overwrite it. Both currencies are required
+     * ISO 4217 codes and must differ, the rate must be positive.
      */
     @POST
     ProcessResponseDTO<ExchangeRateDTO> set(
             @NotNull @Valid final ProcessRequestDTO<SetExchangeRateDTO> payload);
+
+    /**
+     * Synchronizes the rates of the date range ({@code startDate}, {@code endDate}, both
+     * optional) with the configured exchange-rate server and returns the result once the run is
+     * finished; a failed run has the status {@code FAILED}. Rejected if the synchronization is
+     * disabled, another run is in progress or the range is invalid.
+     */
+    @POST
+    @Path("sync")
+    ProcessResponseDTO<ExchangeRateSyncDTO> synchronize(
+            @NotNull @Valid final ProcessRequestDTO<SyncExchangeRatesDTO> payload);
 
     @POST
     @Path("{id}/delete")
