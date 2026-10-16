@@ -192,9 +192,12 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   self-hosted one; further providers implement `ExchangeRateProvider`. `none` disables it.
 - **Scheduled** on working days at 17:00 Europe/Berlin for the last 7 days, so that failed runs
   are repeated; it needs no user and no open frontend. **Manual** runs synchronize a date range
-  (default: the same window) and return the result when finished.
+  (default: the same window). Every run executes in the background, outside of the request and
+  process transaction: starting one returns the run with the status `RUNNING` at once, and its
+  progress and final counts are read from the run endpoint.
 - **Conflict policy: manual rates win.** A missing rate is created; a `SYNCHRONIZED` rate is
-  updated only if its value changed; a `MANUAL` rate is never overwritten and counted as skipped.
+  updated only if its value changed; a `MANUAL` rate is never overwritten and counted as skipped,
+  and no rate is synchronized for a pair and date whose inverse pair has a `MANUAL` rate.
   Setting a synchronized rate makes it `MANUAL`; a deleted rate is created again by the next run.
   Repeated runs are idempotent: rates are unique per pair and date and unchanged ones are skipped.
 - Every retrieved rate is validated (currencies, positive rate) and saved in a transaction of its
@@ -205,7 +208,9 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   provider, currencies, range, timestamps, the numbers of retrieved, created, updated, skipped
   and failed rates and up to 20 error messages; it is logged and the running or last run can be
   read. A provider that cannot be reached or answers invalidly fails the run.
-- The last run is kept in memory, per instance and until the next start.
+- The last run is kept in memory, per instance and until the next start. The guard against
+  concurrent runs and the schedule are per instance too: the accounting service is expected to
+  run as a single instance; several instances would each run the schedule.
 
 ### API
 

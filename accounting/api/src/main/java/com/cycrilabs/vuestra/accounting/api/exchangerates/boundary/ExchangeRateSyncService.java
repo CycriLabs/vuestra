@@ -13,9 +13,10 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  */
 public interface ExchangeRateSyncService {
     /**
-     * Synchronizes the exchange rates of the date range and returns the result once the run is
-     * finished. A failed run is returned with the status {@code FAILED}, not thrown. In
-     * validate-only mode, only the request is validated and {@code null} is returned.
+     * Starts the synchronization of the exchange rates of the date range in the background and
+     * returns the started run with the status {@code RUNNING} at once; its progress and result
+     * are read with {@link #read()}. A failed run gets the status {@code FAILED}, it is not
+     * thrown. In validate-only mode, only the request is validated and {@code null} is returned.
      *
      * @throws InvalidExchangeRateException if the date range is invalid
      * @throws ExchangeRateSyncUnavailableException if the synchronization is disabled

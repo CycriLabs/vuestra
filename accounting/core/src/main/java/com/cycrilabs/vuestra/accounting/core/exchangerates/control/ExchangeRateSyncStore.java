@@ -38,8 +38,10 @@ public class ExchangeRateSyncStore {
         final BigDecimal value = ExchangeRateSyncPolicy.normalize(rate.getRate());
         final ExchangeRate existing = repository.findByPairAndDate(rate.getFromCurrency(),
                 rate.getToCurrency(), rate.getDate()).orElse(null);
+        final ExchangeRate inverse = repository.findByPairAndDate(rate.getToCurrency(),
+                rate.getFromCurrency(), rate.getDate()).orElse(null);
         final ExchangeRateSyncPolicy.Decision decision =
-                ExchangeRateSyncPolicy.decide(existing, value);
+                ExchangeRateSyncPolicy.decide(existing, inverse, value);
         switch (decision) {
             case CREATE -> {
                 final ExchangeRate created = mapper.fromDTO(rate);

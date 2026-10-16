@@ -18,8 +18,9 @@ import io.quarkus.logging.Log;
 import io.quarkus.scheduler.Scheduled;
 
 /**
- * Synchronizes the exchange rates of the look-back window on the configured schedule, without a
- * user. The result of the last run can be read through the API.
+ * Starts the synchronization of the exchange rates of the look-back window on the configured
+ * schedule, without a user. The result of the last run can be read through the API. The schedule
+ * is not clustered: every instance of the application runs it.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
@@ -41,7 +42,7 @@ public class ExchangeRateSyncJob {
                 return;
             }
             final LocalDate today = LocalDate.now();
-            synchronizer.run(ExchangeRateSyncTrigger.SCHEDULED,
+            synchronizer.start(ExchangeRateSyncTrigger.SCHEDULED,
                     synchronizer.defaultStartDate(today), today);
         } catch (final ExchangeRateSyncInProgressException e) {
             Log.info("Skipped the scheduled exchange-rate synchronization: " + e.getMessage());

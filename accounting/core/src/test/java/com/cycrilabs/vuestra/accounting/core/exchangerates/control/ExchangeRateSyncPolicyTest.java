@@ -20,26 +20,44 @@ class ExchangeRateSyncPolicyTest {
 
     @Test
     void createsMissingRates() {
-        assertThat(ExchangeRateSyncPolicy.decide(null, new BigDecimal("1.1208")))
+        assertThat(ExchangeRateSyncPolicy.decide(null, null, new BigDecimal("1.1208")))
                 .isEqualTo(Decision.CREATE);
     }
 
     @Test
     void neverOverwritesManualRates() {
         assertThat(ExchangeRateSyncPolicy.decide(existing(ExchangeRateSource.MANUAL, "1.10"),
-                new BigDecimal("1.1208"))).isEqualTo(Decision.KEEP_MANUAL);
+                null, new BigDecimal("1.1208"))).isEqualTo(Decision.KEEP_MANUAL);
         assertThat(ExchangeRateSyncPolicy.decide(existing(ExchangeRateSource.MANUAL, "1.1208"),
+                null, new BigDecimal("1.1208"))).isEqualTo(Decision.KEEP_MANUAL);
+    }
+
+    @Test
+    void neverOverridesManualRatesOfTheInversePair() {
+        final ExchangeRate manualInverse = existing(ExchangeRateSource.MANUAL, "0.90");
+
+        assertThat(ExchangeRateSyncPolicy.decide(null, manualInverse, new BigDecimal("1.1208")))
+                .isEqualTo(Decision.KEEP_MANUAL);
+        assertThat(ExchangeRateSyncPolicy.decide(
+                existing(ExchangeRateSource.SYNCHRONIZED, "1.1200"), manualInverse,
                 new BigDecimal("1.1208"))).isEqualTo(Decision.KEEP_MANUAL);
+    }
+
+    @Test
+    void ignoresSynchronizedRatesOfTheInversePair() {
+        assertThat(ExchangeRateSyncPolicy.decide(null,
+                existing(ExchangeRateSource.SYNCHRONIZED, "0.90"), new BigDecimal("1.1208")))
+                .isEqualTo(Decision.CREATE);
     }
 
     @Test
     void updatesSynchronizedRatesOnlyIfTheirValueChanged() {
         assertThat(ExchangeRateSyncPolicy.decide(
-                existing(ExchangeRateSource.SYNCHRONIZED, "1.1200"), new BigDecimal("1.1208")))
-                .isEqualTo(Decision.UPDATE);
+                existing(ExchangeRateSource.SYNCHRONIZED, "1.1200"), null,
+                new BigDecimal("1.1208"))).isEqualTo(Decision.UPDATE);
         // the stored rate has another scale than the retrieved one
         assertThat(ExchangeRateSyncPolicy.decide(
-                existing(ExchangeRateSource.SYNCHRONIZED, "1.1208000000"),
+                existing(ExchangeRateSource.SYNCHRONIZED, "1.1208000000"), null,
                 new BigDecimal("1.1208"))).isEqualTo(Decision.UNCHANGED);
     }
 
@@ -57,6 +75,7 @@ class ExchangeRateSyncPolicyTest {
                 ExchangeRateSyncPolicy.normalize(new BigDecimal("0.123456789012345"));
         final ExchangeRate stored = existing(ExchangeRateSource.SYNCHRONIZED, "0.1234567890");
 
-        assertThat(ExchangeRateSyncPolicy.decide(stored, retrieved)).isEqualTo(Decision.UNCHANGED);
+        assertThat(ExchangeRateSyncPolicy.decide(stored, null, retrieved))
+                .isEqualTo(Decision.UNCHANGED);
     }
 }

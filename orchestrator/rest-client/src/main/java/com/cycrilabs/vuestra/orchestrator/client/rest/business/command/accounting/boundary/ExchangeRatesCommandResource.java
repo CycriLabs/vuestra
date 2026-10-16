@@ -36,10 +36,11 @@ public interface ExchangeRatesCommandResource {
             @NotNull @Valid final ProcessRequestDTO<SetExchangeRateDTO> payload);
 
     /**
-     * Synchronizes the rates of the date range ({@code startDate}, {@code endDate}, both
-     * optional) with the configured exchange-rate server and returns the result once the run is
-     * finished; a failed run has the status {@code FAILED}. Rejected if the synchronization is
-     * disabled, another run is in progress or the range is invalid.
+     * Starts the synchronization of the rates of the date range ({@code startDate},
+     * {@code endDate}, both optional) with the configured exchange-rate server in the background
+     * and returns the started run with the status {@code RUNNING}; its progress and result are
+     * read with {@code GET /business/query/accounting/exchange-rates/sync}. Rejected if the
+     * synchronization is disabled, another run is in progress or the range is invalid.
      */
     @POST
     @Path("sync")

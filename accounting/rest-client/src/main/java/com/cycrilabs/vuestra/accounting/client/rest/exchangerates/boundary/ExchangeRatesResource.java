@@ -45,11 +45,12 @@ public interface ExchangeRatesResource {
     ListDTO<ExchangeRateDTO> read(@BeanParam @Valid final ExchangeRatesFilterParamDTO filter);
 
     /**
-     * Synchronizes the rates of the date range with the configured exchange-rate server and
-     * returns the result once the run is finished; a failed run has the status {@code FAILED}.
-     * Without a body, the configured look-back window up to today is synchronized. Answered with
-     * 503 if the synchronization is disabled or another run is in progress. With
-     * {@code validateOnly=true}, only the request is validated.
+     * Starts the synchronization of the rates of the date range with the configured exchange-rate
+     * server in the background and returns the started run with the status {@code RUNNING}; its
+     * progress and result are read with {@code GET sync}. Without a body, the configured
+     * look-back window up to today is synchronized. Answered with 503 if the synchronization is
+     * disabled or another run is in progress. With {@code validateOnly=true}, only the request is
+     * validated.
      */
     @POST
     @Path("sync")

@@ -14,9 +14,6 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRat
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
-/**
- * Not transactional on purpose, see {@link ExchangeRateSynchronizer}.
- */
 @RequiredArgsConstructor
 @RequestScoped
 public class ExchangeRateSyncServiceImpl implements ExchangeRateSyncService {
@@ -41,7 +38,7 @@ public class ExchangeRateSyncServiceImpl implements ExchangeRateSyncService {
             }
             return null;
         }
-        return synchronizer.run(ExchangeRateSyncTrigger.MANUAL, startDate, endDate);
+        return synchronizer.start(ExchangeRateSyncTrigger.MANUAL, startDate, endDate);
     }
 
     @Override
