@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardStateIssuesDTO;
@@ -141,5 +142,41 @@ class KanbanBoardIssuesGroupingTest {
                 .isInstanceOf(InvalidKanbanBoardException.class)
                 .hasMessageContaining("Swimlane \"Legacy\" has an invalid filter")
                 .hasMessageContaining("is not of the form key:value");
+    }
+
+    @Test
+    void loadsAllIssuesInTheColumnsOfBoardsWithoutFilter() {
+        for (final String filterString : new String[] { null, "", " \t " }) {
+            final IssuesRequestDTO request = KanbanBoardIssuesGrouping.issuesRequest(
+                    List.of(OPEN, DONE), filterString);
+
+            assertThat(request.getTop()).isZero();
+            assertThat(request.getWorkflowStates()).containsExactlyInAnyOrder(OPEN, DONE);
+            assertThat(request.getAssignees()).isEmpty();
+            assertThat(request.getTypes()).isEmpty();
+            assertThat(request.getPriorities()).isEmpty();
+        }
+    }
+
+    @Test
+    void loadsTheIssuesInTheColumnsMatchingTheBoardFilter() {
+        final IssuesRequestDTO request = KanbanBoardIssuesGrouping.issuesRequest(List.of(OPEN),
+                "assignee:jdoe,amy type:bug priority:HIGH,URGENT");
+
+        assertThat(request.getTop()).isZero();
+        assertThat(request.getWorkflowStates()).containsExactly(OPEN);
+        assertThat(request.getAssignees()).containsExactlyInAnyOrder("jdoe", "amy");
+        assertThat(request.getTypes()).containsExactly(IssueType.BUG);
+        assertThat(request.getPriorities())
+                .containsExactlyInAnyOrder(IssuePriority.HIGH, IssuePriority.URGENT);
+    }
+
+    @Test
+    void rejectsBoardsWithAnInvalidFilter() {
+        assertThatThrownBy(() -> KanbanBoardIssuesGrouping.issuesRequest(List.of(OPEN),
+                "milestone:v1"))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("The board has an invalid filter")
+                .hasMessageContaining("unknown key \"milestone\"");
     }
 }

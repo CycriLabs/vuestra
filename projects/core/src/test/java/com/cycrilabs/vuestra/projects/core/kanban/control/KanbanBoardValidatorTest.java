@@ -234,11 +234,11 @@ class KanbanBoardValidatorTest {
         assertThatThrownBy(() -> KanbanBoardValidator.validateSwimlanes(boardSwimlaneIds,
                 List.of(swimlane(null, "Mine", "assignee"))))
                 .isInstanceOf(InvalidKanbanBoardException.class)
-                .hasMessageContaining("Invalid swimlane filter");
+                .hasMessageContaining("Invalid filter");
         assertThatThrownBy(() -> KanbanBoardValidator.validateSwimlanes(boardSwimlaneIds,
                 List.of(swimlane(swimlaneId, null, "type:TASK"))))
                 .isInstanceOf(InvalidKanbanBoardException.class)
-                .hasMessageContaining("Invalid swimlane filter");
+                .hasMessageContaining("Invalid filter");
     }
 
     @Test
@@ -262,5 +262,26 @@ class KanbanBoardValidatorTest {
                 Arrays.asList(newSwimlane("type:BUG"), null)))
                 .isInstanceOf(InvalidKanbanBoardException.class)
                 .hasMessageContaining("must not be null");
+    }
+
+    @Test
+    void acceptsBoardsWithoutOrWithAValidFilterString() {
+        assertThatCode(() -> KanbanBoardValidator.validateFilterString(null))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> KanbanBoardValidator.validateFilterString(" \t "))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> KanbanBoardValidator.validateFilterString(
+                "assignee:jdoe priority:HIGH,URGENT type:BUG")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void rejectsBoardsWithAnInvalidFilterString() {
+        assertThatThrownBy(() -> KanbanBoardValidator.validateFilterString("type:BUG status:OPEN"))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("Invalid filter \"type:BUG status:OPEN\"")
+                .hasMessageContaining("unknown key \"status\"");
+        assertThatThrownBy(() -> KanbanBoardValidator.validateFilterString("jdoe"))
+                .isInstanceOf(InvalidKanbanBoardException.class)
+                .hasMessageContaining("is not of the form key:value");
     }
 }

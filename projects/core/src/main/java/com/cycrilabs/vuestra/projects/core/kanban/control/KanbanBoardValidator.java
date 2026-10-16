@@ -26,7 +26,8 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
  *     per state, and their WIP limits are positive,</li>
  *     <li>updated swimlanes belong to the board and new swimlanes have a name and a filter
  *     string,</li>
- *     <li>the filter strings of the swimlanes follow the {@link SwimlaneFilter} syntax.</li>
+ *     <li>the filter strings of the board, if any, and of its swimlanes follow the
+ *     {@link SwimlaneFilter} syntax.</li>
  * </ul>
  */
 public final class KanbanBoardValidator {
@@ -141,6 +142,20 @@ public final class KanbanBoardValidator {
             throw new InvalidKanbanBoardException(MessageFormat.format(
                     "{0} {1} do not belong to the workflow of the project.", label,
                     unknownStateIds));
+        }
+    }
+
+    /**
+     * Validates the filter string of a board, which limits the issues shown on the board.
+     *
+     * @param filterString the filter string of the board, may be {@code null} or blank to show
+     *                     all issues of the project
+     * @throws InvalidKanbanBoardException if the filter string does not follow the
+     *                                     {@link SwimlaneFilter} syntax
+     */
+    public static void validateFilterString(final String filterString) {
+        if (filterString != null && !filterString.isBlank()) {
+            SwimlaneFilter.parse(filterString);
         }
     }
 

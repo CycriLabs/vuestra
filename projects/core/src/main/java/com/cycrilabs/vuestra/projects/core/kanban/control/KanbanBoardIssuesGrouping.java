@@ -6,9 +6,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardStateIssuesDTO;
@@ -17,8 +19,8 @@ import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoardSwimlane;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 /**
- * Groups the issues of a Kanban board by swimlane and workflow state. The grouping works on data
- * loaded by the caller and does not access the database.
+ * Selects the issues of a Kanban board and groups them by swimlane and workflow state. The
+ * grouping works on data loaded by the caller and does not access the database.
  */
 public final class KanbanBoardIssuesGrouping {
     private static final Comparator<WorkflowState> WORKFLOW_ORDER = Comparator.comparing(
@@ -42,6 +44,29 @@ public final class KanbanBoardIssuesGrouping {
         return (visibleStates.isEmpty() ? workflowStates : visibleStates).stream()
                 .sorted(WORKFLOW_ORDER)
                 .toList();
+    }
+
+    /**
+     * Returns the request loading the issues of a board: all issues of the project in one of the
+     * columns of the board that match the board's filter string.
+     *
+     * @param columnStateIds the IDs of the workflow states shown as columns
+     * @param filterString   the filter string of the board, {@code null} or blank to load all
+     *                       issues of the project
+     * @return the request for the issues of the board
+     * @throws InvalidKanbanBoardException if the filter string of the board is invalid
+     */
+    public static IssuesRequestDTO issuesRequest(final List<UUID> columnStateIds,
+            final String filterString) {
+        final SwimlaneFilter filter = parseBoardFilter(filterString);
+        return IssuesRequestDTO.builder()
+                // a non-positive top loads all issues of the board
+                .top(0)
+                .workflowStates(Set.copyOf(columnStateIds))
+                .assignees(filter.assignees())
+                .types(filter.types())
+                .priorities(filter.priorities())
+                .build();
     }
 
     /**
@@ -92,6 +117,19 @@ public final class KanbanBoardIssuesGrouping {
         final KanbanBoardIssuesDTO dto = new KanbanBoardIssuesDTO();
         dto.setSwimlanes(result);
         return dto;
+    }
+
+    private static SwimlaneFilter parseBoardFilter(final String filterString) {
+        if (filterString == null || filterString.isBlank()) {
+            return SwimlaneFilter.ALL;
+        }
+        try {
+            return SwimlaneFilter.parse(filterString);
+        } catch (final InvalidKanbanBoardException e) {
+            throw new InvalidKanbanBoardException(MessageFormat.format(
+                    "The board has an invalid filter, update the board to fix it. {0}",
+                    e.getMessage()));
+        }
     }
 
     private static SwimlaneFilter parseFilter(final KanbanBoardSwimlane swimlane) {

@@ -37,7 +37,9 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
  * Represents a Kanban board of a project. The columns of the board are the states of the
  * project's workflow, optionally limited to the visible states, and may have settings such as a
  * WIP limit. The board has no workflow of its own, it always follows the workflow of its project.
- * Swimlanes group the issues on the board by their filter string.
+ * The optional filter string limits which of the project's issues are shown on the board at all,
+ * swimlanes then group these issues by their filter string. Both filter strings follow the syntax
+ * described by {@link com.cycrilabs.vuestra.projects.core.kanban.control.SwimlaneFilter}.
  */
 @Getter
 @Setter
@@ -53,6 +55,12 @@ public class KanbanBoard extends BaseEntity {
     private String name;
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String description;
+    /**
+     * Filter string limiting the issues shown on the board. If {@code null}, all issues of the
+     * project are shown.
+     */
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    private String filterString;
     private boolean deleted;
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
