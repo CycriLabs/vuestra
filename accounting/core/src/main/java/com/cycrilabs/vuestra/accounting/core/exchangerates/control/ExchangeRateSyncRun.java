@@ -1,14 +1,17 @@
 package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 
 /**
  * Counts the outcome of a synchronization run. The run is updated by the synchronizing thread
@@ -21,6 +24,10 @@ public final class ExchangeRateSyncRun {
     static final int MAX_ERRORS = 20;
 
     private final ExchangeRateSyncDTO result = new ExchangeRateSyncDTO();
+    /**
+     * Whether some currencies have no rates.
+     */
+    private boolean incomplete;
 
     public ExchangeRateSyncRun(final ExchangeRateSyncTrigger trigger, final String provider,
             final LocalDate startDate, final LocalDate endDate, final LocalDateTime startedAt) {
@@ -37,8 +44,32 @@ public final class ExchangeRateSyncRun {
         result.setCurrencies(new TreeSet<>(currencies));
     }
 
-    public synchronized void retrieved(final int count) {
-        result.setRetrieved(count);
+    /**
+     * Counts the retrieved rates. If the range has a weekday, every currency must have a rate:
+     * the run is aborted if there is none at all and an error is added for every currency
+     * without rates.
+     */
+    public synchronized void retrieved(final List<SetExchangeRateDTO> rates) {
+        result.setRetrieved(rates.size());
+        if (!hasWeekday(result.getStartDate(), result.getEndDate())) {
+            return;
+        }
+        final String range = " from " + result.getStartDate() + " to " + result.getEndDate();
+        if (rates.isEmpty()) {
+            abort("No exchange rates of " + result.getBaseCurrency() + " to "
+                    + result.getCurrencies() + range + " were returned by "
+                    + result.getProvider()
+                    + "; check the server URL of the provider and the currencies");
+            return;
+        }
+        final Set<String> missing = new TreeSet<>(result.getCurrencies());
+        rates.forEach(rate -> missing.remove(rate.getToCurrency()));
+        for (final String currency : missing) {
+            incomplete = true;
+            addError("No exchange rates of " + result.getBaseCurrency() + " to " + currency
+                    + range + " were returned; check whether " + result.getProvider()
+                    + " supports " + currency);
+        }
     }
 
     public synchronized void record(final ExchangeRateSyncPolicy.Decision decision) {
@@ -66,14 +97,15 @@ public final class ExchangeRateSyncRun {
     }
 
     /**
-     * Finishes the run: it failed if it was aborted or no retrieved rate could be processed.
+     * Finishes the run: it failed if it was aborted or no retrieved rate could be processed and
+     * completed with errors if some rates failed or some currencies have no rates.
      *
      * @return a copy of the result
      */
     public synchronized ExchangeRateSyncDTO finish(final LocalDateTime finishedAt) {
         result.setFinishedAt(finishedAt);
         if (result.getStatus() == ExchangeRateSyncStatus.RUNNING) {
-            if (result.getFailed() == 0) {
+            if (result.getFailed() == 0 && !incomplete) {
                 result.setStatus(ExchangeRateSyncStatus.SUCCEEDED);
             } else if (result.getFailed() == result.getRetrieved()) {
                 result.setStatus(ExchangeRateSyncStatus.FAILED);
@@ -107,6 +139,16 @@ public final class ExchangeRateSyncRun {
         copy.setFailed(result.getFailed());
         copy.setErrors(new ArrayList<>(result.getErrors()));
         return copy;
+    }
+
+    private static boolean hasWeekday(final LocalDate startDate, final LocalDate endDate) {
+        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
+            if (date.getDayOfWeek() != DayOfWeek.SATURDAY
+                    && date.getDayOfWeek() != DayOfWeek.SUNDAY) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void addError(final String message) {

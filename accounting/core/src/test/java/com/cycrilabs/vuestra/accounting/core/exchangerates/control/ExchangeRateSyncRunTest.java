@@ -2,15 +2,19 @@ package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSyncPolicy.Decision;
 
 class ExchangeRateSyncRunTest {
@@ -19,17 +23,41 @@ class ExchangeRateSyncRunTest {
     private static final LocalDateTime FINISHED = STARTED.plusSeconds(3);
 
     private static ExchangeRateSyncRun run() {
+        return run(END.minusDays(7), END);
+    }
+
+    private static ExchangeRateSyncRun run(final LocalDate startDate, final LocalDate endDate) {
         final ExchangeRateSyncRun run = new ExchangeRateSyncRun(
-                ExchangeRateSyncTrigger.SCHEDULED, "frankfurter", END.minusDays(7), END,
-                STARTED);
+                ExchangeRateSyncTrigger.SCHEDULED, "frankfurter", startDate, endDate, STARTED);
         run.currencies("EUR", Set.of("USD", "CHF"));
         return run;
+    }
+
+    /**
+     * Rates of the base currency EUR to the currencies, one per currency.
+     */
+    private static List<SetExchangeRateDTO> rates(final String... currencies) {
+        return Stream.of(currencies).map(currency -> {
+            final SetExchangeRateDTO rate = new SetExchangeRateDTO();
+            rate.setFromCurrency("EUR");
+            rate.setToCurrency(currency);
+            rate.setDate(END);
+            rate.setRate(BigDecimal.ONE);
+            return rate;
+        }).toList();
+    }
+
+    private static List<SetExchangeRateDTO> rates(final int count) {
+        return Stream.iterate(0, i -> i < count, i -> i + 1)
+                .map(i -> i % 2 == 0 ? "USD" : "CHF")
+                .flatMap(currency -> rates(currency).stream())
+                .toList();
     }
 
     @Test
     void isRunningUntilFinished() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(2);
+        run.retrieved(rates(2));
         run.record(Decision.CREATE);
 
         final ExchangeRateSyncDTO running = run.snapshot();
@@ -43,7 +71,7 @@ class ExchangeRateSyncRunTest {
     @Test
     void countsEveryRetrievedRateOnce() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(5);
+        run.retrieved(rates(5));
         run.record(Decision.CREATE);
         run.record(Decision.UPDATE);
         run.record(Decision.KEEP_MANUAL);
@@ -71,7 +99,7 @@ class ExchangeRateSyncRunTest {
     @Test
     void completesWithErrorsIfSomeRatesFailed() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(2);
+        run.retrieved(rates(2));
         run.record(Decision.CREATE);
         run.fail("EUR/USD on 2026-10-16: rate must be greater than 0");
 
@@ -86,7 +114,8 @@ class ExchangeRateSyncRunTest {
     @Test
     void failsIfNoRateCouldBeProcessed() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(1);
+        run.retrieved(rates(2));
+        run.fail("EUR/CHF on 2026-10-16: could not be saved");
         run.fail("EUR/USD on 2026-10-16: could not be saved");
 
         assertThat(run.finish(FINISHED).getStatus()).isEqualTo(ExchangeRateSyncStatus.FAILED);
@@ -106,9 +135,50 @@ class ExchangeRateSyncRunTest {
     }
 
     @Test
-    void succeedsWithoutRates() {
+    void failsWithoutRatesForARangeWithAWeekday() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(0);
+        run.retrieved(List.of());
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.FAILED);
+        assertThat(result.getRetrieved()).isZero();
+        assertThat(result.getErrors()).singleElement().asString()
+                .contains("EUR", "[CHF, USD]", "2026-10-09", "2026-10-16", "frankfurter",
+                        "server URL");
+    }
+
+    @Test
+    void completesWithErrorsIfSomeCurrenciesHaveNoRates() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(rates("USD"));
+        run.record(Decision.CREATE);
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.COMPLETED_WITH_ERRORS);
+        assertThat(result.getFailed()).isZero();
+        assertThat(result.getErrors()).singleElement().asString()
+                .contains("EUR to CHF", "2026-10-09", "2026-10-16");
+    }
+
+    @Test
+    void succeedsWithoutRatesForAWeekend() {
+        final ExchangeRateSyncRun run = run(LocalDate.of(2026, 10, 17), LocalDate.of(2026, 10, 18));
+        run.retrieved(List.of());
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
+        assertThat(result.getRetrieved()).isZero();
+        assertThat(result.getErrors()).isEmpty();
+    }
+
+    @Test
+    void doesNotRequireEveryCurrencyForAWeekend() {
+        final ExchangeRateSyncRun run = run(LocalDate.of(2026, 10, 17), LocalDate.of(2026, 10, 17));
+        run.retrieved(rates("USD"));
+        run.record(Decision.CREATE);
 
         assertThat(run.finish(FINISHED).getStatus())
                 .isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
@@ -118,7 +188,7 @@ class ExchangeRateSyncRunTest {
     void limitsTheErrorMessages() {
         final ExchangeRateSyncRun run = run();
         final int failures = ExchangeRateSyncRun.MAX_ERRORS + 5;
-        run.retrieved(failures + 1);
+        run.retrieved(rates(failures + 1));
         run.record(Decision.CREATE);
         for (int i = 0; i < failures; i++) {
             run.fail("failure " + i);
@@ -135,7 +205,7 @@ class ExchangeRateSyncRunTest {
         final ExchangeRateSyncRun run = run();
         final ExchangeRateSyncDTO before = run.snapshot();
 
-        run.retrieved(1);
+        run.retrieved(rates(2));
         run.fail("failure");
 
         assertThat(before.getRetrieved()).isZero();

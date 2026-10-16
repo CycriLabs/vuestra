@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -18,8 +17,6 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRate
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviderException;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterTimeSeries;
-
-import io.quarkus.logging.Log;
 
 /**
  * Exchange rates of a Frankfurter server: the reference rates of the European Central Bank, one
@@ -40,17 +37,9 @@ public class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
     @Override
     public List<SetExchangeRateDTO> rates(final String baseCurrency, final Set<String> currencies,
             final LocalDate startDate, final LocalDate endDate) {
-        final List<SetExchangeRateDTO> rates = gateway.timeSeries(baseCurrency, currencies,
-                        startDate, endDate)
+        return gateway.timeSeries(baseCurrency, currencies, startDate, endDate)
                 .map(series -> toRates(series, baseCurrency, startDate, endDate))
                 .orElseGet(List::of);
-        final Set<String> missing = new TreeSet<>(currencies);
-        rates.forEach(rate -> missing.remove(rate.getToCurrency()));
-        if (!missing.isEmpty()) {
-            Log.warnf("Frankfurter has no rates of %s to %s from %s to %s", baseCurrency, missing,
-                    startDate, endDate);
-        }
-        return rates;
     }
 
     /**

@@ -141,7 +141,7 @@ public class ExchangeRateSynchronizer {
 
         final List<SetExchangeRateDTO> rates =
                 provider.rates(baseCurrency, currencies, startDate, endDate);
-        run.retrieved(rates.size());
+        run.retrieved(rates);
         for (final SetExchangeRateDTO rate : rates) {
             final String violation = validate(rate);
             if (violation != null) {
