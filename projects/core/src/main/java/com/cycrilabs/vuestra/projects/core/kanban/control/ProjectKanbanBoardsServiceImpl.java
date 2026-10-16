@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.boundary.ProjectKanbanBoardsService;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
+import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.KanbanBoardIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
@@ -36,6 +37,7 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Transactional
@@ -46,8 +48,15 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
     private final ProjectsRepository projectsRepository;
     private final IssuesRepository issuesRepository;
     private final IssueMapper issueMapper;
+    private final RequestExecutionContext requestExecutionContext;
 
+    /**
+     * The rules are checked before anything is written, so a violated rule does not need to mark
+     * the transaction for rollback. Within the transaction of a calling process, the process can
+     * then report the violation as validation error instead of failing to commit.
+     */
     @Override
+    @Transactional(dontRollbackOn = InvalidKanbanBoardException.class)
     public KanbanBoardDTO create(@NotNull final String projectSlug,
             @NotNull final CreateKanbanBoardDTO payload) throws DataNotFoundException {
         final Project project = projectsRepository.findBySlug(projectSlug);
@@ -113,7 +122,12 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         return KanbanBoardIssuesGrouping.group(columnStateIds, board.getSwimlanes(), issues);
     }
 
+    /**
+     * In validate only mode, the changes are checked but not applied. The rules are checked before
+     * anything is written, see {@link #create}.
+     */
     @Override
+    @Transactional(dontRollbackOn = InvalidKanbanBoardException.class)
     public void update(@NotNull final String projectSlug, @NotNull final UUID boardId,
             @NotNull final UpdateKanbanBoardDTO payload) throws DataNotFoundException {
         final KanbanBoard entity = repository.findOne(projectSlug, boardId);
@@ -129,6 +143,9 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
                         payload.getColumnSettings());
         if (payload.getSwimlanes() != null) {
             KanbanBoardValidator.validateSwimlanes(swimlaneIds(entity), payload.getSwimlanes());
+        }
+        if (requestExecutionContext.isValidateOnly()) {
+            return;
         }
 
         mapper.patchEntity(payload, entity);
