@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.IssuesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectIssueCommentsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectIssuesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectKanbanBoardsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectMilestonesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.WorkflowsCommandResource;
@@ -23,6 +24,7 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
     private final ProjectIssuesCommandResource projectIssuesResource;
     private final ProjectIssueCommentsCommandResource projectIssueCommentsResource;
     private final ProjectMilestonesCommandResource projectMilestoneCommentsResource;
+    private final ProjectKanbanBoardsCommandResource projectKanbanBoardsResource;
     private final IssuesCommandResource issuesResource;
     private final IssueRelationshipsCommandResource issueRelationshipsResource;
     private final WorkflowsCommandResource workflowsCommandResource;
@@ -63,6 +65,11 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
     @Override
     public ProjectMilestonesCommandResource projectMilestones() {
         return projectMilestoneCommentsResource;
+    }
+
+    @Override
+    public ProjectKanbanBoardsCommandResource projectKanbanBoards() {
+        return projectKanbanBoardsResource;
     }
 
     @Override

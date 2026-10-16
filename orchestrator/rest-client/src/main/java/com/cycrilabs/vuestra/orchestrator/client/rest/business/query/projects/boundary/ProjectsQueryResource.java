@@ -45,6 +45,9 @@ public interface ProjectsQueryResource {
     @Path("{slug}/milestones")
     ProjectMilestonesQueryResource projectMilestones();
 
+    @Path("{slug}/kanban-boards")
+    ProjectKanbanBoardsQueryResource projectKanbanBoards();
+
     @Path("issues")
     IssuesQueryResource issues();
 

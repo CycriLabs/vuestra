@@ -43,6 +43,9 @@ public interface ProjectsCommandResource {
     @Path("{slug}/milestones")
     ProjectMilestonesCommandResource projectMilestones();
 
+    @Path("{slug}/kanban-boards")
+    ProjectKanbanBoardsCommandResource projectKanbanBoards();
+
     @Path("issues")
     IssuesCommandResource issues();
 
