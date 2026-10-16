@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Transactional
@@ -32,6 +33,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     private final InvestmentsRepository repository;
     private final AccountBalanceSync balanceSync;
     private final SecurityMapper mapper;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     public SecurityDTO create(final CreateSecurityDTO payload) {
@@ -75,6 +77,27 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         if (payload.getAssetSubClass() != null) {
             security.setAssetSubClass(payload.getAssetSubClass());
         }
+    }
+
+    /**
+     * The trades are checked before anything is changed, so a rejected deletion does not mark
+     * the transaction for rollback. Within the transaction of a calling process, the process can
+     * then report the rejection as validation error instead of failing to commit.
+     */
+    @Override
+    @Transactional(dontRollbackOn = InvalidInvestmentException.class)
+    public void delete(final UUID id) throws DataNotFoundException {
+        final Security security = repository.findSecurity(id);
+        if (!repository.findAccountsTrading(security).isEmpty()) {
+            throw new InvalidInvestmentException("The security " + security.getTicker()
+                    + " has trades and cannot be deleted");
+        }
+
+        if (requestExecutionContext.isValidateOnly()) {
+            return;
+        }
+
+        repository.remove(security);
     }
 
     /**

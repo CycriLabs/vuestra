@@ -201,9 +201,10 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 
 ## Investments
 
-- **Securities:** create, update, search and read securities (ticker, name, ISIN, exchange MIC,
-  country, currency, asset class and sub class); set and list prices per date. The ISIN is
-  validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
+- **Securities:** create, update, delete, search and read securities (ticker, name, ISIN,
+  exchange MIC, country, currency, asset class and sub class); set and list prices per date. The
+  ISIN is validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
+  Only a security without trades can be deleted; its prices are deleted with it.
 - **Asset classes:** COMMODITY, EQUITY, FIXED_INCOME, LIQUIDITY, REAL_ESTATE; **sub classes:**
   BOND, CASH, COMMODITY, CRYPTOCURRENCY, ETF, MUTUAL_FUND, PRECIOUS_METAL, PRIVATE_EQUITY, STOCK.
   Class and sub class are independent of each other.

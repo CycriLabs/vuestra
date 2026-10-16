@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
@@ -36,6 +37,13 @@ public interface SecuritiesResource {
     @Path("{id}")
     Response update(@PathParam("id") final UUID id,
             @NotNull @Valid final UpdateSecurityDTO payload);
+
+    /**
+     * Deletes the security together with its prices; a security with trades cannot be deleted.
+     */
+    @DELETE
+    @Path("{id}")
+    Response delete(@PathParam("id") final UUID id);
 
     @GET
     ListDTO<SecurityDTO> read(@BeanParam final SecuritiesFilterParamDTO filter);

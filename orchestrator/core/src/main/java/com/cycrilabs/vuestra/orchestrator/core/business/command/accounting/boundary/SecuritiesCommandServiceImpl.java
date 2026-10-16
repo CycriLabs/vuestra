@@ -13,11 +13,13 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.SecuritiesCommandService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateSecurityProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DeleteSecurityProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.SetSecurityPriceProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateSecurityProcess;
 
@@ -36,6 +38,13 @@ public class SecuritiesCommandServiceImpl implements SecuritiesCommandService {
     public ProcessResponseDTO<Void> update(final UUID id,
             final ProcessRequestDTO<UpdateSecurityDTO> request) {
         return processStarter.startProcess(UpdateSecurityProcess.class, request,
+                Map.of(ProcessConstants.ENTITY_ID, id));
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> delete(final UUID id,
+            final ProcessRequestDTO<EmptyDataDTO> request) {
+        return processStarter.startProcess(DeleteSecurityProcess.class, request,
                 Map.of(ProcessConstants.ENTITY_ID, id));
     }
 

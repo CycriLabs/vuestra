@@ -10,6 +10,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
@@ -19,6 +20,9 @@ public interface SecuritiesCommandService {
 
     ProcessResponseDTO<Void> update(final UUID id,
             @NotNull @Valid final ProcessRequestDTO<UpdateSecurityDTO> payload);
+
+    ProcessResponseDTO<Void> delete(final UUID id,
+            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> payload);
 
     ProcessResponseDTO<SecurityPriceDTO> setPrice(final UUID id,
             @NotNull @Valid final ProcessRequestDTO<SetSecurityPriceDTO> payload);

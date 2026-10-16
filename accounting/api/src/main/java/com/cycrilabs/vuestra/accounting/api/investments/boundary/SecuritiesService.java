@@ -17,6 +17,11 @@ public interface SecuritiesService {
     void update(UUID id, UpdateSecurityDTO payload) throws DataNotFoundException;
 
     /**
+     * Deletes the security together with its prices. A security with trades cannot be deleted.
+     */
+    void delete(UUID id) throws DataNotFoundException;
+
+    /**
      * Lists the securities whose ticker, name or ISIN contains the search text; all if empty.
      */
     ListDTO<SecurityDTO> read(String search);

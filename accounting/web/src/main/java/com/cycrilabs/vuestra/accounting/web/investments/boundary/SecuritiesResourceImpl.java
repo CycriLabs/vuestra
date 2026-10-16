@@ -53,6 +53,18 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
     }
 
     @Override
+    public Response delete(final UUID id) {
+        try {
+            controller.delete(id);
+            return Response.noContent().build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidInvestmentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
     public ListDTO<SecurityDTO> read(final SecuritiesFilterParamDTO filter) {
         return controller.read(filter.getSearch());
     }
