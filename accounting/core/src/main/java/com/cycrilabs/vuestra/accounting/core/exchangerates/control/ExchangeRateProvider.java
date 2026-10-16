@@ -22,6 +22,17 @@ public interface ExchangeRateProvider {
      * @throws ExchangeRateProviderException if the provider cannot be reached or its response is
      *         invalid
      */
-    List<SetExchangeRateDTO> rates(String baseCurrency, Set<String> currencies,
-            LocalDate startDate, LocalDate endDate);
+    Rates rates(String baseCurrency, Set<String> currencies, LocalDate startDate,
+            LocalDate endDate);
+
+    /**
+     * Rates of a range.
+     *
+     * @param rates the rates within the range
+     * @param latestDate the latest day up to the end of the range the provider has published
+     *         rates for, also before the range, e.g. if the range has only holidays or only today
+     *         before the publication; {@code null} if the provider did not report it
+     */
+    record Rates(List<SetExchangeRateDTO> rates, LocalDate latestDate) {
+    }
 }

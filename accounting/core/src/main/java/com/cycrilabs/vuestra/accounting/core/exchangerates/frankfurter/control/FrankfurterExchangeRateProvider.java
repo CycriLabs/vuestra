@@ -35,21 +35,22 @@ public class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
     }
 
     @Override
-    public List<SetExchangeRateDTO> rates(final String baseCurrency, final Set<String> currencies,
+    public Rates rates(final String baseCurrency, final Set<String> currencies,
             final LocalDate startDate, final LocalDate endDate) {
         return gateway.timeSeries(baseCurrency, currencies, startDate, endDate)
                 .map(series -> toRates(series, baseCurrency, startDate, endDate))
-                .orElseGet(List::of);
+                .orElseGet(() -> new Rates(List.of(), null));
     }
 
     /**
      * Maps the time series to rates of the base currency, sorted by date and currency. Frankfurter
-     * also returns the last rate before the start date, which is left out.
+     * also returns the last rate before the start date, which is left out of the rates but
+     * reported as the latest date if the range has no published rates, e.g. only holidays.
      *
      * @throws ExchangeRateProviderException if the series is not one of the base currency per
      *         unit or has an invalid date
      */
-    static List<SetExchangeRateDTO> toRates(final FrankfurterTimeSeries series,
+    static Rates toRates(final FrankfurterTimeSeries series,
             final String baseCurrency, final LocalDate startDate, final LocalDate endDate) {
         if (!baseCurrency.equals(series.getBase())) {
             throw invalid("rates of " + series.getBase() + " instead of " + baseCurrency);
@@ -58,9 +59,13 @@ public class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
             throw invalid("rates for an amount of " + series.getAmount() + " instead of 1");
         }
         final List<SetExchangeRateDTO> rates = new ArrayList<>();
+        LocalDate latestDate = null;
         for (final Map.Entry<String, Map<String, BigDecimal>> day : series.getRates()
                 .entrySet()) {
             final LocalDate date = parse(day.getKey());
+            if (!date.isAfter(endDate) && (latestDate == null || date.isAfter(latestDate))) {
+                latestDate = date;
+            }
             if (date.isBefore(startDate) || date.isAfter(endDate)) {
                 continue;
             }
@@ -69,7 +74,7 @@ public class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
         }
         rates.sort(Comparator.comparing(SetExchangeRateDTO::getDate)
                 .thenComparing(SetExchangeRateDTO::getToCurrency));
-        return rates;
+        return new Rates(rates, latestDate);
     }
 
     private static SetExchangeRateDTO rate(final String baseCurrency, final String currency,

@@ -16,6 +16,7 @@ import jakarta.json.bind.JsonbBuilder;
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider.Rates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviderException;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterTimeSeries;
 
@@ -44,10 +45,10 @@ class FrankfurterExchangeRateProviderTest {
     void mapsTheTimeSeriesToRatesOfTheBaseCurrencyWithinTheRange() {
         gateway.series = Optional.of(series(SERIES));
 
-        final List<SetExchangeRateDTO> rates = provider.rates("EUR", Set.of("CHF", "USD"),
-                START, END);
+        final Rates rates = provider.rates("EUR", Set.of("CHF", "USD"), START, END);
 
-        assertThat(rates).extracting(SetExchangeRateDTO::getFromCurrency,
+        assertThat(rates.latestDate()).isEqualTo(END);
+        assertThat(rates.rates()).extracting(SetExchangeRateDTO::getFromCurrency,
                 SetExchangeRateDTO::getToCurrency, SetExchangeRateDTO::getDate,
                 SetExchangeRateDTO::getRate).containsExactly(
                         tuple("EUR", "CHF", START, new BigDecimal("0.9312")),
@@ -61,7 +62,21 @@ class FrankfurterExchangeRateProviderTest {
     void returnsNoRatesIfFrankfurterHasNone() {
         gateway.series = Optional.empty();
 
-        assertThat(provider.rates("EUR", Set.of("USD"), START, END)).isEmpty();
+        assertThat(provider.rates("EUR", Set.of("USD"), START, END))
+                .isEqualTo(new Rates(List.of(), null));
+    }
+
+    @Test
+    void reportsTheLatestPublishedDateBeforeARangeWithoutRates() {
+        final LocalDate christmas = LocalDate.of(2026, 12, 25);
+        gateway.series = Optional.of(series("""
+                {"amount":1.0,"base":"EUR","start_date":"2026-12-24","end_date":"2026-12-24",
+                 "rates":{"2026-12-24":{"USD":1.1201}}}"""));
+
+        final Rates rates = provider.rates("EUR", Set.of("USD"), christmas, christmas);
+
+        assertThat(rates.rates()).isEmpty();
+        assertThat(rates.latestDate()).isEqualTo(LocalDate.of(2026, 12, 24));
     }
 
     @Test

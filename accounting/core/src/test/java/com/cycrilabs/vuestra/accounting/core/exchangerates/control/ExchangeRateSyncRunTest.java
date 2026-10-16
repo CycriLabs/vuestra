@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyn
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider.Rates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSyncPolicy.Decision;
 
 class ExchangeRateSyncRunTest {
@@ -34,9 +35,13 @@ class ExchangeRateSyncRunTest {
     }
 
     /**
-     * Rates of the base currency EUR to the currencies, one per currency.
+     * Rates of the base currency EUR to the currencies at the end date, one per currency.
      */
-    private static List<SetExchangeRateDTO> rates(final String... currencies) {
+    private static Rates rates(final String... currencies) {
+        return new Rates(rateList(currencies), END);
+    }
+
+    private static List<SetExchangeRateDTO> rateList(final String... currencies) {
         return Stream.of(currencies).map(currency -> {
             final SetExchangeRateDTO rate = new SetExchangeRateDTO();
             rate.setFromCurrency("EUR");
@@ -47,11 +52,11 @@ class ExchangeRateSyncRunTest {
         }).toList();
     }
 
-    private static List<SetExchangeRateDTO> rates(final int count) {
-        return Stream.iterate(0, i -> i < count, i -> i + 1)
+    private static Rates rates(final int count) {
+        return new Rates(Stream.iterate(0, i -> i < count, i -> i + 1)
                 .map(i -> i % 2 == 0 ? "USD" : "CHF")
-                .flatMap(currency -> rates(currency).stream())
-                .toList();
+                .flatMap(currency -> rateList(currency).stream())
+                .toList(), END);
     }
 
     @Test
@@ -137,7 +142,7 @@ class ExchangeRateSyncRunTest {
     @Test
     void failsWithoutRatesForARangeWithAWeekday() {
         final ExchangeRateSyncRun run = run();
-        run.retrieved(List.of());
+        run.retrieved(new Rates(List.of(), null));
 
         final ExchangeRateSyncDTO result = run.finish(FINISHED);
 
@@ -165,13 +170,48 @@ class ExchangeRateSyncRunTest {
     @Test
     void succeedsWithoutRatesForAWeekend() {
         final ExchangeRateSyncRun run = run(LocalDate.of(2026, 10, 17), LocalDate.of(2026, 10, 18));
-        run.retrieved(List.of());
+        run.retrieved(new Rates(List.of(), null));
 
         final ExchangeRateSyncDTO result = run.finish(FINISHED);
 
         assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
         assertThat(result.getRetrieved()).isZero();
         assertThat(result.getErrors()).isEmpty();
+    }
+
+    @Test
+    void succeedsWithoutRatesForHolidays() {
+        // Good Friday to Easter Monday; the latest published rates are of the Thursday before
+        final ExchangeRateSyncRun run = run(LocalDate.of(2026, 4, 3), LocalDate.of(2026, 4, 6));
+        run.retrieved(new Rates(List.of(), LocalDate.of(2026, 4, 2)));
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
+        assertThat(result.getRetrieved()).isZero();
+        assertThat(result.getErrors()).isEmpty();
+    }
+
+    @Test
+    void succeedsWithoutRatesForTodayBeforeThePublication() {
+        final ExchangeRateSyncRun run = run(END, END);
+        run.retrieved(new Rates(List.of(), END.minusDays(1)));
+
+        assertThat(run.finish(FINISHED).getStatus())
+                .isEqualTo(ExchangeRateSyncStatus.SUCCEEDED);
+    }
+
+    @Test
+    void checksTheCurrenciesOnlyUpToTheLatestPublishedDate() {
+        final ExchangeRateSyncRun run = run();
+        run.retrieved(new Rates(rateList("USD"), END.minusDays(1)));
+        run.record(Decision.CREATE);
+
+        final ExchangeRateSyncDTO result = run.finish(FINISHED);
+
+        assertThat(result.getStatus()).isEqualTo(ExchangeRateSyncStatus.COMPLETED_WITH_ERRORS);
+        assertThat(result.getErrors()).singleElement().asString()
+                .contains("EUR to CHF from 2026-10-09 to 2026-10-15");
     }
 
     @Test

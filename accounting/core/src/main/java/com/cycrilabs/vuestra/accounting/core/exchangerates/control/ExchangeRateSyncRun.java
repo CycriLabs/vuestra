@@ -45,16 +45,22 @@ public final class ExchangeRateSyncRun {
     }
 
     /**
-     * Counts the retrieved rates. If the range has a weekday, every currency must have a rate:
-     * the run is aborted if there is none at all and an error is added for every currency
-     * without rates.
+     * Counts the retrieved rates. If the range up to the latest date the provider has published
+     * rates for has a weekday, every currency must have a rate: the run is aborted if there is
+     * none at all and an error is added for every currency without rates. Without a reported
+     * latest date, the whole range is checked.
      */
-    public synchronized void retrieved(final List<SetExchangeRateDTO> rates) {
+    public synchronized void retrieved(final ExchangeRateProvider.Rates retrieved) {
+        final List<SetExchangeRateDTO> rates = retrieved.rates();
         result.setRetrieved(rates.size());
-        if (!hasWeekday(result.getStartDate(), result.getEndDate())) {
+        final LocalDate endDate = retrieved.latestDate() == null
+                                  || retrieved.latestDate().isAfter(result.getEndDate())
+                                  ? result.getEndDate()
+                                  : retrieved.latestDate();
+        if (!hasWeekday(result.getStartDate(), endDate)) {
             return;
         }
-        final String range = " from " + result.getStartDate() + " to " + result.getEndDate();
+        final String range = " from " + result.getStartDate() + " to " + endDate;
         if (rates.isEmpty()) {
             abort("No exchange rates of " + result.getBaseCurrency() + " to "
                     + result.getCurrencies() + range + " were returned by "

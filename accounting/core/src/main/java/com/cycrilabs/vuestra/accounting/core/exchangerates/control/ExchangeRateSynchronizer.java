@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -139,10 +138,10 @@ public class ExchangeRateSynchronizer {
             return;
         }
 
-        final List<SetExchangeRateDTO> rates =
+        final ExchangeRateProvider.Rates retrieved =
                 provider.rates(baseCurrency, currencies, startDate, endDate);
-        run.retrieved(rates);
-        for (final SetExchangeRateDTO rate : rates) {
+        run.retrieved(retrieved);
+        for (final SetExchangeRateDTO rate : retrieved.rates()) {
             final String violation = validate(rate);
             if (violation != null) {
                 Log.warnf("Skipped the invalid exchange rate %s: %s", describe(rate), violation);

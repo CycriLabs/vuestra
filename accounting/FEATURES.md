@@ -210,10 +210,14 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   provider, currencies, range, timestamps, the numbers of retrieved, created, updated, skipped
   and failed rates and up to 20 error messages; it is logged and the running or last run can be
   read. A provider that cannot be reached or answers invalidly fails the run.
-- If the range has a weekday (Monday to Friday), every currency must have rates: a run without
-  any rate fails with a message naming the base currency, the currencies and the range (check
-  the server URL and the currencies), and every currency without rates adds an error and
-  completes the run with errors. A range of only Saturdays and Sundays succeeds without rates.
+- If the range up to the latest day the provider has published rates for has a weekday (Monday
+  to Friday), every currency must have rates: a run without any rate fails with a message naming
+  the base currency, the currencies and the range (check the server URL and the currencies), and
+  every currency without rates adds an error and completes the run with errors. A range without
+  a publication day that the provider answers validly, e.g. only Saturdays and Sundays, TARGET
+  holidays or today before the ECB publishes at about 16:00 CET, succeeds without new rates. A
+  provider that answers with no rates at all (e.g. an HTTP 404 for a wrong server URL or unknown
+  currencies) reports no latest day, so the whole range is checked and the run fails.
 - The last run is kept in memory, per instance and until the next start. The guard against
   concurrent runs and the schedule are per instance too: the accounting service is expected to
   run as a single instance; several instances would each run the schedule.
