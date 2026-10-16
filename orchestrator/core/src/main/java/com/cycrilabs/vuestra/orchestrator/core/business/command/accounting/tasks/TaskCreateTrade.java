@@ -17,6 +17,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entit
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -24,32 +25,31 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskCreateTrade extends ServiceTask {
     private final TradesService tradesService;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     protected void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
         final UUID accountId = getVariable(AccountingProcessConstants.ACCOUNT_ID, UUID.class);
         final CreateTradeDTO payload = generalVariableAccessor.getPayload(CreateTradeDTO.class);
 
-        if (generalVariableAccessor.isValidateOnly()) {
+        if (validateOnly) {
             final List<APIErrorDetailDTO> validationResult =
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
             }
-            // the process reports only errors of this task to the caller, so the trade is
-            // validated here and not only when it is created
-            try {
-                tradesService.validate(accountId, payload);
-            } catch (final DataNotFoundException | InvalidInvestmentException
-                           | MissingExchangeRateException e) {
-                throw new ProcessValidationError(e.getMessage());
-            }
-            return;
         }
+
+        // the process reports only errors of the validating task to the caller, so the trade is
+        // also checked by the service there
+        requestExecutionContext.setValidateOnly(validateOnly);
 
         try {
             final TradeDTO trade = tradesService.create(accountId, payload);
-            generalVariableAccessor.setProcessResult(trade);
+            if (!validateOnly) {
+                generalVariableAccessor.setProcessResult(trade);
+            }
         } catch (final DataNotFoundException | InvalidInvestmentException
                        | MissingExchangeRateException e) {
             throw new ProcessValidationError(e.getMessage());

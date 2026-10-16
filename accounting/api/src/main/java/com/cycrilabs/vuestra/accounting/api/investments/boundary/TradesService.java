@@ -9,13 +9,6 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 public interface TradesService {
-    /**
-     * Validates that the trade can be created without creating it: the account must hold
-     * investments, only held quantities can be sold and an exchange rate must be known if the
-     * security is traded in another currency than the one of the account.
-     */
-    void validate(UUID accountId, CreateTradeDTO payload) throws DataNotFoundException;
-
     TradeDTO create(UUID accountId, CreateTradeDTO payload) throws DataNotFoundException;
 
     ListDTO<TradeDTO> read(UUID accountId) throws DataNotFoundException;
