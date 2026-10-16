@@ -368,9 +368,9 @@ securities.
   `{"startDate": "2026-01-01", "endDate": "2026-10-16"}`; it starts the run in the background
   and returns it as `RUNNING`. `GET exchange-rates/sync` shows the progress of the running or the
   result of the last run, with the counts of the created, updated and skipped rates.
-- Correct a rate by setting it (`POST exchange-rates` with from, to, date and rate); it becomes
-  `MANUAL` and the synchronization does not overwrite it, nor synchronize the inverse pair at that
-  date.
+- Correct a rate by setting it in the direction of the base currency (`POST exchange-rates` with
+  from EUR, to USD, date and rate); it becomes `MANUAL` and the synchronization does not overwrite
+  it. A manual USD → EUR rate does not stop the synchronization of EUR → USD at that date.
 - Check the rates of a period:
   `GET exchange-rates?fromCurrency=EUR&toCurrency=USD&startDate=2026-10-01&endDate=2026-10-16&$sort=date,desc`.
 

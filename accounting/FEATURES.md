@@ -196,8 +196,10 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   process transaction: starting one returns the run with the status `RUNNING` at once, and its
   progress and final counts are read from the run endpoint.
 - **Conflict policy: manual rates win.** A missing rate is created; a `SYNCHRONIZED` rate is
-  updated only if its value changed; a `MANUAL` rate is never overwritten and counted as skipped,
-  and no rate is synchronized for a pair and date whose inverse pair has a `MANUAL` rate.
+  updated only if its value changed; a `MANUAL` rate of the same pair and date is never
+  overwritten and counted as skipped. A `MANUAL` rate of the inverse pair does not block the
+  synchronization, and conversions prefer the rate of the direct pair: a correction of a
+  synchronized rate must be entered in the direction of the base currency (e.g. EUR → USD).
   Setting a synchronized rate makes it `MANUAL`; a deleted rate is created again by the next run.
   Repeated runs are idempotent: rates are unique per pair and date and unchanged ones are skipped.
 - Every retrieved rate is validated (currencies, positive rate) and saved in a transaction of its
