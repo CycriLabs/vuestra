@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.SecuritiesCommandService;
@@ -31,6 +32,12 @@ public class SecuritiesCommandResourceImpl implements SecuritiesCommandResource 
     public ProcessResponseDTO<Void> update(final UUID id,
             final ProcessRequestDTO<UpdateSecurityDTO> request) {
         return service.update(id, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> delete(final UUID id,
+            final ProcessRequestDTO<EmptyDataDTO> request) {
+        return service.delete(id, request);
     }
 
     @Override

@@ -35,6 +35,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/create-valuation.bpmn")
                 .addClasspathResource("bpmn-7/accounting/delete-exchange-rate.bpmn")
                 .addClasspathResource("bpmn-7/accounting/delete-rule.bpmn")
+                .addClasspathResource("bpmn-7/accounting/delete-security.bpmn")
                 .addClasspathResource("bpmn-7/accounting/delete-trade.bpmn")
                 .addClasspathResource("bpmn-7/accounting/delete-transaction-categories.bpmn")
                 .addClasspathResource("bpmn-7/accounting/delete-valuation.bpmn")

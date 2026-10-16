@@ -36,10 +36,13 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
             AND p.date = (SELECT MAX(o.date) FROM SecurityPrice o WHERE o.security = p.security)""")
 @NamedQuery(name = SecurityPrice.FIND_BY_SECURITY_AND_DATE, query = """
         SELECT p FROM SecurityPrice p WHERE p.security = :security AND p.date = :date""")
+@NamedQuery(name = SecurityPrice.DELETE_BY_SECURITY,
+        query = "DELETE FROM SecurityPrice p WHERE p.security = :security")
 public class SecurityPrice extends BaseEntity {
     public static final String FIND_BY_SECURITIES = "SecurityPrice.findBySecurities";
     public static final String FIND_LATEST_BY_SECURITIES = "SecurityPrice.findLatestBySecurities";
     public static final String FIND_BY_SECURITY_AND_DATE = "SecurityPrice.findBySecurityAndDate";
+    public static final String DELETE_BY_SECURITY = "SecurityPrice.deleteBySecurity";
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)

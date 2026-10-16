@@ -58,6 +58,16 @@ public class InvestmentsRepository {
         entityManager.remove(entity);
     }
 
+    /**
+     * Removes the security together with its prices.
+     */
+    public void remove(final Security entity) {
+        entityManager.createNamedQuery(SecurityPrice.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
+        entityManager.remove(entity);
+    }
+
     public Security findSecurity(final UUID id) throws DataNotFoundException {
         final Security entity = entityManager.find(Security.class, id);
         if (entity == null) {

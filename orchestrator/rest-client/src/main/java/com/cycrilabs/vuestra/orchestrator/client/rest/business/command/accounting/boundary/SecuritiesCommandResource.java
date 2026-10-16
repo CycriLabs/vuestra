@@ -17,6 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
@@ -31,6 +32,14 @@ public interface SecuritiesCommandResource {
     @Path("{id}")
     ProcessResponseDTO<Void> update(@PathParam("id") final UUID id,
             @NotNull @Valid final ProcessRequestDTO<UpdateSecurityDTO> payload);
+
+    /**
+     * Deletes the security together with its prices; a security with trades cannot be deleted.
+     */
+    @POST
+    @Path("{id}/delete")
+    ProcessResponseDTO<Void> delete(@PathParam("id") final UUID id,
+            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> payload);
 
     /**
      * Sets the price of the security on a day; the holdings of all accounts with the security
