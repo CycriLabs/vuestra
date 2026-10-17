@@ -23,8 +23,8 @@ import com.cycrilabs.vuestra.projects.api.kanban.entity.UpdateKanbanBoardDTO;
 public interface ProjectKanbanBoardsCommandResource {
     /**
      * Create a new Kanban board for the project. A board that violates a rule, e.g. a workflow
-     * other than the one of the project or an invalid swimlane filter string, is rejected with
-     * HTTP 400 {@code VALIDATION_ERROR}.
+     * other than the one of the project or an invalid board or swimlane filter string, is
+     * rejected with HTTP 400 {@code VALIDATION_ERROR}.
      *
      * @param projectSlug The project slug
      * @param request The board to create
@@ -35,9 +35,9 @@ public interface ProjectKanbanBoardsCommandResource {
             @NotNull @Valid final ProcessRequestDTO<CreateKanbanBoardDTO> request);
 
     /**
-     * Update the configuration of a Kanban board: name, description, visible states, column
-     * settings such as WIP limits, and swimlanes. A board that violates a rule is rejected with
-     * HTTP 400 {@code VALIDATION_ERROR}.
+     * Update the configuration of a Kanban board: name, description, filter string, visible
+     * states, column settings such as WIP limits, and swimlanes. A board that violates a rule is
+     * rejected with HTTP 400 {@code VALIDATION_ERROR}.
      *
      * @param projectSlug The project slug
      * @param boardId The board ID
