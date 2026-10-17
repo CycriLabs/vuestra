@@ -371,7 +371,7 @@ securities.
 - Synchronizing only holidays such as `2026-12-25` or only today before the ECB publishes at
   about 16:00 CET succeeds without new rates; the run fails if the server returns no rates for
   days it has published, e.g. because of a wrong server URL or unknown currencies, and if its
-  latest rates are more than 3 weekdays old (stale data of a self-hosted server).
+  latest rates are more than 3 weekdays old (configurable; stale data of a self-hosted server).
 - Correct a rate by setting it in the direction of the base currency (`POST exchange-rates` with
   from EUR, to USD, date and rate); it becomes `MANUAL` and the synchronization does not overwrite
   it. A manual USD → EUR rate does not stop the synchronization of EUR → USD at that date.
