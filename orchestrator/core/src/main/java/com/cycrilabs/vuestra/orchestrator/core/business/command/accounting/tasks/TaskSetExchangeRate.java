@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.InvalidExchange
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -20,6 +21,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskSetExchangeRate extends ServiceTask {
     private final ExchangeRatesService exchangeRatesService;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     protected void execute() {
@@ -33,12 +35,17 @@ public class TaskSetExchangeRate extends ServiceTask {
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
             }
-            return;
         }
 
+        requestExecutionContext.setValidateOnly(validateOnly);
+
+        // the process reports only errors of the validating task to the caller, so the domain
+        // rules are checked there as well and not only when the rate is set
         try {
             final ExchangeRateDTO rate = exchangeRatesService.set(payload);
-            generalVariableAccessor.setProcessResult(rate);
+            if (!validateOnly) {
+                generalVariableAccessor.setProcessResult(rate);
+            }
         } catch (final InvalidExchangeRateException e) {
             throw new ProcessValidationError(e.getMessage());
         }

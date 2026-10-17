@@ -20,7 +20,7 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   `externalId`, `importId` and `lockedAttributes`. Subtypes: `Transaction`, `Valuation`, `Trade`.
 - **Auditing:** ledger entities are audited with Hibernate Envers (validity audit strategy,
   accounting `RevisionInfo`).
-- **Schema:** Flyway migrations `V1`–`V13` in `core/src/main/resources/db/migration/accounting`;
+- **Schema:** Flyway migrations `V1`–`V14` in `core/src/main/resources/db/migration/accounting`;
   data is migrated, never dropped.
 
 ## Institutions
@@ -172,9 +172,79 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 
 ## Exchange rates
 
-- Set, read, list (with filters) and delete exchange rates (from, to, date, rate).
+- A rate means `1 fromCurrency = rate toCurrency` and is valid from its date on until the next
+  rate of the pair. Its `source` is `MANUAL` or `SYNCHRONIZED` (read only).
+- **Set** a rate (`SetExchangeRateDTO`: from, to, date, rate): creates it or replaces the rate of
+  the same pair and date; it becomes `MANUAL`. Both currencies are required ISO 4217 codes and
+  must differ, the rate must be positive. Supports `validateOnly`.
+- **Read** single rates, **delete** rates and **list** them with the filters `fromCurrency`,
+  `toCurrency`, `date` (exact), `startDate` / `endDate` (inclusive), `source`, paging
+  (`$top`, `$skip`) and `$sort` by `fromCurrency`, `toCurrency`, `date`, `rate` or `source`
+  (default: pair and date). An unknown sort field or a start date after the end date is a 400.
 - Conversion uses the latest rate on or before the date, falls back to the inverse rate and
   rounds half-even; a missing rate is reported as an error.
+
+### Synchronization
+
+- Rates are read from the configured provider and saved as `SYNCHRONIZED` rates
+  `1 base currency = rate currency`. The provider `frankfurter` reads the reference rates of the
+  ECB (one rate per working day, no API key) from a Frankfurter server, the public instance or a
+  self-hosted one; further providers implement `ExchangeRateProvider`. `none` disables it.
+- **Scheduled** on working days at 17:00 Europe/Berlin for the last 7 days, so that failed runs
+  are repeated; it needs no user and no open frontend. **Manual** runs synchronize a date range
+  (default: the same window). Every run executes in the background, outside of the request and
+  process transaction: starting one returns the run with the status `RUNNING` at once, and its
+  progress and final counts are read from the run endpoint.
+- **Conflict policy: manual rates win.** A missing rate is created; a `SYNCHRONIZED` rate is
+  updated only if its value changed; a `MANUAL` rate of the same pair and date is never
+  overwritten and counted as skipped. A `MANUAL` rate of the inverse pair does not block the
+  synchronization, and conversions prefer the rate of the direct pair: a correction of a
+  synchronized rate must be entered in the direction of the base currency (e.g. EUR → USD).
+  Setting a synchronized rate makes it `MANUAL`; a deleted rate is created again by the next run.
+  Repeated runs are idempotent: rates are unique per pair and date and unchanged ones are skipped.
+- Every retrieved rate is validated (currencies, positive rate) and saved in a transaction of its
+  own, so a failing rate does not stop the others.
+- Only one run at a time; a second one is rejected and a scheduled one is skipped while another
+  is running.
+- The result reports status (`RUNNING`, `SUCCEEDED`, `COMPLETED_WITH_ERRORS`, `FAILED`), trigger,
+  provider, currencies, range, timestamps, the numbers of retrieved, created, updated, skipped
+  and failed rates and up to 20 error messages; it is logged and the running or last run can be
+  read. A provider that cannot be reached or answers invalidly fails the run.
+- If the range up to the latest day the provider has published rates for has a weekday (Monday
+  to Friday), every currency must have rates: a run without any rate fails with a message naming
+  the base currency, the currencies and the range (check the server URL and the currencies), and
+  every currency without rates adds an error and completes the run with errors. A range without
+  a publication day that the provider answers validly, e.g. only Saturdays and Sundays, TARGET
+  holidays or today before the ECB publishes at about 16:00 CET, succeeds without new rates.
+  Frankfurter answers a range after its latest published day with HTTP 404; its latest rates
+  (`/latest`) then report that day. A provider that answers with no rates at all (e.g. an HTTP
+  404 for a wrong server URL or unknown currencies) reports no latest day, so the whole range is
+  checked and the run fails.
+- The latest published day is trusted only if it is at most
+  `max-publication-gap-weekdays` (default 3) weekdays before the end of the range, or today if
+  that is earlier: the ECB publishes no rates on TARGET holidays (at most two weekdays in a row)
+  and the rates of today only at about 16:00 CET. An older latest day means that the data of the
+  provider is stale, e.g. a self-hosted server stopped importing: the run fails with a logged
+  message naming the latest available date; rates up to that day are still saved.
+- The last run is kept in memory, per instance and until the next start. The guard against
+  concurrent runs and the schedule are per instance too: the accounting service is expected to
+  run as a single instance; several instances would each run the schedule.
+
+### API
+
+| Purpose               | Orchestrator                                       | Accounting service           |
+|-----------------------|----------------------------------------------------|------------------------------|
+| List rates            | `GET /business/query/accounting/exchange-rates`    | `GET /exchange-rates`        |
+| Read a rate           | `GET /business/query/accounting/exchange-rates/{id}` | `GET /exchange-rates/{id}` |
+| Set a rate            | `POST /business/command/accounting/exchange-rates` | `PUT /exchange-rates`        |
+| Delete a rate         | `POST /business/command/accounting/exchange-rates/{id}/delete` | `DELETE /exchange-rates/{id}` |
+| Synchronize           | `POST /business/command/accounting/exchange-rates/sync` | `POST /exchange-rates/sync` |
+| Running or last run   | `GET /business/query/accounting/exchange-rates/sync` | `GET /exchange-rates/sync` |
+
+The synchronization request (`SyncExchangeRatesDTO`) has the optional `startDate` and `endDate`;
+the end date must not be in the future. The orchestrator rejects invalid requests, a disabled
+synchronization and a run while another one is running with 400 `VALIDATION_ERROR`; the
+accounting service answers the latter two with 503. Reading the run before any run is a 404.
 
 ## Reports
 
@@ -247,3 +317,12 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
 |--------------------------------------------------------|---------|--------------------------------------------|
 | `vuestra.accounting.reporting.currency`                | `EUR`   | currency of reports and new budgets        |
 | `vuestra.accounting.transfers.max-date-difference-days` | `4`     | maximum days between the legs of a transfer |
+| `vuestra.accounting.exchange-rates.sync.provider`     | `frankfurter` | exchange-rate provider; `none` disables the synchronization |
+| `vuestra.accounting.exchange-rates.sync.cron`         | `0 0 17 ? * MON-FRI` | schedule (Quartz cron); `off` disables only the schedule |
+| `vuestra.accounting.exchange-rates.sync.time-zone`    | `Europe/Berlin` | time zone of the schedule              |
+| `vuestra.accounting.exchange-rates.sync.base-currency` | reporting currency | currency of one unit of every synchronized rate |
+| `vuestra.accounting.exchange-rates.sync.currencies`   | currencies of accounts and securities | currencies to synchronize |
+| `vuestra.accounting.exchange-rates.sync.look-back-days` | `7`   | days before today a run covers by default  |
+| `vuestra.accounting.exchange-rates.sync.max-publication-gap-weekdays` | `3` | weekdays the latest rates of the provider may be older than the end of a range (or today) before the run fails as stale |
+| `vuestra.accounting.exchange-rates.sync.frankfurter.url` | `https://api.frankfurter.dev/v1` | Frankfurter server |
+| `vuestra.accounting.exchange-rates.sync.frankfurter.timeout` | `15S` | timeout of a request to the server |
