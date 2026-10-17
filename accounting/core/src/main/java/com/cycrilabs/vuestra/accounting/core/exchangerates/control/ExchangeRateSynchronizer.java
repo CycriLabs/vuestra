@@ -140,7 +140,7 @@ public class ExchangeRateSynchronizer {
 
         final ExchangeRateProvider.Rates retrieved =
                 provider.rates(baseCurrency, currencies, startDate, endDate);
-        run.retrieved(retrieved);
+        run.retrieved(retrieved, LocalDate.now(), config.maxPublicationGapWeekdays());
         for (final SetExchangeRateDTO rate : retrieved.rates()) {
             final String violation = validate(rate);
             if (violation != null) {

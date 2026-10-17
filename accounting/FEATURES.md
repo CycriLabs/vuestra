@@ -215,9 +215,17 @@ orchestrator (`/business/command/accounting/...`), queries through the orchestra
   the base currency, the currencies and the range (check the server URL and the currencies), and
   every currency without rates adds an error and completes the run with errors. A range without
   a publication day that the provider answers validly, e.g. only Saturdays and Sundays, TARGET
-  holidays or today before the ECB publishes at about 16:00 CET, succeeds without new rates. A
-  provider that answers with no rates at all (e.g. an HTTP 404 for a wrong server URL or unknown
-  currencies) reports no latest day, so the whole range is checked and the run fails.
+  holidays or today before the ECB publishes at about 16:00 CET, succeeds without new rates.
+  Frankfurter answers a range after its latest published day with HTTP 404; its latest rates
+  (`/latest`) then report that day. A provider that answers with no rates at all (e.g. an HTTP
+  404 for a wrong server URL or unknown currencies) reports no latest day, so the whole range is
+  checked and the run fails.
+- The latest published day is trusted only if it is at most
+  `max-publication-gap-weekdays` (default 3) weekdays before the end of the range, or today if
+  that is earlier: the ECB publishes no rates on TARGET holidays (at most two weekdays in a row)
+  and the rates of today only at about 16:00 CET. An older latest day means that the data of the
+  provider is stale, e.g. a self-hosted server stopped importing: the run fails with a logged
+  message naming the latest available date; rates up to that day are still saved.
 - The last run is kept in memory, per instance and until the next start. The guard against
   concurrent runs and the schedule are per instance too: the accounting service is expected to
   run as a single instance; several instances would each run the schedule.
@@ -315,5 +323,6 @@ accounting service answers the latter two with 503. Reading the run before any r
 | `vuestra.accounting.exchange-rates.sync.base-currency` | reporting currency | currency of one unit of every synchronized rate |
 | `vuestra.accounting.exchange-rates.sync.currencies`   | currencies of accounts and securities | currencies to synchronize |
 | `vuestra.accounting.exchange-rates.sync.look-back-days` | `7`   | days before today a run covers by default  |
+| `vuestra.accounting.exchange-rates.sync.max-publication-gap-weekdays` | `3` | weekdays the latest rates of the provider may be older than the end of a range (or today) before the run fails as stale |
 | `vuestra.accounting.exchange-rates.sync.frankfurter.url` | `https://api.frankfurter.dev/v1` | Frankfurter server |
 | `vuestra.accounting.exchange-rates.sync.frankfurter.timeout` | `15S` | timeout of a request to the server |

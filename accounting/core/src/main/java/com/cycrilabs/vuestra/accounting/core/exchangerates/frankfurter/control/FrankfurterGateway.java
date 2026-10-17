@@ -19,6 +19,7 @@ import jakarta.json.bind.JsonbBuilder;
 import jakarta.json.bind.JsonbException;
 
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviderException;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterLatestRates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterTimeSeries;
 
 /**
@@ -46,7 +47,9 @@ public class FrankfurterGateway {
 
     /**
      * Reads the rates of the currencies from the start to the end date; empty if Frankfurter has
-     * no rates for them, e.g. for a weekend or unknown currencies.
+     * no rates for them because the range starts after its latest published day or it does not
+     * know the currencies. For a range of only weekends or holidays, it returns the rates of the
+     * last day before.
      *
      * @throws ExchangeRateProviderException if Frankfurter cannot be reached or answers with an
      *         error or an invalid time series
@@ -66,6 +69,31 @@ public class FrankfurterGateway {
             return Optional.of(jsonb.fromJson(response.body(), FrankfurterTimeSeries.class));
         } catch (final JsonbException e) {
             throw unavailable("returned an invalid time series", e);
+        }
+    }
+
+    /**
+     * Reads the latest published rates of the currencies; empty if Frankfurter knows neither the
+     * base currency nor any of the currencies.
+     *
+     * @throws ExchangeRateProviderException if Frankfurter cannot be reached or answers with an
+     *         error or invalid rates
+     */
+    public Optional<FrankfurterLatestRates> latestRates(final String baseCurrency,
+            final Set<String> currencies) {
+        final String url = config.url() + "/latest?base=" + encode(baseCurrency) + "&symbols="
+                + encode(String.join(",", currencies));
+        final HttpResponse<String> response = get(url);
+        if (response.statusCode() == NOT_FOUND) {
+            return Optional.empty();
+        }
+        if (response.statusCode() != 200) {
+            throw unavailable("answered with status " + response.statusCode(), null);
+        }
+        try {
+            return Optional.of(jsonb.fromJson(response.body(), FrankfurterLatestRates.class));
+        } catch (final JsonbException e) {
+            throw unavailable("returned invalid latest rates", e);
         }
     }
 

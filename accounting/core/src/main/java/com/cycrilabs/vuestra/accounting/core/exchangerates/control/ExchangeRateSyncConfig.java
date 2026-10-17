@@ -54,4 +54,13 @@ public interface ExchangeRateSyncConfig {
      */
     @WithDefault("7")
     int lookBackDays();
+
+    /**
+     * Number of weekdays the latest rates of the provider may be older than the end of a
+     * synchronized range, or today if that is earlier, before the data of the provider is
+     * considered stale and the run fails. The ECB publishes no rates on TARGET holidays (at most
+     * two weekdays in a row) and the rates of a day only at about 16:00 CET.
+     */
+    @WithDefault("3")
+    int maxPublicationGapWeekdays();
 }

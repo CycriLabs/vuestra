@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider.Rates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviderException;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterLatestRates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterTimeSeries;
 
 class FrankfurterExchangeRateProviderTest {
@@ -41,6 +42,15 @@ class FrankfurterExchangeRateProviderTest {
         return JsonbBuilder.create().fromJson(json, FrankfurterTimeSeries.class);
     }
 
+    /**
+     * Answer of {@code /v1/latest?base=EUR&symbols=USD} with the rates of the given day.
+     */
+    private static FrankfurterLatestRates latest(final String date) {
+        return JsonbBuilder.create().fromJson("""
+                {"amount":1.0,"base":"EUR","date":"%s","rates":{"USD":1.1253}}"""
+                .formatted(date), FrankfurterLatestRates.class);
+    }
+
     @Test
     void mapsTheTimeSeriesToRatesOfTheBaseCurrencyWithinTheRange() {
         gateway.series = Optional.of(series(SERIES));
@@ -59,11 +69,41 @@ class FrankfurterExchangeRateProviderTest {
     }
 
     @Test
-    void returnsNoRatesIfFrankfurterHasNone() {
+    void returnsNoRatesIfFrankfurterKnowsNoneOfTheCurrencies() {
         gateway.series = Optional.empty();
+        gateway.latest = Optional.empty();
+
+        assertThat(provider.rates("EUR", Set.of("XYZ"), START, END))
+                .isEqualTo(new Rates(List.of(), null));
+    }
+
+    @Test
+    void reportsTheLatestPublishedDateForARangeAfterIt() {
+        // today before the publication: the range starts after the latest published day
+        gateway.series = Optional.empty();
+        gateway.latest = Optional.of(latest("2026-10-13"));
+
+        assertThat(provider.rates("EUR", Set.of("USD"), END, END))
+                .isEqualTo(new Rates(List.of(), LocalDate.of(2026, 10, 13)));
+    }
+
+    @Test
+    void reportsNoLatestDateIfTheLatestRatesAreWithinTheRange() {
+        gateway.series = Optional.empty();
+        gateway.latest = Optional.of(latest("2026-10-14"));
 
         assertThat(provider.rates("EUR", Set.of("USD"), START, END))
                 .isEqualTo(new Rates(List.of(), null));
+    }
+
+    @Test
+    void rejectsLatestRatesOfAnotherBaseCurrency() {
+        final FrankfurterLatestRates latest = latest("2026-10-13");
+        latest.setBase("USD");
+
+        assertThatThrownBy(() -> FrankfurterExchangeRateProvider.toLatestDate(latest, "EUR"))
+                .isInstanceOf(ExchangeRateProviderException.class)
+                .hasMessageContaining("USD instead of EUR");
     }
 
     @Test
@@ -114,6 +154,7 @@ class FrankfurterExchangeRateProviderTest {
 
     private static class FakeGateway extends FrankfurterGateway {
         private Optional<FrankfurterTimeSeries> series = Optional.empty();
+        private Optional<FrankfurterLatestRates> latest = Optional.empty();
         private List<Object> request;
 
         FakeGateway() {
@@ -126,6 +167,12 @@ class FrankfurterExchangeRateProviderTest {
                 final LocalDate endDate) {
             request = List.of(baseCurrency, currencies, startDate, endDate);
             return series;
+        }
+
+        @Override
+        public Optional<FrankfurterLatestRates> latestRates(final String baseCurrency,
+                final Set<String> currencies) {
+            return latest;
         }
     }
 }

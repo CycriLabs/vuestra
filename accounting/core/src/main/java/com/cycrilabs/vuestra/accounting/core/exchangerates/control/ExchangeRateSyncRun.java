@@ -45,19 +45,37 @@ public final class ExchangeRateSyncRun {
     }
 
     /**
-     * Counts the retrieved rates. If the range up to the latest date the provider has published
-     * rates for has a weekday, every currency must have a rate: the run is aborted if there is
-     * none at all and an error is added for every currency without rates. Without a reported
-     * latest date, the whole range is checked.
+     * Counts the retrieved rates and checks that they are complete. The latest date the provider
+     * has published rates for may be up to {@code maxPublicationGapWeekdays} weekdays before the
+     * end of the range, or today if that is earlier, e.g. because of holidays or because the
+     * rates of today are not published yet; otherwise the data of the provider is stale and the
+     * run fails. Up to the latest date, or the end of the range if the provider did not report
+     * it, every currency must have a rate if that part of the range has a weekday: the run fails
+     * if there is no rate at all and an error is added for every currency without rates.
+     *
+     * @param today the current date
+     * @param maxPublicationGapWeekdays the number of weekdays the latest date may be older
      */
-    public synchronized void retrieved(final ExchangeRateProvider.Rates retrieved) {
+    public synchronized void retrieved(final ExchangeRateProvider.Rates retrieved,
+            final LocalDate today, final int maxPublicationGapWeekdays) {
         final List<SetExchangeRateDTO> rates = retrieved.rates();
         result.setRetrieved(rates.size());
-        final LocalDate endDate = retrieved.latestDate() == null
-                                  || retrieved.latestDate().isAfter(result.getEndDate())
+        final LocalDate latestDate = retrieved.latestDate();
+        if (latestDate != null) {
+            final LocalDate expectedDate = result.getEndDate().isBefore(today)
+                                           ? result.getEndDate()
+                                           : today;
+            if (weekdaysAfter(latestDate, expectedDate) > maxPublicationGapWeekdays) {
+                abort("The exchange-rate data of " + result.getProvider() + " is stale: the "
+                        + "latest available date is " + latestDate + ", more than "
+                        + maxPublicationGapWeekdays + " weekdays before " + expectedDate);
+                return;
+            }
+        }
+        final LocalDate endDate = latestDate == null || latestDate.isAfter(result.getEndDate())
                                   ? result.getEndDate()
-                                  : retrieved.latestDate();
-        if (!hasWeekday(result.getStartDate(), endDate)) {
+                                  : latestDate;
+        if (weekdaysAfter(result.getStartDate().minusDays(1), endDate) == 0) {
             return;
         }
         final String range = " from " + result.getStartDate() + " to " + endDate;
@@ -147,14 +165,19 @@ public final class ExchangeRateSyncRun {
         return copy;
     }
 
-    private static boolean hasWeekday(final LocalDate startDate, final LocalDate endDate) {
-        for (LocalDate date = startDate; !date.isAfter(endDate); date = date.plusDays(1)) {
-            if (date.getDayOfWeek() != DayOfWeek.SATURDAY
-                    && date.getDayOfWeek() != DayOfWeek.SUNDAY) {
-                return true;
+    /**
+     * @return the number of weekdays after the date up to the end date, both excluding the date
+     *         and including the end date
+     */
+    static long weekdaysAfter(final LocalDate date, final LocalDate endDate) {
+        long weekdays = 0;
+        for (LocalDate day = date.plusDays(1); !day.isAfter(endDate); day = day.plusDays(1)) {
+            if (day.getDayOfWeek() != DayOfWeek.SATURDAY
+                    && day.getDayOfWeek() != DayOfWeek.SUNDAY) {
+                weekdays++;
             }
         }
-        return false;
+        return weekdays;
     }
 
     private void addError(final String message) {

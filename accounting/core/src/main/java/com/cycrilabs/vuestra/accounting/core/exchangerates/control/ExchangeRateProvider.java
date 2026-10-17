@@ -31,7 +31,9 @@ public interface ExchangeRateProvider {
      * @param rates the rates within the range
      * @param latestDate the latest day up to the end of the range the provider has published
      *         rates for, also before the range, e.g. if the range has only holidays or only today
-     *         before the publication; {@code null} if the provider did not report it
+     *         before the publication; {@code null} if the provider did not report it, e.g.
+     *         because it does not know the currencies. The synchronization fails if it is too
+     *         old, see {@code vuestra.accounting.exchange-rates.sync.max-publication-gap-weekdays}.
      */
     record Rates(List<SetExchangeRateDTO> rates, LocalDate latestDate) {
     }

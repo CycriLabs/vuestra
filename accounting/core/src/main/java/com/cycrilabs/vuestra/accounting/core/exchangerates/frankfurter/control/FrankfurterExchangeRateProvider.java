@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviderException;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterLatestRates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.frankfurter.entity.FrankfurterTimeSeries;
 
 /**
@@ -39,7 +40,30 @@ public class FrankfurterExchangeRateProvider implements ExchangeRateProvider {
             final LocalDate startDate, final LocalDate endDate) {
         return gateway.timeSeries(baseCurrency, currencies, startDate, endDate)
                 .map(series -> toRates(series, baseCurrency, startDate, endDate))
-                .orElseGet(() -> new Rates(List.of(), null));
+                .orElseGet(() -> new Rates(List.of(),
+                        latestDateBefore(baseCurrency, currencies, startDate)));
+    }
+
+    /**
+     * Frankfurter has no rates for a range that starts after its latest published day, e.g. today
+     * before the publication, nor for unknown currencies. Its latest rates tell both apart: they
+     * are of a day before the range only in the first case.
+     *
+     * @return the latest published day if it is before the start date; otherwise {@code null}
+     */
+    private LocalDate latestDateBefore(final String baseCurrency, final Set<String> currencies,
+            final LocalDate startDate) {
+        return gateway.latestRates(baseCurrency, currencies)
+                .map(latest -> toLatestDate(latest, baseCurrency))
+                .filter(date -> date.isBefore(startDate))
+                .orElse(null);
+    }
+
+    static LocalDate toLatestDate(final FrankfurterLatestRates latest, final String baseCurrency) {
+        if (!baseCurrency.equals(latest.getBase())) {
+            throw invalid("latest rates of " + latest.getBase() + " instead of " + baseCurrency);
+        }
+        return parse(latest.getDate());
     }
 
     /**
