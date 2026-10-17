@@ -32,6 +32,13 @@ public class KanbanBoardDTO extends BaseDTO {
     private String description;
 
     /**
+     * Filter string limiting which of the project's issues appear on this board at all, using
+     * the syntax of swimlane filter strings. If null, all issues of the project appear on the
+     * board.
+     */
+    private String filterString;
+
+    /**
      * Reference to the workflow whose states are used as board columns, always the current
      * workflow of the project.
      */

@@ -8,6 +8,7 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Mappings;
+import org.mapstruct.Named;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
@@ -48,7 +49,8 @@ public interface KanbanBoardMapper {
             @Mapping(target = "swimlanes", ignore = true),
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
-            @Mapping(target = "updated", ignore = true)
+            @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "filterString", qualifiedByName = "blankToNull")
     })
     KanbanBoard fromDTO(final CreateKanbanBoardDTO dto);
 
@@ -63,9 +65,19 @@ public interface KanbanBoardMapper {
             @Mapping(target = "swimlanes", ignore = true),
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
-            @Mapping(target = "updated", ignore = true)
+            @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "filterString", qualifiedByName = "blankToNull")
     })
     void patchEntity(final UpdateKanbanBoardDTO dto, @MappingTarget final KanbanBoard entity);
+
+    /**
+     * Maps a blank board filter string to {@code null}, the board then shows all issues of the
+     * project.
+     */
+    @Named("blankToNull")
+    default String blankToNull(final String filterString) {
+        return filterString == null || filterString.isBlank() ? null : filterString;
+    }
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "board" })
     KanbanBoardSwimlaneDTO toDTO(final KanbanBoardSwimlane entity);

@@ -43,8 +43,9 @@ public interface ProjectKanbanBoardsQueryResource {
             @PathParam("boardId") final UUID boardId);
 
     /**
-     * Get the issues shown on a Kanban board, grouped by swimlane and workflow state. A board
-     * whose stored swimlane filter is invalid is rejected with HTTP 400.
+     * Get the issues shown on a Kanban board, i.e. those matching the board's filter string,
+     * grouped by swimlane and workflow state. A board whose stored board or swimlane filter is
+     * invalid is rejected with HTTP 400.
      *
      * @param projectSlug The project slug
      * @param boardId The board ID

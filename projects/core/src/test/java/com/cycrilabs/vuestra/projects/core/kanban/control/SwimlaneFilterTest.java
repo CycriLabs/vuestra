@@ -102,7 +102,7 @@ class SwimlaneFilterTest {
         assertThatThrownBy(() -> SwimlaneFilter.parse("type:BUG milestone:v1"))
                 .isInstanceOf(InvalidKanbanBoardException.class)
                 .hasMessageContaining("unknown key \"milestone\"")
-                .hasMessageContaining("Invalid swimlane filter \"type:BUG milestone:v1\"");
+                .hasMessageContaining("Invalid filter \"type:BUG milestone:v1\"");
     }
 
     @Test

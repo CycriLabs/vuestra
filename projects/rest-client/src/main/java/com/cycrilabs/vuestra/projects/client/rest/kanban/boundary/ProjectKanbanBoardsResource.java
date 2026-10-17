@@ -29,14 +29,15 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
  * <p>
  * Kanban boards provide a visual way to manage workflow states and track issues.
  * Each board is linked to a workflow, and its columns represent workflow states.
- * Boards can define swimlanes to group issues based on filter criteria.
+ * Boards can define a filter limiting the issues shown on the board and swimlanes to group these
+ * issues based on filter criteria.
  */
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public interface ProjectKanbanBoardsResource {
     /**
-     * Create a new Kanban board for the project. Invalid swimlane filter strings are rejected
-     * with HTTP 400, see {@link #update} for their syntax.
+     * Create a new Kanban board for the project. Invalid board or swimlane filter strings are
+     * rejected with HTTP 400, see {@link #update} for their syntax.
      *
      * @param projectSlug the project slug
      * @param payload the board creation data including workflow reference and optional swimlanes
@@ -63,7 +64,7 @@ public interface ProjectKanbanBoardsResource {
      * Retrieve a specific Kanban board by its ID.
      * <p>
      * The returned board includes:
-     * - Board configuration (name, description, workflow reference)
+     * - Board configuration (name, description, filter string, workflow reference)
      * - List of visible state IDs (columns)
      * - List of swimlane configurations with filter strings
      *
@@ -79,14 +80,14 @@ public interface ProjectKanbanBoardsResource {
     /**
      * Retrieve the issues shown on a Kanban board.
      * <p>
-     * The result contains the project's issues in the visible states of the board, grouped by
-     * swimlane and state:
+     * The result contains the project's issues in the visible states of the board that match the
+     * board's filter string (all of them if the board has none), grouped by swimlane and state:
      * - Swimlanes in position order, followed by a default swimlane (without ID and name) holding
      *   the issues that match no swimlane filter
      * - An issue appears in the first swimlane whose filter it matches only
      * - Each swimlane lists every visible state in workflow order with its issues
      * <p>
-     * A board whose stored swimlane filter is invalid is rejected with HTTP 400.
+     * A board whose stored board or swimlane filter is invalid is rejected with HTTP 400.
      *
      * @param projectSlug the project slug
      * @param boardId the unique identifier of the board
@@ -101,14 +102,15 @@ public interface ProjectKanbanBoardsResource {
      * Update a Kanban board's configuration.
      * <p>
      * This endpoint allows updating:
-     * - Board name and description
+     * - Board name, description and filter string, a blank filter string removes the filter
      * - Which workflow states are visible as columns
      * - Swimlane configurations and filter strings
      * <p>
-     * Swimlane filter strings consist of whitespace separated {@code key:value[,value...]} terms
-     * with the keys {@code assignee}, {@code type} and {@code priority}, e.g.
-     * {@code assignee:jdoe priority:HIGH,URGENT type:BUG}. Invalid filter strings are rejected
-     * with HTTP 400.
+     * Board and swimlane filter strings consist of whitespace separated
+     * {@code key:value[,value...]} terms with the keys {@code assignee}, {@code type} and
+     * {@code priority}, e.g. {@code assignee:jdoe priority:HIGH,URGENT type:BUG}. The board filter
+     * string limits the issues shown on the board, the swimlane filter strings group these
+     * issues. Invalid filter strings are rejected with HTTP 400.
      *
      * @param projectSlug the project slug
      * @param boardId the unique identifier of the board

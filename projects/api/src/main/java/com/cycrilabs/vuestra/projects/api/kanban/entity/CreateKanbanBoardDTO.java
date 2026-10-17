@@ -27,6 +27,17 @@ public class CreateKanbanBoardDTO {
     private String description;
 
     /**
+     * Filter string limiting which of the project's issues appear on this board at all. It uses
+     * the syntax of swimlane filter strings: terms separated by whitespace, each of the form
+     * {@code key:value[,value...]} with the keys {@code assignee}, {@code type} and
+     * {@code priority}. An issue matches if it has one of the values of every term, e.g.
+     * {@code assignee:jdoe priority:HIGH,URGENT type:BUG}. Keys, types and priorities are
+     * case-insensitive, assignees are not, and each key may be used once. If null or blank,
+     * all issues of the project appear on the board.
+     */
+    private String filterString;
+
+    /**
      * Reference to the workflow whose states are used as board columns. Must be the workflow of
      * the project.
      */

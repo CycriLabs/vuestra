@@ -14,8 +14,9 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardException;
 
 /**
- * The parsed filter string of a Kanban board swimlane. The filter string consists of terms
- * separated by whitespace, each term has the form {@code key:value[,value...]}, e.g.
+ * The parsed filter string of a Kanban board swimlane or of a Kanban board, whose filter limits
+ * the issues shown on the board before they are put into swimlanes. The filter string consists of
+ * terms separated by whitespace, each term has the form {@code key:value[,value...]}, e.g.
  * {@code assignee:jdoe priority:HIGH,URGENT type:BUG}. The supported keys are:
  * <ul>
  *     <li>{@code assignee}: the assignee of the issue, compared case-sensitively,</li>
@@ -31,6 +32,10 @@ import com.cycrilabs.vuestra.projects.api.kanban.entity.InvalidKanbanBoardExcept
  */
 public record SwimlaneFilter(Set<String> assignees, Set<IssueType> types,
                              Set<IssuePriority> priorities) {
+    /**
+     * The filter matching all issues, e.g. of a board without filter string.
+     */
+    public static final SwimlaneFilter ALL = new SwimlaneFilter(Set.of(), Set.of(), Set.of());
     private static final String KEY_ASSIGNEE = "assignee";
     private static final String KEY_TYPE = "type";
     private static final String KEY_PRIORITY = "priority";
@@ -38,14 +43,14 @@ public record SwimlaneFilter(Set<String> assignees, Set<IssueType> types,
     /**
      * Parses the given filter string.
      *
-     * @param filterString the filter string of a swimlane
+     * @param filterString the filter string of a swimlane or board
      * @return the parsed filter
      * @throws InvalidKanbanBoardException if the filter string is blank or does not follow the
      *                                     syntax
      */
     public static SwimlaneFilter parse(final String filterString) {
         if (filterString == null || filterString.isBlank()) {
-            throw new InvalidKanbanBoardException("The swimlane filter string must not be blank.");
+            throw new InvalidKanbanBoardException("The filter string must not be blank.");
         }
         Set<String> assignees = Set.of();
         Set<IssueType> types = Set.of();
@@ -115,6 +120,6 @@ public record SwimlaneFilter(Set<String> assignees, Set<IssueType> types,
     private static InvalidKanbanBoardException invalid(final String filterString,
             final String reason) {
         return new InvalidKanbanBoardException(MessageFormat.format(
-                "Invalid swimlane filter \"{0}\": {1}.", filterString, reason));
+                "Invalid filter \"{0}\": {1}.", filterString, reason));
     }
 }

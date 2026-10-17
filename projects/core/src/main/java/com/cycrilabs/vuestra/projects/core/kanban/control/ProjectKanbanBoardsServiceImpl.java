@@ -15,7 +15,6 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
-import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.boundary.ProjectKanbanBoardsService;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardDTO;
 import com.cycrilabs.vuestra.projects.api.kanban.entity.CreateKanbanBoardSwimlaneDTO;
@@ -68,6 +67,7 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
         final List<KanbanBoardColumnSetting> columnSettings =
                 KanbanBoardValidator.validateColumnSettings(workflow.getStates(),
                         payload.getColumnSettings());
+        KanbanBoardValidator.validateFilterString(payload.getFilterString());
         KanbanBoardValidator.validateNewSwimlanes(payload.getSwimlanes());
 
         final KanbanBoard entity = mapper.fromDTO(payload);
@@ -112,11 +112,9 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
                 .toList();
         final List<IssueDTO> issues = columnStateIds.isEmpty()
                 ? List.of()
-                : issuesRepository.findByFilter(projectSlug, IssuesRequestDTO.builder()
-                                // a non-positive top loads all issues of the board
-                                .top(0)
-                                .workflowStates(Set.copyOf(columnStateIds))
-                                .build())
+                : issuesRepository.findByFilter(projectSlug,
+                                KanbanBoardIssuesGrouping.issuesRequest(columnStateIds,
+                                        board.getFilterString()))
                         .map(issueMapper::toDTO)
                         .toList();
         return KanbanBoardIssuesGrouping.group(columnStateIds, board.getSwimlanes(), issues);
@@ -141,6 +139,7 @@ public class ProjectKanbanBoardsServiceImpl implements ProjectKanbanBoardsServic
                 ? null
                 : KanbanBoardValidator.validateColumnSettings(workflowStates,
                         payload.getColumnSettings());
+        KanbanBoardValidator.validateFilterString(payload.getFilterString());
         if (payload.getSwimlanes() != null) {
             KanbanBoardValidator.validateSwimlanes(swimlaneIds(entity), payload.getSwimlanes());
         }
