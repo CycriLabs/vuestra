@@ -13,6 +13,8 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface SecurityMapper {
+    @BeanMapping(ignoreUnmappedSourceProperties = { "priceSyncLastAttemptAt",
+            "priceSyncLastSuccessAt", "priceSyncLastError" })
     @Mapping(target = "latestPrice", ignore = true)
     @Mapping(target = "latestPriceDate", ignore = true)
     @Mapping(target = "latestPriceTime", ignore = true)

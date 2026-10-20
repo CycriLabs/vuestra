@@ -25,6 +25,7 @@ import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
 import jakarta.json.bind.JsonbException;
 
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
@@ -154,7 +155,8 @@ public class YFinanceGateway {
 
     private static void requireOk(final HttpResponse<String> response, final String action) {
         if (response.statusCode() == TOO_MANY_REQUESTS) {
-            throw unavailable("rejected the " + action + " because of too many requests", null);
+            throw new MarketDataRateLimitException(
+                    "Yahoo Finance rejected the " + action + " because of too many requests");
         }
         if (response.statusCode() != 200) {
             throw unavailable(action + " failed with status " + response.statusCode(), null);
