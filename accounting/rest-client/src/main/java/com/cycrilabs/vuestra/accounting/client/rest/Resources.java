@@ -21,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.Transa
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transfers.boundary.TransfersResource;
 import com.cycrilabs.vuestra.accounting.client.rest.valuations.boundary.AccountValuationsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.watchlist.boundary.WatchlistResource;
 
 @Path("/")
 public interface Resources {
@@ -65,6 +66,9 @@ public interface Resources {
 
     @Path("securities")
     SecuritiesResource securities();
+
+    @Path("watchlist")
+    WatchlistResource watchlist();
 
     @Path("market-data")
     MarketDataResource marketData();

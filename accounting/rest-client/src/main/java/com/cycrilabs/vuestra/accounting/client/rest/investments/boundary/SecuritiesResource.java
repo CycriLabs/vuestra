@@ -39,7 +39,8 @@ public interface SecuritiesResource {
             @NotNull @Valid final UpdateSecurityDTO payload);
 
     /**
-     * Deletes the security together with its prices; a security with trades cannot be deleted.
+     * Deletes the security together with its prices and its watchlist entry; a security with
+     * trades cannot be deleted.
      */
     @DELETE
     @Path("{id}")

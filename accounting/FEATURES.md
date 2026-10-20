@@ -274,7 +274,13 @@ accounting service answers the latter two with 503. Reading the run before any r
 - **Securities:** create, update, delete, search and read securities (ticker, name, ISIN,
   exchange MIC, country, currency, asset class and sub class); set and list prices per date. The
   ISIN is validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
-  Only a security without trades can be deleted; its prices are deleted with it.
+  Only a security without trades can be deleted; its prices and its watchlist entry are deleted
+  with it.
+- **Watchlist:** follow securities without holding them. Each security is watched at most once;
+  adding a watched security again returns its existing entry. The entries are listed ordered by
+  ticker with the security and the time it was added (`created`). So far only the accounting
+  service exposes the watchlist: `GET /watchlist`, `POST /watchlist` with `{ "securityId": … }`
+  (201) and `DELETE /watchlist/{securityId}` (204; 404 if the security is not watched).
 - **Asset classes:** COMMODITY, EQUITY, FIXED_INCOME, LIQUIDITY, REAL_ESTATE; **sub classes:**
   BOND, CASH, COMMODITY, CRYPTOCURRENCY, ETF, MUTUAL_FUND, PRECIOUS_METAL, PRIVATE_EQUITY, STOCK.
   Class and sub class are independent of each other.
