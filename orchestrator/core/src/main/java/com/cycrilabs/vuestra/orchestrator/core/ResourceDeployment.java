@@ -16,6 +16,7 @@ public class ResourceDeployment {
     public void createDeployment(@Observes final CamundaEngineStartupEvent event) {
         repositoryService.createDeployment()
                 .addClasspathResource("bpmn-7/accounting/add-entry-tag.bpmn")
+                .addClasspathResource("bpmn-7/accounting/add-watchlist-entry.bpmn")
                 .addClasspathResource("bpmn-7/accounting/apply-draft-transaction.bpmn")
                 .addClasspathResource("bpmn-7/accounting/apply-rule.bpmn")
                 .addClasspathResource("bpmn-7/accounting/attach-receipt.bpmn")
@@ -46,6 +47,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/reconcile-account.bpmn")
                 .addClasspathResource("bpmn-7/accounting/reject-transfer.bpmn")
                 .addClasspathResource("bpmn-7/accounting/remove-entry-tag.bpmn")
+                .addClasspathResource("bpmn-7/accounting/remove-watchlist-entry.bpmn")
                 .addClasspathResource("bpmn-7/accounting/set-exchange-rate.bpmn")
                 .addClasspathResource("bpmn-7/accounting/set-security-price.bpmn")
                 .addClasspathResource("bpmn-7/accounting/synchronize-exchange-rates.bpmn")

@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TagsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TransactionsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.TransfersQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.WatchlistQueryResource;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -45,6 +46,7 @@ public class AccountingQueryResourceImpl implements AccountingQueryResource {
     private final MerchantsQueryResource merchantsResource;
     private final TagsQueryResource tagsResource;
     private final EntryTagsQueryResource entryTagsResource;
+    private final WatchlistQueryResource watchlistResource;
 
     @Override
     public AccountsQueryResource accounts() {
@@ -134,5 +136,10 @@ public class AccountingQueryResourceImpl implements AccountingQueryResource {
     @Override
     public EntryTagsQueryResource entryTags() {
         return entryTagsResource;
+    }
+
+    @Override
+    public WatchlistQueryResource watchlist() {
+        return watchlistResource;
     }
 }

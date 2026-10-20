@@ -61,4 +61,7 @@ public interface AccountingQueryResource {
 
     @Path("entries/{entryId}/tags")
     EntryTagsQueryResource entryTags();
+
+    @Path("watchlist")
+    WatchlistQueryResource watchlist();
 }
