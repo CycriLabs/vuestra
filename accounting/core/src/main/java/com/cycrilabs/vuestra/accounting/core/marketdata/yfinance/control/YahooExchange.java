@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.control;
 
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -10,52 +11,62 @@ import java.util.Optional;
  * exchange with an own code, e.g. {@code GER}.
  */
 enum YahooExchange {
-    NASDAQ("XNAS", "", "NMS", "NGM", "NCM", "NAS"),
-    NYSE("XNYS", "", "NYQ"),
-    NYSE_AMERICAN("XASE", "", "ASE"),
-    NYSE_ARCA("ARCX", "", "PCX"),
-    CBOE_BZX("BATS", "", "BTS"),
-    OTC_MARKETS("OTCM", "", "PNK", "OQB", "OQX"),
-    XETRA("XETR", ".DE", "GER"),
-    FRANKFURT("XFRA", ".F", "FRA"),
-    STUTTGART("XSTU", ".SG", "STU"),
-    MUNICH("XMUN", ".MU", "MUN"),
-    DUESSELDORF("XDUS", ".DU", "DUS"),
-    HAMBURG("XHAM", ".HM", "HAM"),
-    BERLIN("XBER", ".BE", "BER"),
-    HANOVER("XHAN", ".HA", "HAN"),
-    VIENNA("XWBO", ".VI", "VIE"),
-    SIX("XSWX", ".SW", "EBS"),
-    LONDON("XLON", ".L", "LSE"),
-    PARIS("XPAR", ".PA", "PAR"),
-    AMSTERDAM("XAMS", ".AS", "AMS"),
-    BRUSSELS("XBRU", ".BR", "BRU"),
-    LISBON("XLIS", ".LS", "LIS"),
-    MILAN("XMIL", ".MI", "MIL"),
-    MADRID("XMAD", ".MC", "MCE"),
-    DUBLIN("XDUB", ".IR", "ISE"),
-    COPENHAGEN("XCSE", ".CO", "CPH"),
-    STOCKHOLM("XSTO", ".ST", "STO"),
-    OSLO("XOSL", ".OL", "OSL"),
-    HELSINKI("XHEL", ".HE", "HEL"),
-    TORONTO("XTSE", ".TO", "TOR"),
-    TSX_VENTURE("XTSX", ".V", "VAN"),
-    AUSTRALIA("XASX", ".AX", "ASX"),
-    HONG_KONG("XHKG", ".HK", "HKG"),
-    TOKYO("XJPX", ".T", "JPX");
+    NASDAQ("XNAS", "", "America/New_York", "NMS", "NGM", "NCM", "NAS"),
+    NYSE("XNYS", "", "America/New_York", "NYQ"),
+    NYSE_AMERICAN("XASE", "", "America/New_York", "ASE"),
+    NYSE_ARCA("ARCX", "", "America/New_York", "PCX"),
+    CBOE_BZX("BATS", "", "America/New_York", "BTS"),
+    OTC_MARKETS("OTCM", "", "America/New_York", "PNK", "OQB", "OQX"),
+    XETRA("XETR", ".DE", "Europe/Berlin", "GER"),
+    FRANKFURT("XFRA", ".F", "Europe/Berlin", "FRA"),
+    STUTTGART("XSTU", ".SG", "Europe/Berlin", "STU"),
+    MUNICH("XMUN", ".MU", "Europe/Berlin", "MUN"),
+    DUESSELDORF("XDUS", ".DU", "Europe/Berlin", "DUS"),
+    HAMBURG("XHAM", ".HM", "Europe/Berlin", "HAM"),
+    BERLIN("XBER", ".BE", "Europe/Berlin", "BER"),
+    HANOVER("XHAN", ".HA", "Europe/Berlin", "HAN"),
+    VIENNA("XWBO", ".VI", "Europe/Vienna", "VIE"),
+    SIX("XSWX", ".SW", "Europe/Zurich", "EBS"),
+    LONDON("XLON", ".L", "Europe/London", "LSE"),
+    PARIS("XPAR", ".PA", "Europe/Paris", "PAR"),
+    AMSTERDAM("XAMS", ".AS", "Europe/Amsterdam", "AMS"),
+    BRUSSELS("XBRU", ".BR", "Europe/Brussels", "BRU"),
+    LISBON("XLIS", ".LS", "Europe/Lisbon", "LIS"),
+    MILAN("XMIL", ".MI", "Europe/Rome", "MIL"),
+    MADRID("XMAD", ".MC", "Europe/Madrid", "MCE"),
+    DUBLIN("XDUB", ".IR", "Europe/Dublin", "ISE"),
+    COPENHAGEN("XCSE", ".CO", "Europe/Copenhagen", "CPH"),
+    STOCKHOLM("XSTO", ".ST", "Europe/Stockholm", "STO"),
+    OSLO("XOSL", ".OL", "Europe/Oslo", "OSL"),
+    HELSINKI("XHEL", ".HE", "Europe/Helsinki", "HEL"),
+    TORONTO("XTSE", ".TO", "America/Toronto", "TOR"),
+    TSX_VENTURE("XTSX", ".V", "America/Toronto", "VAN"),
+    AUSTRALIA("XASX", ".AX", "Australia/Sydney", "ASX"),
+    HONG_KONG("XHKG", ".HK", "Asia/Hong_Kong", "HKG"),
+    TOKYO("XJPX", ".T", "Asia/Tokyo", "JPX");
 
     private final String operatingMic;
     private final String suffix;
+    private final ZoneId zone;
     private final List<String> codes;
 
-    YahooExchange(final String operatingMic, final String suffix, final String... codes) {
+    YahooExchange(final String operatingMic, final String suffix, final String zone,
+            final String... codes) {
         this.operatingMic = operatingMic;
         this.suffix = suffix;
+        this.zone = ZoneId.of(zone);
         this.codes = List.of(codes);
     }
 
     String operatingMic() {
         return operatingMic;
+    }
+
+    /**
+     * Time zone of the exchange, which decides the trading day of a price.
+     */
+    ZoneId zone() {
+        return zone;
     }
 
     static Optional<YahooExchange> byCode(final String code) {

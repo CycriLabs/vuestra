@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.control;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 
 import jakarta.json.JsonNumber;
@@ -9,6 +10,7 @@ import jakarta.json.JsonString;
 import jakarta.json.JsonValue;
 
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 
 /**
  * Flattens the quote summary of Yahoo Finance, like yfinance does for {@code Ticker.info}. The
@@ -23,12 +25,38 @@ final class QuoteSummary {
      * The figures of the summary; empty if it has no result.
      */
     static Optional<YFinanceInfo> toInfo(final String symbol, final JsonObject body) {
+        return result(body).map(result -> flatten(symbol, result));
+    }
+
+    /**
+     * The current price of the summary; empty if it has no result.
+     */
+    static Optional<YFinancePrice> toPrice(final String symbol, final JsonObject body) {
+        return result(body).map(result -> {
+            final JsonObject price = module(result, "price");
+            final YFinancePrice quote = new YFinancePrice();
+            quote.setSymbol(symbol);
+            quote.setExchange(text(price, "exchange"));
+            quote.setCurrency(text(price, "currency"));
+            quote.setRegularMarketPrice(number(price, "regularMarketPrice"));
+            // seconds since the epoch
+            final BigDecimal time = number(price, "regularMarketTime");
+            quote.setRegularMarketTime(time == null ? null
+                    : Instant.ofEpochSecond(time.longValue()));
+            return quote;
+        });
+    }
+
+    private static Optional<JsonObject> result(final JsonObject body) {
         final JsonObject summary = body.getJsonObject("quoteSummary");
         if (summary == null || summary.isNull("result")
                 || summary.getJsonArray("result").isEmpty()) {
             return Optional.empty();
         }
-        final JsonObject result = summary.getJsonArray("result").getJsonObject(0);
+        return Optional.of(summary.getJsonArray("result").getJsonObject(0));
+    }
+
+    private static YFinanceInfo flatten(final String symbol, final JsonObject result) {
         final JsonObject price = module(result, "price");
         final JsonObject detail = module(result, "summaryDetail");
         final JsonObject statistics = module(result, "defaultKeyStatistics");
@@ -64,7 +92,7 @@ final class QuoteSummary {
         info.setProfitMargins(firstNonNull(number(financial, "profitMargins"),
                 number(statistics, "profitMargins")));
         info.setReturnOnEquity(number(financial, "returnOnEquity"));
-        return Optional.of(info);
+        return info;
     }
 
     private static JsonObject module(final JsonObject result, final String name) {

@@ -2,6 +2,9 @@ package com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.control;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -18,12 +21,14 @@ import jakarta.inject.Inject;
 import io.quarkus.cache.CacheResult;
 
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
 
 /**
@@ -35,6 +40,8 @@ public class YFinanceMarketDataProvider implements MarketDataProvider {
     public static final String ID = "yfinance";
 
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+    private static final String PENCE = "GBp";
+    private static final String POUND = "GBP";
     private static final Map<String, String> COUNTRY_CODES = Arrays
             .stream(Locale.getISOCountries())
             .collect(Collectors.toMap(
@@ -80,6 +87,12 @@ public class YFinanceMarketDataProvider implements MarketDataProvider {
     public Optional<SecurityFundamentalsDTO> fundamentals(final InstrumentIdentity identity) {
         final String symbol = symbol(identity);
         return gateway.info(symbol).map(info -> toFundamentals(symbol, info));
+    }
+
+    @Override
+    @CacheResult(cacheName = "market-data-quote")
+    public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
+        return gateway.price(symbol(identity)).flatMap(YFinanceMarketDataProvider::toQuote);
     }
 
     /**
@@ -179,6 +192,31 @@ public class YFinanceMarketDataProvider implements MarketDataProvider {
         dto.setIndustry(info.getIndustry());
         dto.setRetrievedAt(Instant.now(clock));
         return dto;
+    }
+
+    /**
+     * A quote without a price, a time or an ISO 4217 currency is left out. Prices in pence
+     * ({@code GBp}) are converted to pounds.
+     */
+    private static Optional<QuoteDTO> toQuote(final YFinancePrice price) {
+        final boolean pence = PENCE.equals(price.getCurrency());
+        final String currency = pence ? POUND : currency(price.getCurrency());
+        if (price.getRegularMarketPrice() == null || price.getRegularMarketTime() == null
+                || currency == null) {
+            return Optional.empty();
+        }
+        final ZoneId zone = Optional.ofNullable(price.getExchange())
+                .flatMap(YahooExchange::byCode)
+                .map(YahooExchange::zone)
+                .orElse(ZoneOffset.UTC);
+        final QuoteDTO dto = new QuoteDTO();
+        dto.setProvider(ID);
+        dto.setPrice(pence ? price.getRegularMarketPrice().movePointLeft(2)
+                : price.getRegularMarketPrice());
+        dto.setCurrency(currency);
+        dto.setPriceTime(price.getRegularMarketTime());
+        dto.setPriceDate(LocalDate.ofInstant(price.getRegularMarketTime(), zone));
+        return Optional.of(dto);
     }
 
     /**

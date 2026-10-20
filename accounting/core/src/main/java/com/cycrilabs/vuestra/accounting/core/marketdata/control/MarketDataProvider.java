@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 
 /**
@@ -29,4 +30,10 @@ public interface MarketDataProvider {
      * {@code securityId} of the result is left to the caller.
      */
     Optional<SecurityFundamentalsDTO> fundamentals(InstrumentIdentity identity);
+
+    /**
+     * Reads the current price of a security; empty if the provider does not know it or has no
+     * price for it.
+     */
+    Optional<QuoteDTO> quote(InstrumentIdentity identity);
 }
