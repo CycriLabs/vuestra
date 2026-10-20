@@ -15,6 +15,8 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 public interface SecurityMapper {
     @Mapping(target = "latestPrice", ignore = true)
     @Mapping(target = "latestPriceDate", ignore = true)
+    @Mapping(target = "latestPriceTime", ignore = true)
+    @Mapping(target = "latestPriceSource", ignore = true)
     SecurityDTO toDTO(final Security entity);
 
     /**
@@ -30,6 +32,8 @@ public interface SecurityMapper {
             "currency", "creator", "created", "updated" })
     @Mapping(source = "price", target = "latestPrice")
     @Mapping(source = "date", target = "latestPriceDate")
+    @Mapping(source = "priceTime", target = "latestPriceTime")
+    @Mapping(source = "source", target = "latestPriceSource")
     void patchLatestPrice(final SecurityPrice price, @MappingTarget final SecurityDTO dto);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "id", "creator", "created", "updated" })

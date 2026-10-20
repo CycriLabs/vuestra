@@ -6,6 +6,7 @@ import java.util.UUID;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -34,6 +35,18 @@ public interface SecuritiesService {
      * it.
      */
     SecurityPriceDTO setPrice(UUID securityId, SetSecurityPriceDTO payload)
+            throws DataNotFoundException;
+
+    /**
+     * Sets a price retrieved from a market-data provider. A manual price of the day is kept, a
+     * provider price of the day is replaced only by a newer one; the investment accounts holding
+     * the security are recalculated if the price is stored.
+     *
+     * @param payload a valid price
+     * @return the price of the security on the day after applying the given one, i.e. the given
+     * one or the kept existing one
+     */
+    SecurityPriceDTO setProviderPrice(UUID securityId, SetProviderSecurityPriceDTO payload)
             throws DataNotFoundException;
 
     ListDTO<SecurityPriceDTO> readPrices(UUID securityId, LocalDate startDate, LocalDate endDate)

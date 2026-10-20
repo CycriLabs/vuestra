@@ -12,7 +12,7 @@ import lombok.Setter;
 
 /**
  * Sets the closing price of a security on a day in the currency of the security; an existing
- * price of that day is replaced.
+ * price of that day is replaced. The price is a {@link SecurityPriceDTO#MANUAL_SOURCE manual} one.
  */
 @Getter
 @Setter

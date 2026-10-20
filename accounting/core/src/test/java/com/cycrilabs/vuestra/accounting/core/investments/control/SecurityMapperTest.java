@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.investments.control;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -15,6 +16,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 
 class SecurityMapperTest {
     private static final LocalDate DAY = LocalDate.of(2026, 10, 5);
+    private static final Instant PRICE_TIME = Instant.parse("2026-10-05T15:30:00Z");
 
     private final SecurityMapper mapper = new SecurityMapperImpl();
 
@@ -34,6 +36,8 @@ class SecurityMapperTest {
         price.setDate(DAY);
         price.setPrice(new BigDecimal("197.28"));
         price.setCurrency("EUR");
+        price.setPriceTime(PRICE_TIME);
+        price.setSource("yfinance");
         return price;
     }
 
@@ -48,6 +52,8 @@ class SecurityMapperTest {
         assertThat(dto.getExchangeOperatingMic()).isEqualTo("XETR");
         assertThat(dto.getLatestPrice()).isEqualByComparingTo("197.28");
         assertThat(dto.getLatestPriceDate()).isEqualTo(DAY);
+        assertThat(dto.getLatestPriceTime()).isEqualTo(PRICE_TIME);
+        assertThat(dto.getLatestPriceSource()).isEqualTo("yfinance");
     }
 
     @Test
@@ -57,6 +63,8 @@ class SecurityMapperTest {
         assertThat(dto.getTicker()).isEqualTo("SAP");
         assertThat(dto.getLatestPrice()).isNull();
         assertThat(dto.getLatestPriceDate()).isNull();
+        assertThat(dto.getLatestPriceTime()).isNull();
+        assertThat(dto.getLatestPriceSource()).isNull();
     }
 
     @Test
@@ -69,5 +77,7 @@ class SecurityMapperTest {
         assertThat(dto.getDate()).isEqualTo(DAY);
         assertThat(dto.getPrice()).isEqualByComparingTo("197.28");
         assertThat(dto.getCurrency()).isEqualTo("EUR");
+        assertThat(dto.getPriceTime()).isEqualTo(PRICE_TIME);
+        assertThat(dto.getSource()).isEqualTo("yfinance");
     }
 }
