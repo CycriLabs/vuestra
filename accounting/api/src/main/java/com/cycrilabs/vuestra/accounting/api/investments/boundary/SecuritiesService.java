@@ -17,7 +17,8 @@ public interface SecuritiesService {
     void update(UUID id, UpdateSecurityDTO payload) throws DataNotFoundException;
 
     /**
-     * Deletes the security together with its prices. A security with trades cannot be deleted.
+     * Deletes the security together with its prices and its watchlist entry. A security with
+     * trades cannot be deleted.
      */
     void delete(UUID id) throws DataNotFoundException;
 

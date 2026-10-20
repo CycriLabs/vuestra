@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.Transa
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transfers.boundary.TransfersResource;
 import com.cycrilabs.vuestra.accounting.client.rest.valuations.boundary.AccountValuationsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.watchlist.boundary.WatchlistResource;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -39,6 +40,7 @@ public class AccountingResourceImpl implements Resources {
     private final ReportsResource reportsResource;
     private final BudgetsResource budgetsResource;
     private final SecuritiesResource securitiesResource;
+    private final WatchlistResource watchlistResource;
     private final MarketDataResource marketDataResource;
     private final AccountTradesResource accountTradesResource;
     private final RulesResource rulesResource;
@@ -121,6 +123,11 @@ public class AccountingResourceImpl implements Resources {
     @Override
     public SecuritiesResource securities() {
         return securitiesResource;
+    }
+
+    @Override
+    public WatchlistResource watchlist() {
+        return watchlistResource;
     }
 
     @Override

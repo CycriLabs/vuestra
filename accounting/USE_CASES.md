@@ -300,7 +300,8 @@ Create each security once (`POST securities`), shared by both brokerage accounts
 
 The ISIN is validated and unique, so a security cannot be created twice. Find it later with the
 search on ticker, name or ISIN. A security created by mistake can be deleted
-(`POST securities/{id}/delete`) as long as it has no trades; its prices are deleted with it.
+(`POST securities/{id}/delete`) as long as it has no trades; its prices and its watchlist entry
+are deleted with it.
 
 ### 5.2 Manual buys and sells
 
