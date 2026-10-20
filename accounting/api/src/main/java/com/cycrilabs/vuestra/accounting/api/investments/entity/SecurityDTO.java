@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.investments.entity;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
@@ -33,4 +34,12 @@ public class SecurityDTO extends BaseDTO {
      */
     private BigDecimal latestPrice;
     private LocalDate latestPriceDate;
+    /**
+     * Time the provider quoted the latest price at; {@code null} for a manual price.
+     */
+    private Instant latestPriceTime;
+    /**
+     * {@link SecurityPriceDTO#MANUAL_SOURCE} or the id of the provider of the latest price.
+     */
+    private String latestPriceSource;
 }

@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.investments.control;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -16,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
@@ -149,24 +152,56 @@ public class SecuritiesServiceImpl implements SecuritiesService {
             throws DataNotFoundException {
         final Security security = repository.findSecurity(securityId);
         final SecurityPrice price = repository.findPrice(security, payload.getDate())
-                .orElseGet(() -> {
-                    final SecurityPrice created = new SecurityPrice();
-                    created.setSecurity(security);
-                    created.setDate(payload.getDate());
-                    created.setCurrency(security.getCurrency());
-                    return created;
-                });
-        price.setPrice(payload.getPrice());
+                .orElseGet(() -> newPrice(security, payload.getDate()));
+        storePrice(price, payload.getPrice(), null, SecurityPriceDTO.MANUAL_SOURCE);
+        return mapper.toDTO(price);
+    }
+
+    @Override
+    public SecurityPriceDTO setProviderPrice(final UUID securityId,
+            final SetProviderSecurityPriceDTO payload) throws DataNotFoundException {
+        if (SecurityPriceDTO.MANUAL_SOURCE.equals(payload.getSource())) {
+            throw new InvalidInvestmentException("A provider price cannot have the source "
+                    + SecurityPriceDTO.MANUAL_SOURCE);
+        }
+        final Security security = repository.findSecurity(securityId);
+        final SecurityPrice existing =
+                repository.findPrice(security, payload.getDate()).orElse(null);
+        final SecurityPricePolicy.Decision decision =
+                SecurityPricePolicy.decide(existing, payload.getPriceTime());
+        if (decision == SecurityPricePolicy.Decision.KEEP_MANUAL
+                || decision == SecurityPricePolicy.Decision.KEEP_NEWER) {
+            return mapper.toDTO(existing);
+        }
+        final SecurityPrice price = decision == SecurityPricePolicy.Decision.CREATE
+                                    ? newPrice(security, payload.getDate())
+                                    : existing;
+        storePrice(price, payload.getPrice(), payload.getPriceTime(), payload.getSource());
+        return mapper.toDTO(price);
+    }
+
+    private static SecurityPrice newPrice(final Security security, final LocalDate date) {
+        final SecurityPrice price = new SecurityPrice();
+        price.setSecurity(security);
+        price.setDate(date);
+        price.setCurrency(security.getCurrency());
+        return price;
+    }
+
+    private void storePrice(final SecurityPrice price, final BigDecimal value,
+            final Instant priceTime, final String source) {
+        price.setPrice(value);
+        price.setPriceTime(priceTime);
+        price.setSource(source);
         if (price.getId() == null) {
             repository.persist(price);
         }
 
         // the market value of all accounts holding the security changes from the price date on
-        repository.findAccountsTrading(security)
+        repository.findAccountsTrading(price.getSecurity())
                 .stream()
                 .sorted()
-                .forEach(accountId -> balanceSync.recalculate(accountId, payload.getDate()));
-        return mapper.toDTO(price);
+                .forEach(accountId -> balanceSync.recalculate(accountId, price.getDate()));
     }
 
     @Override

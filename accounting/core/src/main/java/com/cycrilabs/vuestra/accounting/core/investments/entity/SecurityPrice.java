@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.investments.entity;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 
 import jakarta.persistence.Column;
@@ -17,6 +18,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
 /**
@@ -57,4 +59,13 @@ public class SecurityPrice extends BaseEntity {
     @NotNull
     @Column(length = 3)
     private String currency;
+    /**
+     * Time the provider quoted the price at; {@code null} for a manual price.
+     */
+    private Instant priceTime;
+    /**
+     * {@link SecurityPriceDTO#MANUAL_SOURCE} or the id of the market-data provider.
+     */
+    @NotNull
+    private String source;
 }
