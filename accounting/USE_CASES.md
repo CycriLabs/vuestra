@@ -350,7 +350,7 @@ investment account with kind `INTEREST` or `FEE`.
 ### 5.6 Prices and portfolio
 
 Without prices, holdings are valued with the latest trade price. To see current values, set
-prices from time to time (`POST securities/{id}/prices` with date and price), e.g. at the end of
+prices from time to time (`PUT securities/{id}/prices` with date and price), e.g. at the end of
 each month.
 
 The portfolio of each Depot (`GET accounts/{accountId}/investments/portfolio`) shows cash,

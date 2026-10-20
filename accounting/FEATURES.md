@@ -276,6 +276,10 @@ accounting service answers the latter two with 503. Reading the run before any r
   ISIN is validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
   Only a security without trades can be deleted; its prices and its watchlist entry are deleted
   with it.
+- **Prices:** each price records its source (`MANUAL` or the id of a market-data provider) and,
+  for a provider price, the time it was quoted at; securities expose the latest price with its
+  time and source. A provider price never overwrites a manual price of the same day; a newer
+  provider price of the same day replaces the older one.
 - **Watchlist:** follow securities without holding them. Each security is watched at most once;
   adding a watched security again returns its existing entry. The entries are listed ordered by
   ticker with the security and the time it was added (`createdAt`). So far only the accounting
