@@ -278,7 +278,7 @@ accounting service answers the latter two with 503. Reading the run before any r
   with it.
 - **Watchlist:** follow securities without holding them. Each security is watched at most once;
   adding a watched security again returns its existing entry. The entries are listed ordered by
-  ticker with the security and the time it was added (`created`). So far only the accounting
+  ticker with the security and the time it was added (`createdAt`). So far only the accounting
   service exposes the watchlist: `GET /watchlist`, `POST /watchlist` with `{ "securityId": … }`
   (201) and `DELETE /watchlist/{securityId}` (204; 404 if the security is not watched).
 - **Asset classes:** COMMODITY, EQUITY, FIXED_INCOME, LIQUIDITY, REAL_ESTATE; **sub classes:**

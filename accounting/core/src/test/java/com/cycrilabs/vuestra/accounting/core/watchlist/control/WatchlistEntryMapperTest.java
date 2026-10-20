@@ -37,5 +37,6 @@ class WatchlistEntryMapperTest {
         assertThat(dto.getSecurity()).isSameAs(securityDTO);
         assertThat(dto.getCreator()).isEqualTo("alice");
         assertThat(dto.getCreated()).isEqualTo(ADDED);
+        assertThat(dto.getCreatedAt()).isEqualTo(ADDED);
     }
 }

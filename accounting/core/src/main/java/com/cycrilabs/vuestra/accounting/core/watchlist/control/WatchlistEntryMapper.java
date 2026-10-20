@@ -19,5 +19,6 @@ public interface WatchlistEntryMapper {
     @Mapping(source = "entity.creator", target = "creator")
     @Mapping(source = "entity.created", target = "created")
     @Mapping(source = "entity.updated", target = "updated")
+    @Mapping(source = "entity.created", target = "createdAt")
     WatchlistEntryDTO toDTO(final WatchlistEntry entity, final SecurityDTO security);
 }
