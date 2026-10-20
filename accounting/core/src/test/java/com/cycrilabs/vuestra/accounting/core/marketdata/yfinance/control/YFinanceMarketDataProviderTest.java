@@ -3,23 +3,29 @@ package com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
+import java.io.StringReader;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import jakarta.json.Json;
+
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
 
 class YFinanceMarketDataProviderTest {
@@ -157,9 +163,99 @@ class YFinanceMarketDataProviderTest {
         assertThat(result.getTrailingPe()).isEqualByComparingTo("28.93");
     }
 
+    @Test
+    void readsTheQuoteOfASecurity() {
+        gateway.prices.put("SAP.DE", """
+                {"quoteSummary": {"result": [{"price": {"maxAge": 1,
+                    "regularMarketChangePercent": {"raw": 0.0071, "fmt": "0.71%"},
+                    "regularMarketTime": 1792164900,
+                    "priceHint": {"raw": 2, "fmt": "2", "longFmt": "2"},
+                    "regularMarketPrice": {"raw": 197.28, "fmt": "197.28"},
+                    "exchange": "GER", "exchangeName": "XETRA", "marketState": "REGULAR",
+                    "quoteType": "EQUITY", "symbol": "SAP.DE", "shortName": "SAP SE",
+                    "longName": "SAP SE", "currency": "EUR", "currencySymbol": "€"}}],
+                    "error": null}}
+                """);
+
+        final QuoteDTO result = provider.quote(new InstrumentIdentity("SAP", "XETR", null))
+                .orElseThrow();
+
+        assertThat(result.getPrice()).isEqualByComparingTo("197.28");
+        assertThat(result.getCurrency()).isEqualTo("EUR");
+        assertThat(result.getPriceTime()).isEqualTo(Instant.parse("2026-10-16T15:35:00Z"));
+        assertThat(result.getPriceDate()).isEqualTo(LocalDate.parse("2026-10-16"));
+        assertThat(result.getProvider()).isEqualTo("yfinance");
+    }
+
+    @Test
+    void convertsAQuoteInPenceToPounds() {
+        gateway.prices.put("VOD.L", """
+                {"quoteSummary": {"result": [{"price": {"maxAge": 1,
+                    "regularMarketTime": 1792164916,
+                    "priceHint": {"raw": 2, "fmt": "2", "longFmt": "2"},
+                    "regularMarketPrice": {"raw": 72.38, "fmt": "72.38"},
+                    "exchange": "LSE", "exchangeName": "LSE", "marketState": "REGULAR",
+                    "quoteType": "EQUITY", "symbol": "VOD.L",
+                    "shortName": "VODAFONE GROUP PLC ORD USD0.20", "longName": "Vodafone Group Plc",
+                    "currency": "GBp", "currencySymbol": "£"}}], "error": null}}
+                """);
+
+        final QuoteDTO result = provider.quote(new InstrumentIdentity("VOD", "XLON", null))
+                .orElseThrow();
+
+        assertThat(result.getPrice()).isEqualByComparingTo("0.7238");
+        assertThat(result.getCurrency()).isEqualTo("GBP");
+        assertThat(result.getPriceTime()).isEqualTo(Instant.parse("2026-10-16T15:35:16Z"));
+    }
+
+    @Test
+    void datesAQuoteByTheTradingDayOfItsExchange() {
+        gateway.prices.put("BHP.AX", """
+                {"quoteSummary": {"result": [{"price": {"maxAge": 1,
+                    "regularMarketTime": 1791847800,
+                    "regularMarketPrice": {"raw": 41.12, "fmt": "41.12"},
+                    "exchange": "ASX", "exchangeName": "ASX", "quoteType": "EQUITY",
+                    "symbol": "BHP.AX", "currency": "AUD"}}], "error": null}}
+                """);
+
+        final QuoteDTO result = provider.quote(new InstrumentIdentity("BHP", "XASX", null))
+                .orElseThrow();
+
+        // 23:30 UTC is already the next morning in Sydney
+        assertThat(result.getPriceTime()).isEqualTo(Instant.parse("2026-10-12T23:30:00Z"));
+        assertThat(result.getPriceDate()).isEqualTo(LocalDate.parse("2026-10-13"));
+    }
+
+    @Test
+    void hasNoQuoteOfAnUnknownSecurity() {
+        gateway.prices.put("NOPE", """
+                {"quoteSummary": {"result": null, "error": {"code": "Not Found",
+                    "description": "Quote not found for symbol: NOPE"}}}
+                """);
+
+        assertThat(provider.quote(new InstrumentIdentity("NOPE", null, null))).isEmpty();
+        // a symbol Yahoo Finance answers with 404
+        assertThat(provider.quote(new InstrumentIdentity("MISSING", null, null))).isEmpty();
+    }
+
+    @Test
+    void hasNoQuoteWithoutPrice() {
+        gateway.prices.put("SAP.DE", """
+                {"quoteSummary": {"result": [{"price": {"maxAge": 1,
+                    "regularMarketPrice": {}, "exchange": "GER", "currency": "EUR"}}],
+                    "error": null}}
+                """);
+
+        assertThat(provider.quote(new InstrumentIdentity("SAP", "XETR", null))).isEmpty();
+    }
+
     private static class FakeGateway extends YFinanceGateway {
         private List<YFinanceQuote> quotes = List.of();
         private final Map<String, YFinanceInfo> infos = new HashMap<>();
+        /**
+         * Recorded bodies of the quote summary by symbol.
+         */
+        private final Map<String, String> prices = new HashMap<>();
 
         FakeGateway() {
             super(null);
@@ -173,6 +269,12 @@ class YFinanceMarketDataProviderTest {
         @Override
         public Optional<YFinanceInfo> info(final String symbol) {
             return Optional.ofNullable(infos.get(symbol));
+        }
+
+        @Override
+        public Optional<YFinancePrice> price(final String symbol) {
+            return Optional.ofNullable(prices.get(symbol)).flatMap(body -> QuoteSummary.toPrice(
+                    symbol, Json.createReader(new StringReader(body)).readObject()));
         }
     }
 }

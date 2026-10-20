@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.json.Json;
@@ -26,6 +27,7 @@ import jakarta.json.bind.JsonbException;
 
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceSearchResult;
 
@@ -44,8 +46,9 @@ public class YFinanceGateway {
      */
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
             + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
-    private static final String MODULES = String.join(",", "price", "summaryDetail",
+    private static final String INFO_MODULES = String.join(",", "price", "summaryDetail",
             "defaultKeyStatistics", "financialData", "assetProfile");
+    private static final String PRICE_MODULES = "price";
     private static final int UNAUTHORIZED = 401;
     private static final int NOT_FOUND = 404;
     private static final int TOO_MANY_REQUESTS = 429;
@@ -83,26 +86,38 @@ public class YFinanceGateway {
      * Reads the key figures of a symbol; empty if Yahoo Finance does not know it.
      */
     public Optional<YFinanceInfo> info(final String symbol) {
-        HttpResponse<String> response = quoteSummary(symbol);
+        return quoteSummary(symbol, INFO_MODULES, body -> QuoteSummary.toInfo(symbol, body));
+    }
+
+    /**
+     * Reads the current price of a symbol; empty if Yahoo Finance does not know it.
+     */
+    public Optional<YFinancePrice> price(final String symbol) {
+        return quoteSummary(symbol, PRICE_MODULES, body -> QuoteSummary.toPrice(symbol, body));
+    }
+
+    private <T> Optional<T> quoteSummary(final String symbol, final String modules,
+            final Function<JsonObject, Optional<T>> parser) {
+        HttpResponse<String> response = quoteSummaryRequest(symbol, modules);
         if (response.statusCode() == UNAUTHORIZED) {
             // the crumb expired with the session cookie
             crumb = null;
-            response = quoteSummary(symbol);
+            response = quoteSummaryRequest(symbol, modules);
         }
         if (response.statusCode() == NOT_FOUND) {
             return Optional.empty();
         }
         requireOk(response, "lookup of " + symbol);
         try (JsonReader reader = Json.createReader(new StringReader(response.body()))) {
-            return QuoteSummary.toInfo(symbol, reader.readObject());
+            return parser.apply(reader.readObject());
         } catch (final JsonException | ClassCastException e) {
             throw unavailable("returned an invalid quote summary", e);
         }
     }
 
-    private HttpResponse<String> quoteSummary(final String symbol) {
+    private HttpResponse<String> quoteSummaryRequest(final String symbol, final String modules) {
         return get(config.apiUrl() + "/v10/finance/quoteSummary/" + encode(symbol) + "?modules="
-                + MODULES + "&crumb=" + encode(crumb()));
+                + modules + "&crumb=" + encode(crumb()));
     }
 
     private synchronized String crumb() {
