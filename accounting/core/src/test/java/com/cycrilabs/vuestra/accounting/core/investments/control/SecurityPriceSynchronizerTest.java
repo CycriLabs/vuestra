@@ -1,0 +1,323 @@
+package com.cycrilabs.vuestra.accounting.core.investments.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncFailureDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncStatus;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataRateLimitException;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
+
+class SecurityPriceSynchronizerTest {
+    private static final LocalDate DAY = LocalDate.of(2026, 10, 16);
+    private static final Instant CLOSE = Instant.parse("2026-10-16T15:30:00Z");
+    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 18, 0);
+
+    private final FakeProvider provider = new FakeProvider();
+    private final FakeStore store = new FakeStore();
+    private final SecurityPriceSynchronizer synchronizer =
+            new SecurityPriceSynchronizer(null, store);
+
+    private static QuoteDTO quote(final String price, final String currency) {
+        final QuoteDTO quote = new QuoteDTO();
+        quote.setPrice(new BigDecimal(price));
+        quote.setCurrency(currency);
+        quote.setPriceDate(DAY);
+        quote.setPriceTime(CLOSE);
+        quote.setProvider(FakeProvider.ID);
+        return quote;
+    }
+
+    private static SecurityPriceSyncTarget target(final String ticker) {
+        return new SecurityPriceSyncTarget(UUID.randomUUID(), ticker, "EUR",
+                new InstrumentIdentity(ticker, "XETR", null));
+    }
+
+    private SecurityPriceSyncDTO synchronize(final Set<UUID> securityIds) {
+        final SecurityPriceSyncRun run = new SecurityPriceSyncRun(
+                SecurityPriceSyncTrigger.MANUAL, FakeProvider.ID, STARTED);
+        synchronizer.synchronize(run, provider, securityIds);
+        return run.finish(STARTED.plusSeconds(5));
+    }
+
+    @Test
+    void storesTheQuotesOfTheSelectedSecuritiesAsPricesOfTheirDay() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        final SecurityPriceSyncTarget bmw = store.add(target("BMW"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.quotes.put("BMW", quote("78.12", "EUR"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+        assertThat(result.getSecurities()).isEqualTo(2);
+        assertThat(result.getSucceeded()).isEqualTo(2);
+        assertThat(store.prices.get(sap.securityId()))
+                .extracting(SetProviderSecurityPriceDTO::getDate,
+                        SetProviderSecurityPriceDTO::getPrice,
+                        SetProviderSecurityPriceDTO::getPriceTime,
+                        SetProviderSecurityPriceDTO::getSource)
+                .containsExactly(tuple(DAY, new BigDecimal("201.50"), CLOSE, FakeProvider.ID));
+        assertThat(store.prices.get(bmw.securityId()))
+                .extracting(SetProviderSecurityPriceDTO::getPrice)
+                .containsExactly(new BigDecimal("78.12"));
+        assertThat(store.attempts.keySet()).containsExactlyInAnyOrder(sap.securityId(),
+                bmw.securityId());
+        assertThat(store.attempts.values()).containsOnly(Optional.empty());
+    }
+
+    @Test
+    void synchronizesOnlyTheGivenSecurities() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), false);
+        store.add(target("BMW"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.quotes.put("BMW", quote("78.12", "EUR"));
+        final UUID unknown = UUID.randomUUID();
+
+        final SecurityPriceSyncDTO result =
+                synchronize(new LinkedHashSet<>(List.of(sap.securityId(), unknown)));
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.PARTIALLY_FAILED);
+        assertThat(result.getSecurities()).isEqualTo(2);
+        assertThat(result.getSucceeded()).isEqualTo(1);
+        assertThat(result.getFailures())
+                .extracting(SecurityPriceSyncFailureDTO::getSecurityId,
+                        SecurityPriceSyncFailureDTO::getTicker)
+                .containsExactly(tuple(unknown, null));
+        assertThat(provider.requested).containsExactly("SAP");
+        assertThat(store.prices).containsOnlyKeys(sap.securityId());
+    }
+
+    @Test
+    void continuesAfterAFailingSecurity() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        final SecurityPriceSyncTarget bmw = store.add(target("BMW"), true);
+        final SecurityPriceSyncTarget vow = store.add(target("VOW3"), true);
+        provider.failures.put("SAP",
+                new MarketDataUnavailableException("Yahoo Finance is not reachable"));
+        provider.quotes.put("VOW3", quote("95.00", "EUR"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.PARTIALLY_FAILED);
+        assertThat(result.getSucceeded()).isEqualTo(1);
+        assertThat(result.getFailed()).isEqualTo(2);
+        assertThat(result.getError()).isNull();
+        assertThat(result.getFailures())
+                .extracting(SecurityPriceSyncFailureDTO::getTicker,
+                        SecurityPriceSyncFailureDTO::getMessage)
+                .containsExactlyInAnyOrder(tuple("SAP", "Yahoo Finance is not reachable"),
+                        tuple("BMW", "fake returned no price"));
+        assertThat(store.prices).containsOnlyKeys(vow.securityId());
+        assertThat(store.attempts).containsEntry(sap.securityId(),
+                        Optional.of("Yahoo Finance is not reachable"))
+                .containsEntry(bmw.securityId(), Optional.of("fake returned no price"))
+                .containsEntry(vow.securityId(), Optional.empty());
+    }
+
+    @Test
+    void stopsAtARateLimit() {
+        store.add(target("SAP"), true);
+        store.add(target("BMW"), true);
+        store.add(target("VOW3"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.failures.put("BMW", new MarketDataRateLimitException(
+                "Yahoo Finance rejected the lookup because of too many requests"));
+        provider.quotes.put("VOW3", quote("95.00", "EUR"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(provider.requested).containsExactly("SAP", "BMW");
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.PARTIALLY_FAILED);
+        assertThat(result.getSucceeded()).isEqualTo(1);
+        assertThat(result.getFailed()).isEqualTo(1);
+        assertThat(result.getError()).contains("too many requests")
+                .contains("1 securities were not synchronized");
+        assertThat(store.attempts).hasSize(2);
+    }
+
+    @Test
+    void failsIfTheFirstSecurityIsRateLimited() {
+        store.add(target("SAP"), true);
+        provider.failures.put("SAP", new MarketDataRateLimitException("too many requests"));
+
+        assertThat(synchronize(null).getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+    }
+
+    @Test
+    void rejectsQuotesInAnotherCurrency() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("230.00", "USD"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+        assertThat(store.prices).isEmpty();
+        assertThat(store.attempts.get(sap.securityId())).hasValueSatisfying(
+                error -> assertThat(error).contains("USD").contains("EUR"));
+    }
+
+    @Test
+    void countsPricesThatCannotBeSavedAsFailed() {
+        store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        store.saveFailure = new IllegalStateException("database unavailable");
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+        assertThat(result.getFailures()).extracting(SecurityPriceSyncFailureDTO::getMessage)
+                .containsExactly("database unavailable");
+    }
+
+    @Test
+    void succeedsWithoutSelectedSecurities() {
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+        assertThat(result.getSecurities()).isZero();
+    }
+
+    @Test
+    void convertsQuotesToPrices() {
+        final SecurityPriceSyncTarget sap = target("SAP");
+
+        final SetProviderSecurityPriceDTO price =
+                SecurityPriceSynchronizer.toPrice(quote("201.50", "EUR"), sap, "yfinance");
+
+        assertThat(price.getDate()).isEqualTo(DAY);
+        assertThat(price.getPrice()).isEqualByComparingTo("201.50");
+        assertThat(price.getPriceTime()).isEqualTo(CLOSE);
+        assertThat(price.getSource()).isEqualTo("yfinance");
+    }
+
+    @Test
+    void rejectsQuotesWithoutPositivePriceOrTime() {
+        final SecurityPriceSyncTarget sap = target("SAP");
+        final QuoteDTO zero = quote("0", "EUR");
+        final QuoteDTO withoutTime = quote("201.50", "EUR");
+        withoutTime.setPriceTime(null);
+
+        assertThatThrownBy(() -> SecurityPriceSynchronizer.toPrice(zero, sap, "yfinance"))
+                .isInstanceOf(SecurityPriceSynchronizer.InvalidQuoteException.class);
+        assertThatThrownBy(() -> SecurityPriceSynchronizer.toPrice(withoutTime, sap, "yfinance"))
+                .isInstanceOf(SecurityPriceSynchronizer.InvalidQuoteException.class);
+    }
+
+    private static class FakeProvider implements MarketDataProvider {
+        static final String ID = "fake";
+
+        private final Map<String, QuoteDTO> quotes = new HashMap<>();
+        private final Map<String, RuntimeException> failures = new HashMap<>();
+        private final List<String> requested = new ArrayList<>();
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        @Override
+        public List<InstrumentDTO> search(final String query, final int limit) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<InstrumentDTO> instrument(final String symbol) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<SecurityFundamentalsDTO> fundamentals(final InstrumentIdentity identity) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
+            requested.add(identity.ticker());
+            if (failures.containsKey(identity.ticker())) {
+                throw failures.get(identity.ticker());
+            }
+            return Optional.ofNullable(quotes.get(identity.ticker()));
+        }
+    }
+
+    private static class FakeStore extends SecurityPriceSyncStore {
+        private final Map<UUID, SecurityPriceSyncTarget> securities = new LinkedHashMap<>();
+        private final Set<UUID> selected = new LinkedHashSet<>();
+        private final Map<UUID, List<SetProviderSecurityPriceDTO>> prices = new HashMap<>();
+        /**
+         * Recorded attempts by security; the error is empty if the attempt succeeded.
+         */
+        private final Map<UUID, Optional<String>> attempts = new HashMap<>();
+        private RuntimeException saveFailure;
+
+        FakeStore() {
+            super(null, null, null);
+        }
+
+        SecurityPriceSyncTarget add(final SecurityPriceSyncTarget target,
+                final boolean watched) {
+            securities.put(target.securityId(), target);
+            if (watched) {
+                selected.add(target.securityId());
+            }
+            return target;
+        }
+
+        @Override
+        public Set<UUID> selectedSecurityIds() {
+            return new LinkedHashSet<>(selected);
+        }
+
+        @Override
+        public List<SecurityPriceSyncTarget> targets(final Collection<UUID> securityIds) {
+            return securityIds.stream()
+                    .filter(securities::containsKey)
+                    .map(securities::get)
+                    .toList();
+        }
+
+        @Override
+        public SecurityPriceDTO setPrice(final UUID securityId,
+                final SetProviderSecurityPriceDTO price) {
+            if (saveFailure != null) {
+                throw saveFailure;
+            }
+            prices.computeIfAbsent(securityId, id -> new ArrayList<>()).add(price);
+            return new SecurityPriceDTO();
+        }
+
+        @Override
+        public void recordAttempt(final UUID securityId, final Instant attemptedAt,
+                final String error) {
+            attempts.put(securityId, Optional.ofNullable(error));
+        }
+    }
+}

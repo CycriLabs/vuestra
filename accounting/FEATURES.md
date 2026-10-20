@@ -280,6 +280,14 @@ accounting service answers the latter two with 503. Reading the run before any r
   for a provider price, the time it was quoted at; securities expose the latest price with its
   time and source. A provider price never overwrites a manual price of the same day; a newer
   provider price of the same day replaces the older one.
+- **Price synchronization:** reads the quotes of the watched securities (or of given securities)
+  from the configured market-data provider and stores each as the provider price of its trading
+  day by the rules above; existing prices are never deleted. A quote in another currency than
+  the security's is rejected. Every security records its last attempt, last success and last
+  error. A failing security does not stop the run; a rate limit of the provider does. Only one
+  run is active at a time; it reports trigger, status (`RUNNING`, `SUCCEEDED`,
+  `PARTIALLY_FAILED`, `FAILED`), start and end, the number of selected, succeeded and failed
+  securities and the failures. It is not exposed through the API yet.
 - **Watchlist:** follow securities without holding them. Each security is watched at most once;
   adding a watched security again returns its existing entry. The entries are listed ordered by
   ticker with the security and the time it was added (`createdAt`). So far only the accounting

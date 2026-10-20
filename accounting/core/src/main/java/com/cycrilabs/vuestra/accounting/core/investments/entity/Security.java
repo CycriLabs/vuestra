@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.investments.entity;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +12,9 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.Getter;
 import lombok.Setter;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
@@ -62,4 +67,17 @@ public class Security extends BaseEntity {
     private AssetClass assetClass;
     @Enumerated(EnumType.STRING)
     private AssetSubClass assetSubClass;
+    /**
+     * Time the price synchronization last tried to read the price; {@code null} if never.
+     */
+    private Instant priceSyncLastAttemptAt;
+    /**
+     * Time the price synchronization last read and applied the price; {@code null} if never.
+     */
+    private Instant priceSyncLastSuccessAt;
+    /**
+     * Reason the last attempt of the price synchronization failed; {@code null} if it succeeded.
+     */
+    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
+    private String priceSyncLastError;
 }
