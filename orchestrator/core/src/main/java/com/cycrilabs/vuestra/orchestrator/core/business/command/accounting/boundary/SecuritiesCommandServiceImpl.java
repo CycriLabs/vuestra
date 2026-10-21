@@ -10,7 +10,9 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
@@ -21,6 +23,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.bounda
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateSecurityProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.DeleteSecurityProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.SetSecurityPriceProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.SynchronizeSecurityPricesProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateSecurityProcess;
 
 @RequiredArgsConstructor
@@ -53,5 +56,11 @@ public class SecuritiesCommandServiceImpl implements SecuritiesCommandService {
             final ProcessRequestDTO<SetSecurityPriceDTO> request) {
         return processStarter.startProcess(SetSecurityPriceProcess.class, request,
                 Map.of(ProcessConstants.ENTITY_ID, id));
+    }
+
+    @Override
+    public ProcessResponseDTO<SecurityPriceSyncDTO> synchronizePrices(
+            final ProcessRequestDTO<SyncSecurityPricesDTO> request) {
+        return processStarter.startProcess(SynchronizeSecurityPricesProcess.class, request);
     }
 }
