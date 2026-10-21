@@ -42,6 +42,7 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
                         .businessType(filter.getBusinessType())
                         .businessIdentifier(filter.getBusinessIdentifier())
                         .status(filter.getStatus())
+                        .excludeDeleted(filter.isExcludeDeleted())
                         .build());
     }
 

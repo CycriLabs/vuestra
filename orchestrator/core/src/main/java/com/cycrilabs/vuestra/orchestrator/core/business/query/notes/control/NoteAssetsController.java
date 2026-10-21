@@ -45,14 +45,14 @@ public class NoteAssetsController {
                 .businessModule(BusinessModule.NOTES.name())
                 .businessType(BUSINESS_TYPE)
                 .businessIdentifier(noteId.toString())
+                .excludeDeleted(true)
                 .build();
-        final List<NoteAssetDTO> assets = attachmentsService.find(filter)
-                .getData()
+        final ListDTO<AttachmentDTO> attachments = attachmentsService.find(filter);
+        final List<NoteAssetDTO> assets = attachments.getData()
                 .stream()
-                .filter(attachment -> attachment.getStatus() != AttachmentStatus.DELETED)
                 .map(attachment -> toAsset(attachment, noteId))
                 .toList();
-        return new ListDTO<>(assets, Long.valueOf(assets.size()));
+        return new ListDTO<>(assets, attachments.getMeta().getTotalCount());
     }
 
     public NoteAssetDTO read(final UUID assetId) throws DataNotFoundException {

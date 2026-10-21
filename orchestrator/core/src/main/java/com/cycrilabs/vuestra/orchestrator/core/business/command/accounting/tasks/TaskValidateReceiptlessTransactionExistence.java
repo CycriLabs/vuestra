@@ -45,6 +45,7 @@ public class TaskValidateReceiptlessTransactionExistence extends ServiceTask {
                         .businessModule(BusinessModule.ACCOUNTING.name())
                         .businessType(BusinessEntity.ACCOUNT_TRANSACTION.name())
                         .businessIdentifier(payload.getTransactionId().toString())
+                        .excludeDeleted(true)
                         .top(Integer.valueOf(1))
                         .build());
         if (attachments.getMeta().getTotalCount().longValue() > 0) {

@@ -21,6 +21,14 @@ public class AttachmentsFilterParamDTO extends ListRequestParamDTO {
     private String businessType;
     @QueryParam("businessIdentifier")
     private String businessIdentifier;
+    /**
+     * Only attachments with this status are returned.
+     */
     @QueryParam("status")
     private AttachmentStatus status;
+    /**
+     * If {@code true}, attachments with status {@link AttachmentStatus#DELETED} are not returned.
+     */
+    @QueryParam("excludeDeleted")
+    private boolean excludeDeleted;
 }

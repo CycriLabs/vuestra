@@ -30,6 +30,7 @@ public class AttachmentsQueryResourceImpl implements AttachmentsQueryResource {
                 .businessType(filter.getBusinessType())
                 .businessIdentifier(filter.getBusinessIdentifier())
                 .status(filter.getStatus())
+                .excludeDeleted(filter.isExcludeDeleted())
                 .build());
     }
 

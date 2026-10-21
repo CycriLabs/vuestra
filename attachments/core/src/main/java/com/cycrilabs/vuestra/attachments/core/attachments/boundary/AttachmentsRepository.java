@@ -18,6 +18,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
+import com.cycrilabs.vuestra.attachments.core.attachments.control.AttachmentStatusFilter;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink;
@@ -114,6 +115,12 @@ public class AttachmentsRepository {
             // Add all entity link predicates as AND conditions
             predicates.addAll(entityLinkPredicates);
         }
+
+        AttachmentStatusFilter.allowedStatuses(filter)
+                .map(statuses -> statuses.isEmpty()
+                                 ? cb.disjunction()
+                                 : root.get(Attachment_.STATUS).in(statuses))
+                .ifPresent(predicates::add);
 
         return predicates;
     }
