@@ -1,18 +1,11 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.command.projects.boundary;
 
-import java.io.IOException;
-import java.nio.file.Files;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
-import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.core.MediaType;
 
 import lombok.RequiredArgsConstructor;
-
-import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
@@ -28,6 +21,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.WorkflowsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.UploadedFiles;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -99,27 +93,12 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
         }
     }
 
-    /**
-     * Maps the multipart request; the original name and MIME type are taken from the file part.
-     */
     private static com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO toRequest(
             final UploadProjectAttachmentProcessRequestDTO payload) {
-        final FileUpload file = payload.getFile();
-        if (file == null) {
-            throw new BadRequestException("A file is required");
-        }
         final var request =
                 new com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO();
-        request.setFileName(file.fileName());
-        request.setMimeType(file.contentType() == null || file.contentType().isBlank()
-                            ? MediaType.APPLICATION_OCTET_STREAM
-                            : file.contentType());
+        request.setFile(UploadedFiles.of(payload.getFile()));
         request.setPayload(payload.getPayload());
-        try {
-            request.setFile(Files.newInputStream(file.uploadedFile()));
-        } catch (final IOException e) {
-            throw new InternalServerErrorException(e);
-        }
         return request;
     }
 

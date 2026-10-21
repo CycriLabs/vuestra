@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.notes.boundary.No
 import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.entity.UploadNoteAssetProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.UploadedFiles;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -66,7 +67,7 @@ public class NotesCommandResourceImpl implements NotesCommandResource {
             final UploadNoteAssetProcessRequestDTO payload) {
         final var request =
                 new com.cycrilabs.vuestra.orchestrator.api.business.command.notes.entity.UploadNoteAssetProcessRequestDTO();
-        request.setFile(payload.getFile());
+        request.setFile(UploadedFiles.of(payload.getFile()));
         request.setPayload(payload.getPayload());
         try {
             return service.uploadAsset(id, request);

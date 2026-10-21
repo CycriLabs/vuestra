@@ -1,7 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.command.notes.entity;
 
-import jakarta.validation.constraints.NotBlank;
-
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,8 +8,12 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class CreateNoteAssetDTO {
-    @NotBlank
+    /**
+     * Name shown for the asset; defaults to the name of the uploaded file.
+     */
     private String fileName;
-    @NotBlank
+    /**
+     * MIME type used if the uploaded file has none.
+     */
     private String mimeType;
 }

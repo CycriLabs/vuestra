@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.boundary.DocumentsCommandService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.entity.UploadDocumentProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.UploadedFiles;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -20,7 +21,7 @@ public class DocumentsCommandResourceImpl implements DocumentsCommandResource {
             final UploadDocumentProcessRequestDTO payload) {
         final var request =
                 new com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.UploadDocumentProcessRequestDTO();
-        request.setAttachment(payload.getAttachment());
+        request.setAttachment(UploadedFiles.of(payload.getAttachment()));
         request.setPayload(payload.getPayload());
         return service.uploadDocument(request);
     }

@@ -1,8 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.text.MessageFormat;
 import java.util.List;
@@ -10,9 +7,6 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.ClientErrorException;
-import jakarta.ws.rs.InternalServerErrorException;
-import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,7 +17,8 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilte
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
-import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.NoteAssetUploadController;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploadController;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -43,6 +38,7 @@ public class ProjectAttachmentsController {
     private static final int MAX_ATTACHMENTS = 1000;
 
     private final AttachmentsService attachmentsService;
+    private final AttachmentUploadController attachmentUploadController;
     private final ProjectsService projectsService;
     private final ProjectIssuesService projectIssuesService;
 
@@ -67,30 +63,24 @@ public class ProjectAttachmentsController {
         return new ListDTO<>(data, attachments.getMeta().getTotalCount());
     }
 
-    public ProjectAttachmentDTO upload(final ProjectAttachmentOwner owner, final InputStream file,
-            final ProjectAttachmentMetaData metaData) throws DataNotFoundException {
-        if (metaData == null || isBlank(metaData.originalName())
-                || isBlank(metaData.mimeType()) || file == null) {
-            throw new BadRequestException("File, file name and MIME type are required");
+    /**
+     * Stores the file; a blank display name defaults to the name of the uploaded file.
+     */
+    public ProjectAttachmentDTO upload(final ProjectAttachmentOwner owner, final UploadedFile file,
+            final String displayName) throws DataNotFoundException {
+        if (file == null) {
+            throw new BadRequestException("A file is required");
         }
         final Link link = resolve(owner);
-
-        // the file is read into memory to determine its size
-        final byte[] content = readLimited(file);
 
         final CreateAttachmentDTO payload = new CreateAttachmentDTO();
         payload.setBusinessModule(BusinessModule.PROJECTS.name());
         payload.setBusinessType(link.businessType());
         payload.setBusinessIdentifier(link.businessIdentifier());
         payload.setStatus(AttachmentStatus.PUBLISHED);
-        payload.setDisplayName(isBlank(metaData.displayName())
-                               ? metaData.originalName()
-                               : metaData.displayName());
-        payload.setOriginalName(metaData.originalName());
-        payload.setMimeType(metaData.mimeType());
-        payload.setSize(Long.valueOf(content.length));
+        payload.setDisplayName(displayName);
 
-        return toDTO(attachmentsService.saveAttachment(new ByteArrayInputStream(content), payload));
+        return toDTO(attachmentUploadController.save(file, payload));
     }
 
     public ProjectAttachmentDTO read(final ProjectAttachmentOwner owner, final UUID attachmentId)
@@ -156,23 +146,6 @@ public class ProjectAttachmentsController {
         }
         final UUID projectId = projectsService.read(owner.projectSlug()).getId();
         return new Link(BUSINESS_TYPE_PROJECT, projectId.toString());
-    }
-
-    private static byte[] readLimited(final InputStream file) {
-        try (file) {
-            final byte[] content = file.readNBytes(NoteAssetUploadController.MAX_SIZE + 1);
-            if (content.length > NoteAssetUploadController.MAX_SIZE) {
-                throw new ClientErrorException("The file exceeds the maximum size of 100 MB",
-                        Response.Status.REQUEST_ENTITY_TOO_LARGE);
-            }
-            return content;
-        } catch (final IOException e) {
-            throw new InternalServerErrorException(e);
-        }
-    }
-
-    private static boolean isBlank(final String value) {
-        return value == null || value.isBlank();
     }
 
     private record Link(String businessType, String businessIdentifier) {
