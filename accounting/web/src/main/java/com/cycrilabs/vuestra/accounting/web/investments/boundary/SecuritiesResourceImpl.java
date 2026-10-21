@@ -1,10 +1,11 @@
 package com.cycrilabs.vuestra.accounting.web.investments.boundary;
 
+import static com.cycrilabs.vuestra.jax.rs.ext.MediaType.JSON_UTF8_TYPE;
+
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.Response;
@@ -32,6 +33,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.Securitie
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -94,7 +96,14 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
                    ? Response.noContent().build()
                    : Response.accepted(run).build();
         } catch (final SecurityPriceSyncInProgressException e) {
-            throw new ClientErrorException(e.getMessage(), Response.Status.CONFLICT);
+            // jax-rs-ext has no mapper for 409, so the response is built here
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(APIErrorDTO.builder()
+                            .status(Response.Status.CONFLICT)
+                            .message(e.getMessage())
+                            .build())
+                    .type(JSON_UTF8_TYPE)
+                    .build();
         } catch (final MarketDataUnavailableException e) {
             throw new ServiceUnavailableException(e.getMessage());
         }
