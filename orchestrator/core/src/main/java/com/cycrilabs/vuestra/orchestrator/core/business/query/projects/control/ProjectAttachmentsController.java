@@ -18,7 +18,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachment
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
-import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploads;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploadController;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -38,6 +38,7 @@ public class ProjectAttachmentsController {
     private static final int MAX_ATTACHMENTS = 1000;
 
     private final AttachmentsService attachmentsService;
+    private final AttachmentUploadController attachmentUploadController;
     private final ProjectsService projectsService;
     private final ProjectIssuesService projectIssuesService;
 
@@ -79,7 +80,7 @@ public class ProjectAttachmentsController {
         payload.setStatus(AttachmentStatus.PUBLISHED);
         payload.setDisplayName(displayName);
 
-        return toDTO(AttachmentUploads.save(attachmentsService, file, payload));
+        return toDTO(attachmentUploadController.save(file, payload));
     }
 
     public ProjectAttachmentDTO read(final ProjectAttachmentOwner owner, final UUID attachmentId)

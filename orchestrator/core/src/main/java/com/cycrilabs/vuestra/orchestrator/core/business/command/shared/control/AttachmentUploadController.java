@@ -3,11 +3,14 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control;
 import java.io.IOException;
 import java.io.InputStream;
 
+import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+
+import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
@@ -18,22 +21,22 @@ import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
  * Stores uploaded files as attachments. The content is streamed from the uploaded file instead of
  * being read into memory.
  */
-public final class AttachmentUploads {
+@RequiredArgsConstructor
+@RequestScoped
+public class AttachmentUploadController {
     /**
      * Maximum size of an uploaded file in bytes (100 MB).
      */
     public static final long MAX_SIZE = 100L * 1024 * 1024;
 
-    private AttachmentUploads() {
-    }
+    private final AttachmentsService attachmentsService;
 
     /**
      * Saves the uploaded file. Size, original name and MIME type are taken from the upload; the
      * original name and MIME type of the meta data are only used if the upload has none. A blank
      * display name defaults to the original name.
      */
-    public static AttachmentDTO save(final AttachmentsService attachmentsService,
-            final UploadedFile file, final CreateAttachmentDTO metaData) {
+    public AttachmentDTO save(final UploadedFile file, final CreateAttachmentDTO metaData) {
         if (file == null) {
             throw new BadRequestException("A file is required");
         }

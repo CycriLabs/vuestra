@@ -4,20 +4,19 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
-import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
-import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploads;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploadController;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class DocumentsAttachmentController {
     private final AuthenticatedUser authenticatedUser;
-    private final AttachmentsService attachmentsService;
+    private final AttachmentUploadController attachmentUploadController;
 
     /**
      * Stores the document; display name, original name and MIME type of the payload are optional.
@@ -36,6 +35,6 @@ public class DocumentsAttachmentController {
             metaData.setMimeType(requestPayload.getMimeType());
         }
 
-        return AttachmentUploads.save(attachmentsService, attachment, metaData);
+        return attachmentUploadController.save(attachment, metaData);
     }
 }
