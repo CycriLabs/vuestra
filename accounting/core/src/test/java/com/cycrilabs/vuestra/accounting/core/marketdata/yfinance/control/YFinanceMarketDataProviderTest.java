@@ -9,6 +9,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,9 +25,11 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamenta
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityMarketData;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceSummary;
 
 class YFinanceMarketDataProviderTest {
     private static final Instant NOW = Instant.parse("2026-10-13T12:00:00Z");
@@ -188,6 +191,41 @@ class YFinanceMarketDataProviderTest {
     }
 
     @Test
+    void readsThePriceAndTheKeyFiguresWithOneSummary() {
+        gateway.summaries.put("SAP.DE", """
+                {"quoteSummary": {"result": [{"price": {"maxAge": 1,
+                    "regularMarketTime": 1792164900,
+                    "regularMarketPrice": {"raw": 197.28, "fmt": "197.28"},
+                    "exchange": "GER", "currency": "EUR"},
+                    "summaryDetail": {"trailingPE": {"raw": 28.93, "fmt": "28.93"},
+                    "dividendYield": {"raw": 0.0133, "fmt": "1.33%"}},
+                    "assetProfile": {"sector": "Technology"}}], "error": null}}
+                """);
+
+        final SecurityMarketData result =
+                provider.marketData(new InstrumentIdentity("SAP", "XETR", null));
+
+        assertThat(gateway.summaryRequests).containsExactly("SAP.DE");
+        assertThat(result.quote().getPrice()).isEqualByComparingTo("197.28");
+        assertThat(result.quote().getPriceDate()).isEqualTo(LocalDate.parse("2026-10-16"));
+        assertThat(result.fundamentals().getSymbol()).isEqualTo("SAP.DE");
+        assertThat(result.fundamentals().getPrice()).isEqualByComparingTo("197.28");
+        assertThat(result.fundamentals().getTrailingPe()).isEqualByComparingTo("28.93");
+        assertThat(result.fundamentals().getDividendYield()).isEqualByComparingTo("0.0133");
+        assertThat(result.fundamentals().getSector()).isEqualTo("Technology");
+        assertThat(result.fundamentals().getRetrievedAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void hasNoMarketDataOfAnUnknownSecurity() {
+        final SecurityMarketData result =
+                provider.marketData(new InstrumentIdentity("NOPE", "XETR", null));
+
+        assertThat(result.quote()).isNull();
+        assertThat(result.fundamentals()).isNull();
+    }
+
+    @Test
     void convertsAQuoteInPenceToPounds() {
         gateway.prices.put("VOD.L", """
                 {"quoteSummary": {"result": [{"price": {"maxAge": 1,
@@ -256,6 +294,11 @@ class YFinanceMarketDataProviderTest {
          * Recorded bodies of the quote summary by symbol.
          */
         private final Map<String, String> prices = new HashMap<>();
+        /**
+         * Recorded bodies of the full quote summary by symbol.
+         */
+        private final Map<String, String> summaries = new HashMap<>();
+        private final List<String> summaryRequests = new ArrayList<>();
 
         FakeGateway() {
             super(null);
@@ -269,6 +312,13 @@ class YFinanceMarketDataProviderTest {
         @Override
         public Optional<YFinanceInfo> info(final String symbol) {
             return Optional.ofNullable(infos.get(symbol));
+        }
+
+        @Override
+        public Optional<YFinanceSummary> summary(final String symbol) {
+            summaryRequests.add(symbol);
+            return Optional.ofNullable(summaries.get(symbol)).flatMap(body -> QuoteSummary
+                    .toSummary(symbol, Json.createReader(new StringReader(body)).readObject()));
         }
 
         @Override

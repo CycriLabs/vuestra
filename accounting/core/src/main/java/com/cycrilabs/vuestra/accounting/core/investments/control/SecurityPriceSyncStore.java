@@ -17,9 +17,11 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityFundamentalsStore;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
@@ -31,6 +33,7 @@ public class SecurityPriceSyncStore {
     private final InvestmentsRepository repository;
     private final SecuritiesService securitiesService;
     private final Instance<SecurityPriceSyncSelection> selections;
+    private final SecurityFundamentalsStore fundamentalsStore;
 
     /**
      * The securities of all {@link SecurityPriceSyncSelection selections}, ordered by id.
@@ -75,6 +78,16 @@ public class SecurityPriceSyncStore {
     public SecurityPriceDTO setPrice(final UUID securityId,
             final SetProviderSecurityPriceDTO price) throws DataNotFoundException {
         return securitiesService.setProviderPrice(securityId, price);
+    }
+
+    /**
+     * Stores the key figures read with the price as the latest snapshot of the security, in a
+     * transaction of its own.
+     */
+    public void setFundamentals(final UUID securityId,
+            final SecurityFundamentalsDTO fundamentals) {
+        fundamentals.setSecurityId(securityId);
+        fundamentalsStore.save(fundamentals);
     }
 
     /**

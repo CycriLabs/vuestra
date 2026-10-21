@@ -29,7 +29,10 @@ public interface MarketDataService {
     InstrumentDTO readInstrument(String symbol) throws DataNotFoundException;
 
     /**
-     * Reads the current key figures of the security, e.g. its P/E ratio.
+     * Reads the current key figures of the security, e.g. its P/E ratio. The latest key figures
+     * are stored per security and served while they are younger than
+     * {@code vuestra.accounting.market-data.fundamentals-max-age}, or if the provider is
+     * unavailable.
      *
      * @throws DataNotFoundException
      *         if the security does not exist or the provider has no data for it

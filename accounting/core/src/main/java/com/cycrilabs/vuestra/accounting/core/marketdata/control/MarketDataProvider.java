@@ -36,4 +36,13 @@ public interface MarketDataProvider {
      * price for it.
      */
     Optional<QuoteDTO> quote(InstrumentIdentity identity);
+
+    /**
+     * Reads the current price and the key figures of a security, with a single lookup where the
+     * provider allows it; by default with {@link #quote} and {@link #fundamentals}.
+     */
+    default SecurityMarketData marketData(final InstrumentIdentity identity) {
+        return new SecurityMarketData(quote(identity).orElse(null),
+                fundamentals(identity).orElse(null));
+    }
 }
