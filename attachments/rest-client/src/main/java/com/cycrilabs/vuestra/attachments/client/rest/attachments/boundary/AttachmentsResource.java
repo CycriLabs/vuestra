@@ -5,6 +5,7 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
@@ -39,4 +40,8 @@ public interface AttachmentsResource {
     @PATCH
     @Path("{id}/metadata")
     AttachmentDTO updateMetadata(@PathParam("id") final UUID id, final UpdateAttachmentDTO payload);
+
+    @DELETE
+    @Path("{id}")
+    Response delete(@PathParam("id") final UUID id);
 }

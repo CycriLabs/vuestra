@@ -16,6 +16,7 @@ import org.hibernate.engine.jdbc.proxy.BlobProxy;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
@@ -159,5 +160,15 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         } catch (final Exception e) {
             throw new InternalServerErrorException(e);
         }
+    }
+
+    @Override
+    public void delete(final UUID id) throws DataNotFoundException {
+        final Attachment attachment = repository.findById(id);
+        if (attachment == null) {
+            throw new DataNotFoundException("Attachment not found");
+        }
+
+        attachment.setStatus(AttachmentStatus.DELETED);
     }
 }
