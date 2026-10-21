@@ -287,7 +287,7 @@ accounting service answers the latter two with 503. Reading the run before any r
   error. A failing security does not stop the run; a rate limit of the provider does. Only one
   run is active at a time; it reports trigger, status (`RUNNING`, `SUCCEEDED`,
   `PARTIALLY_FAILED`, `FAILED`), start and end, the number of selected, succeeded and failed
-  securities and the failures, the end of the last run that did not fail (`lastSuccessAt`) and the failures
+  securities, the end of the last run that did not fail (`lastSuccessAt`) and the failures
   (`securityId`, `ticker`, `message`). A scheduled run synchronizes the watched securities on
   working days at 22:30 Europe/Berlin (`vuestra.accounting.securities.prices.sync.cron` and
   `.time-zone`; `off` disables the schedule); it is skipped while another run is in progress and
