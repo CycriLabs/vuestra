@@ -59,6 +59,14 @@ class SecurityPriceSynchronizerTest {
         return quote;
     }
 
+    private static SecurityFundamentalsDTO fundamentals(final String trailingPe) {
+        final SecurityFundamentalsDTO fundamentals = new SecurityFundamentalsDTO();
+        fundamentals.setProvider(FakeProvider.ID);
+        fundamentals.setTrailingPe(new BigDecimal(trailingPe));
+        fundamentals.setRetrievedAt(CLOSE);
+        return fundamentals;
+    }
+
     private static SecurityPriceSyncTarget target(final String ticker) {
         return new SecurityPriceSyncTarget(UUID.randomUUID(), ticker, "EUR",
                 new InstrumentIdentity(ticker, "XETR", null));
@@ -202,6 +210,48 @@ class SecurityPriceSynchronizerTest {
     }
 
     @Test
+    void storesTheKeyFiguresReadWithTheQuote() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.fundamentals.put("SAP", fundamentals("28.93"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+        assertThat(store.fundamentals).containsOnlyKeys(sap.securityId());
+        assertThat(store.fundamentals.get(sap.securityId()))
+                .extracting(SecurityFundamentalsDTO::getSecurityId,
+                        SecurityFundamentalsDTO::getTrailingPe)
+                .containsExactly(sap.securityId(), new BigDecimal("28.93"));
+    }
+
+    @Test
+    void storesTheKeyFiguresOfASecurityWithoutPrice() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        provider.fundamentals.put("SAP", fundamentals("28.93"));
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+        assertThat(store.prices).isEmpty();
+        assertThat(store.fundamentals).containsOnlyKeys(sap.securityId());
+    }
+
+    @Test
+    void synchronizesThePriceIfTheKeyFiguresCannotBeStored() {
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.fundamentals.put("SAP", fundamentals("28.93"));
+        store.fundamentalsFailure = new IllegalStateException("database unavailable");
+
+        final SecurityPriceSyncDTO result = synchronize(null);
+
+        assertThat(result.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+        assertThat(store.prices).containsOnlyKeys(sap.securityId());
+        assertThat(store.attempts).containsEntry(sap.securityId(), Optional.empty());
+    }
+
+    @Test
     void succeedsWithoutSelectedSecurities() {
         final SecurityPriceSyncDTO result = synchronize(null);
 
@@ -333,6 +383,7 @@ class SecurityPriceSynchronizerTest {
         static final String ID = "fake";
 
         private final Map<String, QuoteDTO> quotes = new HashMap<>();
+        private final Map<String, SecurityFundamentalsDTO> fundamentals = new HashMap<>();
         private final Map<String, RuntimeException> failures = new HashMap<>();
         private final List<String> requested = new ArrayList<>();
         /**
@@ -357,7 +408,7 @@ class SecurityPriceSynchronizerTest {
 
         @Override
         public Optional<SecurityFundamentalsDTO> fundamentals(final InstrumentIdentity identity) {
-            return Optional.empty();
+            return Optional.ofNullable(fundamentals.get(identity.ticker()));
         }
 
         @Override
@@ -386,10 +437,12 @@ class SecurityPriceSynchronizerTest {
          * Recorded attempts by security; the error is empty if the attempt succeeded.
          */
         private final Map<UUID, Optional<String>> attempts = new HashMap<>();
+        private final Map<UUID, SecurityFundamentalsDTO> fundamentals = new HashMap<>();
         private RuntimeException saveFailure;
+        private RuntimeException fundamentalsFailure;
 
         FakeStore() {
-            super(null, null, null);
+            super(null, null, null, null);
         }
 
         SecurityPriceSyncTarget add(final SecurityPriceSyncTarget target,
@@ -422,6 +475,16 @@ class SecurityPriceSynchronizerTest {
             }
             prices.computeIfAbsent(securityId, id -> new ArrayList<>()).add(price);
             return new SecurityPriceDTO();
+        }
+
+        @Override
+        public void setFundamentals(final UUID securityId,
+                final SecurityFundamentalsDTO snapshot) {
+            if (fundamentalsFailure != null) {
+                throw fundamentalsFailure;
+            }
+            snapshot.setSecurityId(securityId);
+            fundamentals.put(securityId, snapshot);
         }
 
         @Override

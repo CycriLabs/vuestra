@@ -27,8 +27,10 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityMarketData;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 import io.quarkus.logging.Log;
@@ -36,7 +38,8 @@ import io.quarkus.logging.Log;
 /**
  * Synchronizes the prices of securities with the configured market-data provider: the quote of
  * every security is stored as the price of its trading day by the rules of provider prices, so a
- * manual or newer price of that day is kept and no price is ever deleted. Only one run is active
+ * manual or newer price of that day is kept and no price is ever deleted. The key figures read
+ * with the quote are stored as the latest snapshot of the security. Only one run is active
  * at a time; the guard and the result are kept per instance, so the application is expected to run
  * as a single instance.
  * <p>
@@ -165,7 +168,11 @@ public class SecurityPriceSynchronizer {
         final Instant attemptedAt = Instant.now();
         String error;
         try {
-            final QuoteDTO quote = provider.quote(target.identity())
+            final SecurityMarketData data = provider.marketData(target.identity());
+            if (data.fundamentals() != null) {
+                setFundamentals(target, data.fundamentals());
+            }
+            final QuoteDTO quote = Optional.ofNullable(data.quote())
                     .orElseThrow(() -> new InvalidQuoteException(
                             provider.id() + " returned no price"));
             store.setPrice(target.securityId(), toPrice(quote, target, provider.id()));
@@ -187,6 +194,19 @@ public class SecurityPriceSynchronizer {
             run.succeed();
         } else {
             run.fail(target.securityId(), target.ticker(), error);
+        }
+    }
+
+    /**
+     * Stores the key figures read with the price; a failure is logged and does not fail the
+     * synchronization of the price.
+     */
+    private void setFundamentals(final SecurityPriceSyncTarget target,
+            final SecurityFundamentalsDTO fundamentals) {
+        try {
+            store.setFundamentals(target.securityId(), fundamentals);
+        } catch (final RuntimeException e) {
+            Log.errorf(e, "The key figures of %s could not be stored", target.ticker());
         }
     }
 

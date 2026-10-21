@@ -31,6 +31,7 @@ import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinance
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceSearchResult;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceSummary;
 
 /**
  * Calls the Yahoo Finance API the way the yfinance library does
@@ -95,6 +96,14 @@ public class YFinanceGateway {
      */
     public Optional<YFinancePrice> price(final String symbol) {
         return quoteSummary(symbol, PRICE_MODULES, body -> QuoteSummary.toPrice(symbol, body));
+    }
+
+    /**
+     * Reads the key figures and the current price of a symbol with a single request; empty if
+     * Yahoo Finance does not know it.
+     */
+    public Optional<YFinanceSummary> summary(final String symbol) {
+        return quoteSummary(symbol, INFO_MODULES, body -> QuoteSummary.toSummary(symbol, body));
     }
 
     private <T> Optional<T> quoteSummary(final String symbol, final String modules,
