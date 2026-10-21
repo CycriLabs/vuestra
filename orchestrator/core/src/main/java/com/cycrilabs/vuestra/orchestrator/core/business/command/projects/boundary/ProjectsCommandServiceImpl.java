@@ -20,7 +20,6 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.DeleteProjectProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.UpdateProjectProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
-import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentMetaData;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentOwner;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentsController;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
@@ -81,11 +80,8 @@ public class ProjectsCommandServiceImpl implements ProjectsCommandService {
             final UploadProjectAttachmentProcessRequestDTO request) throws DataNotFoundException {
         final CreateProjectAttachmentDTO payload =
                 request.getPayload() == null ? null : request.getPayload().getData();
-        final ProjectAttachmentMetaData metaData = new ProjectAttachmentMetaData(
-                request.getFileName(), request.getMimeType(),
-                payload == null ? null : payload.getDisplayName());
-        final ProjectAttachmentDTO attachment =
-                attachmentsController.upload(owner, request.getFile(), metaData);
+        final ProjectAttachmentDTO attachment = attachmentsController.upload(owner,
+                request.getFile(), payload == null ? null : payload.getDisplayName());
 
         final ProcessResponseDTO<ProjectAttachmentDTO> response = new ProcessResponseDTO<>();
         response.setMetadata(new ProcessResponseMetadataDTO());

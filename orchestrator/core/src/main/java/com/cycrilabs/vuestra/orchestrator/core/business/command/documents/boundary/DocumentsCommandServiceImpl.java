@@ -19,8 +19,9 @@ public class DocumentsCommandServiceImpl implements DocumentsCommandService {
     @Override
     public ProcessResponseDTO<AttachmentDTO> uploadDocument(
             final UploadDocumentProcessRequestDTO payload) {
-        final AttachmentDTO attachment =
-                documentsController.upload(payload.getPayload().getData(), payload.getAttachment());
+        final AttachmentDTO attachment = documentsController.upload(
+                payload.getPayload() == null ? null : payload.getPayload().getData(),
+                payload.getAttachment());
         final ProcessResponseDTO<AttachmentDTO> response = new ProcessResponseDTO<>();
         response.setMetadata(new ProcessResponseMetadataDTO());
         response.setData(attachment);
