@@ -1,7 +1,11 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary;
 
+import java.io.OutputStream;
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
@@ -16,4 +20,15 @@ public interface ProjectsQueryService {
 
     ListDTO<PersonDTO> getProjectAssignees(final String slug,
             @Valid final PageRequestDTO requestParams) throws DataNotFoundException;
+
+    /**
+     * List the attachments of a project, newest first.
+     */
+    ListDTO<ProjectAttachmentDTO> readAttachments(final String slug) throws DataNotFoundException;
+
+    ProjectAttachmentDTO readAttachment(final String slug, final UUID attachmentId)
+            throws DataNotFoundException;
+
+    void writeAttachment(final String slug, final UUID attachmentId,
+            final OutputStream outputStream) throws DataNotFoundException;
 }

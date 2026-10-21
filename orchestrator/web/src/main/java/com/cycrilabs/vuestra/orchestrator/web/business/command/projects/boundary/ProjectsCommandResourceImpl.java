@@ -1,13 +1,24 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.command.projects.boundary;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.UUID;
+
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.InternalServerErrorException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.MediaType;
 
 import lombok.RequiredArgsConstructor;
+
+import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.ProjectsCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.IssueRelationshipsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.IssuesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectIssueCommentsCommandResource;
@@ -16,7 +27,9 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectMilestonesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.WorkflowsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -45,6 +58,39 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
     @Override
     public ProcessResponseDTO<String> delete(final String slug) {
         return service.delete(slug);
+    }
+
+    @Override
+    public ProcessResponseDTO<ProjectAttachmentDTO> uploadAttachment(final String slug,
+            final UploadProjectAttachmentProcessRequestDTO payload) {
+        final FileUpload file = payload.getFile();
+        if (file == null) {
+            throw new BadRequestException("A file is required");
+        }
+        final var request =
+                new com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO();
+        request.setFileName(file.fileName());
+        request.setMimeType(file.contentType() == null || file.contentType().isBlank()
+                            ? MediaType.APPLICATION_OCTET_STREAM
+                            : file.contentType());
+        request.setPayload(payload.getPayload());
+        try {
+            request.setFile(Files.newInputStream(file.uploadedFile()));
+            return service.uploadAttachment(slug, request);
+        } catch (final IOException e) {
+            throw new InternalServerErrorException(e);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public void deleteAttachment(final String slug, final UUID attachmentId) {
+        try {
+            service.deleteAttachment(slug, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
     }
 
     @Override

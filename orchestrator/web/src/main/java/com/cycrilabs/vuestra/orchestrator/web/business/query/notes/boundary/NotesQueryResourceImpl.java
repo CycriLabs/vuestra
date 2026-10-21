@@ -1,7 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.notes.boundary;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -25,6 +23,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.boundary.Note
 import com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity.NoteAssetDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.entity.NotesFilterParamDTO;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -137,21 +136,7 @@ public class NotesQueryResourceImpl implements NotesQueryResource {
                                 ? MediaType.APPLICATION_OCTET_STREAM
                                 : asset.getMimeType();
         return Response.ok(streamingOutput, mimeType)
-                .header(HttpHeaders.CONTENT_DISPOSITION, createContentDisposition(asset))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDispositions.inline(asset.getFileName()))
                 .build();
-    }
-
-    /**
-     * Creates an inline content disposition with an ASCII fallback file name and the UTF-8 file
-     * name according to RFC 6266.
-     */
-    private static String createContentDisposition(final NoteAssetDTO asset) {
-        final String fileName = asset.getFileName() == null ? "file" : asset.getFileName();
-        final String fallback = fileName.replaceAll("[^\\x20-\\x7E]", "_")
-                .replace("\\", "_")
-                .replace("\"", "_");
-        final String encoded = URLEncoder.encode(fileName, StandardCharsets.UTF_8)
-                .replace("+", "%20");
-        return "inline; filename=\"" + fallback + "\"; filename*=UTF-8''" + encoded;
     }
 }

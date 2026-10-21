@@ -5,11 +5,17 @@ import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssueRelationshipsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssuesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssueCommentsQueryResource;
@@ -19,6 +25,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.bo
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectMilestonesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
@@ -43,6 +50,7 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
 
     private final ProjectsService projectsService;
     private final PersonsService personsService;
+    private final ProjectsQueryService service;
 
     @Override
     public ListDTO<ProjectDTO> read(final ProjectsRequestParamDTO requestParams) {
@@ -83,6 +91,41 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public ListDTO<ProjectAttachmentDTO> readAttachments(final String slug) {
+        try {
+            return service.readAttachments(slug);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public Response downloadAttachment(final String slug, final UUID attachmentId) {
+        final ProjectAttachmentDTO attachment;
+        try {
+            attachment = service.readAttachment(slug, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+
+        final StreamingOutput streamingOutput = outputStream -> {
+            try {
+                service.writeAttachment(slug, attachmentId, outputStream);
+            } catch (final DataNotFoundException e) {
+                throw new NotFoundException(e);
+            }
+        };
+        final String mimeType =
+                attachment.getMimeType() == null || attachment.getMimeType().isBlank()
+                ? MediaType.APPLICATION_OCTET_STREAM
+                : attachment.getMimeType();
+        return Response.ok(streamingOutput, mimeType)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDispositions.inline(attachment.getOriginalName()))
+                .build();
     }
 
     @Override
