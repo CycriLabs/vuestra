@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.web.investments.boundary;
 
+import static com.cycrilabs.vuestra.jax.rs.ext.MediaType.JSON_UTF8_TYPE;
+
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -12,11 +14,15 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
+import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecurityPriceSyncService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.boundary.MarketDataService;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
@@ -24,14 +30,17 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamenta
 import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.SecuritiesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class SecuritiesResourceImpl implements SecuritiesResource {
     private final SecuritiesService controller;
     private final MarketDataService marketData;
+    private final SecurityPriceSyncService priceSync;
 
     @Override
     public SecurityDTO create(final CreateSecurityDTO payload) {
@@ -73,6 +82,37 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
     public SecurityDTO read(final UUID id) {
         try {
             return controller.read(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public Response synchronizePrices(final SyncSecurityPricesDTO payload,
+            final ExecutionParamDTO executionParams) {
+        try {
+            final SecurityPriceSyncDTO run = priceSync.synchronize(payload);
+            return run == null
+                   ? Response.noContent().build()
+                   : Response.accepted(run).build();
+        } catch (final SecurityPriceSyncInProgressException e) {
+            // jax-rs-ext has no mapper for 409, so the response is built here
+            return Response.status(Response.Status.CONFLICT)
+                    .entity(APIErrorDTO.builder()
+                            .status(Response.Status.CONFLICT)
+                            .message(e.getMessage())
+                            .build())
+                    .type(JSON_UTF8_TYPE)
+                    .build();
+        } catch (final MarketDataUnavailableException e) {
+            throw new ServiceUnavailableException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SecurityPriceSyncDTO readPriceSync() {
+        try {
+            return priceSync.read();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

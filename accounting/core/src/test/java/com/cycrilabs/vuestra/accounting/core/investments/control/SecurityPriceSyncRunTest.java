@@ -17,7 +17,7 @@ class SecurityPriceSyncRunTest {
 
     private static SecurityPriceSyncRun run(final int securities) {
         final SecurityPriceSyncRun run = new SecurityPriceSyncRun(
-                SecurityPriceSyncTrigger.SCHEDULED, "yfinance", STARTED);
+                SecurityPriceSyncTrigger.SCHEDULED, "yfinance", STARTED, null);
         run.securities(securities);
         return run;
     }
@@ -101,6 +101,25 @@ class SecurityPriceSyncRunTest {
         run.abort("Unexpected error");
 
         assertThat(run.finish(FINISHED).getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+    }
+
+    @Test
+    void becomesTheLastSuccessUnlessItFailed() {
+        final LocalDateTime previous = STARTED.minusDays(1);
+        final SecurityPriceSyncRun partial = new SecurityPriceSyncRun(
+                SecurityPriceSyncTrigger.MANUAL, "yfinance", STARTED, previous);
+        partial.securities(2);
+        partial.succeed();
+        partial.fail(UUID.randomUUID(), "SAP", "failed");
+        final SecurityPriceSyncRun failed = new SecurityPriceSyncRun(
+                SecurityPriceSyncTrigger.MANUAL, "yfinance", STARTED, previous);
+        failed.securities(1);
+        failed.fail(UUID.randomUUID(), "SAP", "failed");
+
+        assertThat(partial.snapshot().getLastSuccessAt()).isEqualTo(previous);
+        assertThat(partial.finish(FINISHED).getLastSuccessAt()).isEqualTo(FINISHED);
+        assertThat(failed.finish(FINISHED).getLastSuccessAt()).isEqualTo(previous);
+        assertThat(run(0).finish(FINISHED).getLastSuccessAt()).isEqualTo(FINISHED);
     }
 
     @Test

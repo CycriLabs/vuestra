@@ -351,7 +351,9 @@ investment account with kind `INTEREST` or `FEE`.
 
 Without prices, holdings are valued with the latest trade price. To see current values, set
 prices from time to time (`PUT securities/{id}/prices` with date and price), e.g. at the end of
-each month.
+each month. With market data enabled, the prices of the watched securities are also synchronized
+on working days at 22:30 (Europe/Berlin); `POST securities/prices/sync` starts a run and
+`GET securities/prices/sync` shows it (see [FEATURES.md](FEATURES.md#investments)).
 
 The portfolio of each Depot (`GET accounts/{accountId}/investments/portfolio`) shows cash,
 holdings value, total value, cost basis (weighted average), unrealized and realized gain,

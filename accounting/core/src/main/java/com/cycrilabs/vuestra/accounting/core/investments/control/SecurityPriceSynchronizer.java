@@ -87,8 +87,10 @@ public class SecurityPriceSynchronizer {
         if (!running.compareAndSet(false, true)) {
             throw new SecurityPriceSyncInProgressException();
         }
+        final SecurityPriceSyncRun previous = current;
         final SecurityPriceSyncRun run = new SecurityPriceSyncRun(trigger, provider.id(),
-                LocalDateTime.now());
+                LocalDateTime.now(),
+                previous == null ? null : previous.snapshot().getLastSuccessAt());
         current = run;
         final Set<UUID> requested = securityIds == null ? null : new LinkedHashSet<>(securityIds);
         try {
