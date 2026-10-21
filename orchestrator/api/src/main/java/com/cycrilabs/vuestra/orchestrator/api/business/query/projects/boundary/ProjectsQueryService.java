@@ -31,4 +31,17 @@ public interface ProjectsQueryService {
 
     void writeAttachment(final String slug, final UUID attachmentId,
             final OutputStream outputStream) throws DataNotFoundException;
+
+    /**
+     * List the attachments of an issue, newest first.
+     */
+    ListDTO<ProjectAttachmentDTO> readIssueAttachments(final String slug,
+            final String businessId) throws DataNotFoundException;
+
+    ProjectAttachmentDTO readIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) throws DataNotFoundException;
+
+    void writeIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId, final OutputStream outputStream)
+            throws DataNotFoundException;
 }

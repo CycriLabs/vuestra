@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.projects.boundary;
 
+import java.io.OutputStream;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -111,9 +112,38 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
             throw new NotFoundException(e);
         }
 
+        return download(attachment, outputStream ->
+                service.writeAttachment(slug, attachmentId, outputStream));
+    }
+
+    @Override
+    public ListDTO<ProjectAttachmentDTO> readIssueAttachments(final String slug,
+            final String businessId) {
+        try {
+            return service.readIssueAttachments(slug, businessId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public Response downloadIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) {
+        final ProjectAttachmentDTO attachment;
+        try {
+            attachment = service.readIssueAttachment(slug, businessId, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+        return download(attachment, outputStream ->
+                service.writeIssueAttachment(slug, businessId, attachmentId, outputStream));
+    }
+
+    private static Response download(final ProjectAttachmentDTO attachment,
+            final AttachmentWriter writer) {
         final StreamingOutput streamingOutput = outputStream -> {
             try {
-                service.writeAttachment(slug, attachmentId, outputStream);
+                writer.write(outputStream);
             } catch (final DataNotFoundException e) {
                 throw new NotFoundException(e);
             }
@@ -126,6 +156,11 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDispositions.inline(attachment.getOriginalName()))
                 .build();
+    }
+
+    @FunctionalInterface
+    private interface AttachmentWriter {
+        void write(OutputStream outputStream) throws DataNotFoundException;
     }
 
     @Override

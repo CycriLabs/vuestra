@@ -52,6 +52,26 @@ public interface ProjectsCommandResource {
     void deleteAttachment(@PathParam("slug") final String slug,
             @PathParam("attachmentId") @NotNull final UUID attachmentId);
 
+    /**
+     * Attach a file to an issue.
+     */
+    @POST
+    @Path("{slug}/issues/{businessId}/attachments")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<ProjectAttachmentDTO> uploadIssueAttachment(
+            @PathParam("slug") final String slug,
+            @PathParam("businessId") final String businessId,
+            @NotNull final UploadProjectAttachmentProcessRequestDTO request);
+
+    /**
+     * Delete an attachment of an issue.
+     */
+    @DELETE
+    @Path("{slug}/issues/{businessId}/attachments/{attachmentId}")
+    void deleteIssueAttachment(@PathParam("slug") final String slug,
+            @PathParam("businessId") final String businessId,
+            @PathParam("attachmentId") @NotNull final UUID attachmentId);
+
     @Path("{slug}/issues")
     ProjectIssuesCommandResource projectIssues();
 
