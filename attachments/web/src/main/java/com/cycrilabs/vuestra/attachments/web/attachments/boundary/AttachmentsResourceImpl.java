@@ -89,4 +89,15 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
             throw new BadRequestException(e.getMessage());
         }
     }
+
+    @Override
+    public Response delete(final UUID id) {
+        try {
+            controller.delete(id);
+            return Response.noContent()
+                    .build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
 }

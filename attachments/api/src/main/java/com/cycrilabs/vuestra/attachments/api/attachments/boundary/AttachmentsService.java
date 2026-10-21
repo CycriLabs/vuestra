@@ -25,4 +25,10 @@ public interface AttachmentsService {
     void getAttachmentStream(UUID id, OutputStream outputStream) throws DataNotFoundException;
 
     InputStream loadAttachmentBlob(UUID id) throws DataNotFoundException;
+
+    /**
+     * Soft-deletes the attachment by setting its status to {@code DELETED}; the binary is kept.
+     * Deleting an already deleted attachment is a no-op.
+     */
+    void delete(UUID id) throws DataNotFoundException;
 }
