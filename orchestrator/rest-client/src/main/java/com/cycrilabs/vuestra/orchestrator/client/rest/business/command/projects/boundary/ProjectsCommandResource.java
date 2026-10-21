@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary;
 
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
@@ -13,6 +15,8 @@ import jakarta.ws.rs.core.MediaType;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -30,6 +34,23 @@ public interface ProjectsCommandResource {
     @DELETE
     @Path("{slug}")
     ProcessResponseDTO<String> delete(@PathParam("slug") final String slug);
+
+    /**
+     * Attach a file to a project.
+     */
+    @POST
+    @Path("{slug}/attachments")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<ProjectAttachmentDTO> uploadAttachment(@PathParam("slug") final String slug,
+            @NotNull final UploadProjectAttachmentProcessRequestDTO request);
+
+    /**
+     * Delete an attachment of a project.
+     */
+    @DELETE
+    @Path("{slug}/attachments/{attachmentId}")
+    void deleteAttachment(@PathParam("slug") final String slug,
+            @PathParam("attachmentId") @NotNull final UUID attachmentId);
 
     @Path("{slug}/issues")
     ProjectIssuesCommandResource projectIssues();

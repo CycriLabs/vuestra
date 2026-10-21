@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.projects.boundary;
 
+import java.io.OutputStream;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -8,6 +9,9 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentOwner;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentsController;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
@@ -23,6 +27,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class ProjectsQueryServiceImpl implements ProjectsQueryService {
     private final ProjectsService projectsService;
     private final PersonsService personsService;
+    private final ProjectAttachmentsController attachmentsController;
 
     @Override
     public ListDTO<ProjectDTO> read(final ProjectsRequestDTO requestParams) {
@@ -49,5 +54,24 @@ public class ProjectsQueryServiceImpl implements ProjectsQueryService {
                         .map(UUID::fromString)
                         .collect(Collectors.toSet()))
                 .build());
+    }
+
+    @Override
+    public ListDTO<ProjectAttachmentDTO> readAttachments(final String slug)
+            throws DataNotFoundException {
+        return attachmentsController.list(ProjectAttachmentOwner.project(slug));
+    }
+
+    @Override
+    public ProjectAttachmentDTO readAttachment(final String slug, final UUID attachmentId)
+            throws DataNotFoundException {
+        return attachmentsController.read(ProjectAttachmentOwner.project(slug), attachmentId);
+    }
+
+    @Override
+    public void writeAttachment(final String slug, final UUID attachmentId,
+            final OutputStream outputStream) throws DataNotFoundException {
+        attachmentsController.stream(ProjectAttachmentOwner.project(slug), attachmentId,
+                outputStream);
     }
 }

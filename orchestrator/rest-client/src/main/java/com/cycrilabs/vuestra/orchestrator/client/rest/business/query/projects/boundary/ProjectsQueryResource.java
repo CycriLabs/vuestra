@@ -1,6 +1,9 @@
 package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary;
 
+import java.util.UUID;
+
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -8,8 +11,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
@@ -29,6 +34,22 @@ public interface ProjectsQueryResource {
     @Path("{slug}/assignees")
     ListDTO<PersonDTO> getProjectAssignees(@PathParam("slug") final String slug,
             @BeanParam @Valid final ListRequestParamDTO requestParams);
+
+    /**
+     * List the attachments of a project, newest first.
+     */
+    @GET
+    @Path("{slug}/attachments")
+    ListDTO<ProjectAttachmentDTO> readAttachments(@PathParam("slug") final String slug);
+
+    /**
+     * Download an attachment of a project.
+     */
+    @GET
+    @Path("{slug}/attachments/{attachmentId}/download")
+    @Produces(MediaType.WILDCARD)
+    Response downloadAttachment(@PathParam("slug") final String slug,
+            @PathParam("attachmentId") final @NotNull UUID attachmentId);
 
     @Path("{slug}/issues")
     ProjectIssuesQueryResource projectIssues();
