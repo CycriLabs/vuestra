@@ -291,11 +291,13 @@ accounting service answers the latter two with 503. Reading the run before any r
   (`securityId`, `ticker`, `message`). A scheduled run synchronizes the watched securities on
   working days at 22:30 Europe/Berlin (`vuestra.accounting.securities.prices.sync.cron` and
   `.time-zone`; `off` disables the schedule); it is skipped while another run is in progress and
-  does nothing if market data is disabled. The accounting service starts a run with
-  `POST /securities/prices/sync` (optional `{ "securityIds": [...] }`, default: the watched
-  securities; 202 with the run, 409 while a run is in progress, 503 if market data is disabled)
-  and reads the running or last run since the start of the application with
-  `GET /securities/prices/sync` (404 if none was started yet). It is not exposed through the API yet. The key figures read with
+  does nothing if market data is disabled. The orchestrator starts a run with
+  `POST /business/command/accounting/securities/prices/sync` (optional
+  `{ "securityIds": [...] }`, default: the watched securities; the started run, 409 while a run
+  is in progress, 503 if market data is disabled) and reads the running or last run since the
+  start of the application with `GET /business/query/accounting/securities/prices/sync` (404 if
+  none was started yet). The accounting service answers `POST /securities/prices/sync` (202 with
+  the run, 409, 503) and `GET /securities/prices/sync` (404). The key figures read with
   the quote (one provider lookup for Yahoo Finance) are stored as well; failing to store them does
   not fail the security.
 - **Key figures:** `GET /securities/{id}/fundamentals` reads the key figures of a security (P/E,

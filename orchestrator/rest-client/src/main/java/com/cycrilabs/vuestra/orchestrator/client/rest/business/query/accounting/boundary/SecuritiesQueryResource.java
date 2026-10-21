@@ -12,6 +12,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
@@ -22,6 +23,14 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
 public interface SecuritiesQueryResource {
     @GET
     ListDTO<SecurityDTO> read(@BeanParam final SecuritiesFilterParamDTO filter);
+
+    /**
+     * Reads the running or else the last finished price synchronization, scheduled or manual,
+     * since the start of the application; 404 if none was started yet.
+     */
+    @GET
+    @Path("prices/sync")
+    SecurityPriceSyncDTO readPriceSync();
 
     @GET
     @Path("{id}")

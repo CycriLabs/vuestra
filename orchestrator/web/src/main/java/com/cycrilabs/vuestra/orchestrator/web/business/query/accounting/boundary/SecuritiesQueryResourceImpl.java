@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
@@ -44,6 +45,15 @@ public class SecuritiesQueryResourceImpl implements SecuritiesQueryResource {
             return service.readPrices(id, period.getStartDate(), period.getEndDate());
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public SecurityPriceSyncDTO readPriceSync() {
+        try {
+            return service.readPriceSync();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
         }
     }
 

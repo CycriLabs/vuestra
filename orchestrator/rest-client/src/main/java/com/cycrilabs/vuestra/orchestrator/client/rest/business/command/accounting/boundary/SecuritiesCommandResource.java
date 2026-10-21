@@ -15,7 +15,9 @@ import jakarta.ws.rs.core.MediaType;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -49,4 +51,17 @@ public interface SecuritiesCommandResource {
     @Path("{id}/prices")
     ProcessResponseDTO<SecurityPriceDTO> setPrice(@PathParam("id") final UUID id,
             @NotNull @Valid final ProcessRequestDTO<SetSecurityPriceDTO> payload);
+
+    /**
+     * Starts the synchronization of the prices of the given securities ({@code securityIds}) or,
+     * without ids, of the watched securities with the configured market-data provider in the
+     * background and returns the started run with the status {@code RUNNING}; its progress and
+     * result are read with {@code GET /business/query/accounting/securities/prices/sync}.
+     * Answered with 409 while another run is in progress and with 503 if market data is
+     * disabled.
+     */
+    @POST
+    @Path("prices/sync")
+    ProcessResponseDTO<SecurityPriceSyncDTO> synchronizePrices(
+            @NotNull @Valid final ProcessRequestDTO<SyncSecurityPricesDTO> payload);
 }
