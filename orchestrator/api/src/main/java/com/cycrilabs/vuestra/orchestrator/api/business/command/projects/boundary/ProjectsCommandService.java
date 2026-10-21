@@ -28,4 +28,11 @@ public interface ProjectsCommandService {
 
     void deleteAttachment(final String slug, final UUID attachmentId)
             throws DataNotFoundException;
+
+    ProcessResponseDTO<ProjectAttachmentDTO> uploadIssueAttachment(final String slug,
+            final String businessId, @NotNull final UploadProjectAttachmentProcessRequestDTO request)
+            throws DataNotFoundException;
+
+    void deleteIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) throws DataNotFoundException;
 }

@@ -74,4 +74,25 @@ public class ProjectsQueryServiceImpl implements ProjectsQueryService {
         attachmentsController.stream(ProjectAttachmentOwner.project(slug), attachmentId,
                 outputStream);
     }
+
+    @Override
+    public ListDTO<ProjectAttachmentDTO> readIssueAttachments(final String slug,
+            final String businessId) throws DataNotFoundException {
+        return attachmentsController.list(ProjectAttachmentOwner.issue(slug, businessId));
+    }
+
+    @Override
+    public ProjectAttachmentDTO readIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) throws DataNotFoundException {
+        return attachmentsController.read(ProjectAttachmentOwner.issue(slug, businessId),
+                attachmentId);
+    }
+
+    @Override
+    public void writeIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId, final OutputStream outputStream)
+            throws DataNotFoundException {
+        attachmentsController.stream(ProjectAttachmentOwner.issue(slug, businessId),
+                attachmentId, outputStream);
+    }
 }

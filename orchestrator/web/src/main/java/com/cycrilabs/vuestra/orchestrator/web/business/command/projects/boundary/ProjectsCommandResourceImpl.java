@@ -63,6 +63,47 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
     @Override
     public ProcessResponseDTO<ProjectAttachmentDTO> uploadAttachment(final String slug,
             final UploadProjectAttachmentProcessRequestDTO payload) {
+        try {
+            return service.uploadAttachment(slug, toRequest(payload));
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public void deleteAttachment(final String slug, final UUID attachmentId) {
+        try {
+            service.deleteAttachment(slug, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public ProcessResponseDTO<ProjectAttachmentDTO> uploadIssueAttachment(final String slug,
+            final String businessId, final UploadProjectAttachmentProcessRequestDTO payload) {
+        try {
+            return service.uploadIssueAttachment(slug, businessId, toRequest(payload));
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public void deleteIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) {
+        try {
+            service.deleteIssueAttachment(slug, businessId, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    /**
+     * Maps the multipart request; the original name and MIME type are taken from the file part.
+     */
+    private static com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO toRequest(
+            final UploadProjectAttachmentProcessRequestDTO payload) {
         final FileUpload file = payload.getFile();
         if (file == null) {
             throw new BadRequestException("A file is required");
@@ -76,21 +117,10 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
         request.setPayload(payload.getPayload());
         try {
             request.setFile(Files.newInputStream(file.uploadedFile()));
-            return service.uploadAttachment(slug, request);
         } catch (final IOException e) {
             throw new InternalServerErrorException(e);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e);
         }
-    }
-
-    @Override
-    public void deleteAttachment(final String slug, final UUID attachmentId) {
-        try {
-            service.deleteAttachment(slug, attachmentId);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e);
-        }
+        return request;
     }
 
     @Override

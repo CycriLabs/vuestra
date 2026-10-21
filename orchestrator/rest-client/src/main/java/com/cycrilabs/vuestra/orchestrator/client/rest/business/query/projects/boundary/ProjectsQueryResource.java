@@ -51,6 +51,24 @@ public interface ProjectsQueryResource {
     Response downloadAttachment(@PathParam("slug") final String slug,
             @PathParam("attachmentId") final @NotNull UUID attachmentId);
 
+    /**
+     * List the attachments of an issue, newest first.
+     */
+    @GET
+    @Path("{slug}/issues/{businessId}/attachments")
+    ListDTO<ProjectAttachmentDTO> readIssueAttachments(@PathParam("slug") final String slug,
+            @PathParam("businessId") final String businessId);
+
+    /**
+     * Download an attachment of an issue.
+     */
+    @GET
+    @Path("{slug}/issues/{businessId}/attachments/{attachmentId}/download")
+    @Produces(MediaType.WILDCARD)
+    Response downloadIssueAttachment(@PathParam("slug") final String slug,
+            @PathParam("businessId") final String businessId,
+            @PathParam("attachmentId") final @NotNull UUID attachmentId);
+
     @Path("{slug}/issues")
     ProjectIssuesQueryResource projectIssues();
 

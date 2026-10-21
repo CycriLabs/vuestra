@@ -54,23 +54,42 @@ public class ProjectsCommandServiceImpl implements ProjectsCommandService {
     @Override
     public ProcessResponseDTO<ProjectAttachmentDTO> uploadAttachment(final String slug,
             final UploadProjectAttachmentProcessRequestDTO request) throws DataNotFoundException {
-        final CreateProjectAttachmentDTO payload =
-                request.getPayload() == null ? null : request.getPayload().getData();
-        final ProjectAttachmentMetaData metaData = new ProjectAttachmentMetaData(
-                request.getFileName(), request.getMimeType(),
-                payload == null ? null : payload.getDisplayName());
-        final ProjectAttachmentDTO attachment = attachmentsController.upload(
-                ProjectAttachmentOwner.project(slug), request.getFile(), metaData);
-
-        final ProcessResponseDTO<ProjectAttachmentDTO> response = new ProcessResponseDTO<>();
-        response.setMetadata(new ProcessResponseMetadataDTO());
-        response.setData(attachment);
-        return response;
+        return upload(ProjectAttachmentOwner.project(slug), request);
     }
 
     @Override
     public void deleteAttachment(final String slug, final UUID attachmentId)
             throws DataNotFoundException {
         attachmentsController.delete(ProjectAttachmentOwner.project(slug), attachmentId);
+    }
+
+    @Override
+    public ProcessResponseDTO<ProjectAttachmentDTO> uploadIssueAttachment(final String slug,
+            final String businessId, final UploadProjectAttachmentProcessRequestDTO request)
+            throws DataNotFoundException {
+        return upload(ProjectAttachmentOwner.issue(slug, businessId), request);
+    }
+
+    @Override
+    public void deleteIssueAttachment(final String slug, final String businessId,
+            final UUID attachmentId) throws DataNotFoundException {
+        attachmentsController.delete(ProjectAttachmentOwner.issue(slug, businessId),
+                attachmentId);
+    }
+
+    private ProcessResponseDTO<ProjectAttachmentDTO> upload(final ProjectAttachmentOwner owner,
+            final UploadProjectAttachmentProcessRequestDTO request) throws DataNotFoundException {
+        final CreateProjectAttachmentDTO payload =
+                request.getPayload() == null ? null : request.getPayload().getData();
+        final ProjectAttachmentMetaData metaData = new ProjectAttachmentMetaData(
+                request.getFileName(), request.getMimeType(),
+                payload == null ? null : payload.getDisplayName());
+        final ProjectAttachmentDTO attachment =
+                attachmentsController.upload(owner, request.getFile(), metaData);
+
+        final ProcessResponseDTO<ProjectAttachmentDTO> response = new ProcessResponseDTO<>();
+        response.setMetadata(new ProcessResponseMetadataDTO());
+        response.setData(attachment);
+        return response;
     }
 }
