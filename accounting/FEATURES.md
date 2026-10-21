@@ -306,7 +306,14 @@ accounting service answers the latter two with 503. Reading the run before any r
   snapshot is served regardless of its age.
 - **Watchlist:** follow securities without holding them. Each security is watched at most once;
   adding a watched security again returns its existing entry. The entries are listed ordered by
-  ticker with the security and the time it was added (`createdAt`). The orchestrator lists them
+  ticker with the security and the time it was added (`createdAt`), the latest price (`price`:
+  value, currency, date, time, source and `stale` if its date is more than
+  `vuestra.accounting.watchlist.price-stale-after-days`, default 5, days ago), the stored key
+  figures (`keyFigures`, an object of named figures that may gain further ones) and the error of
+  the last price synchronization of the security (`lastSyncError`); `price` and `keyFigures` are
+  `null` if unknown. The list carries `lastSuccessfulSyncAt`, the end of the last price
+  synchronization run that did not fail since the start of the application, or else the latest
+  synchronization of a watched security. The orchestrator lists them
   with `GET /business/query/accounting/watchlist`, adds with
   `POST /business/command/accounting/watchlist` (`{ "securityId": … }`) and removes with
   `DELETE /business/command/accounting/watchlist/{securityId}` (not `POST …/delete`); it rejects
@@ -356,6 +363,7 @@ accounting service answers the latter two with 503. Reading the run before any r
 | `vuestra.accounting.reporting.currency`                | `EUR`   | currency of reports and new budgets        |
 | `vuestra.accounting.transfers.max-date-difference-days` | `4`     | maximum days between the legs of a transfer |
 | `vuestra.accounting.market-data.fundamentals-max-age` | `12H` | age up to which stored key figures of a security are served without reading the provider |
+| `vuestra.accounting.watchlist.price-stale-after-days` | `5` | days after which the latest price of a watched security is `stale` |
 | `vuestra.accounting.exchange-rates.sync.provider`     | `frankfurter` | exchange-rate provider; `none` disables the synchronization |
 | `vuestra.accounting.exchange-rates.sync.cron`         | `0 0 17 ? * MON-FRI` | schedule (Quartz cron); `off` disables only the schedule |
 | `vuestra.accounting.exchange-rates.sync.time-zone`    | `Europe/Berlin` | time zone of the schedule              |

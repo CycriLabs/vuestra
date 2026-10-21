@@ -1,6 +1,9 @@
 package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
 import java.text.MessageFormat;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,16 +13,21 @@ import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityMapper;
+import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityPriceSynchronizer;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
+import com.cycrilabs.vuestra.accounting.core.marketdata.boundary.MarketDataRepository;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityFundamentalsMapper;
+import com.cycrilabs.vuestra.accounting.core.marketdata.entity.SecurityFundamentals;
 import com.cycrilabs.vuestra.accounting.core.watchlist.boundary.WatchlistRepository;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
-import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -28,18 +36,35 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class WatchlistServiceImpl implements WatchlistService {
     private final WatchlistRepository repository;
     private final InvestmentsRepository investmentsRepository;
+    private final MarketDataRepository marketDataRepository;
+    private final SecurityPriceSynchronizer synchronizer;
+    private final WatchlistConfig config;
     private final WatchlistEntryMapper mapper;
     private final SecurityMapper securityMapper;
+    private final SecurityFundamentalsMapper fundamentalsMapper;
 
     @Override
-    public ListDTO<WatchlistEntryDTO> read() {
+    public WatchlistDTO read() {
         final List<WatchlistEntry> entries = repository.findAll();
-        final Map<UUID, SecurityPrice> latestPrices = investmentsRepository.findLatestPrices(
-                entries.stream().map(entry -> entry.getSecurity().getId()).toList());
-        final List<WatchlistEntryDTO> data = entries.stream()
-                .map(entry -> toDTO(entry, latestPrices.get(entry.getSecurity().getId())))
+        final List<UUID> securityIds = entries.stream()
+                .map(entry -> entry.getSecurity().getId())
                 .toList();
-        return new ListDTO<>(data, Long.valueOf(data.size()));
+        final Map<UUID, SecurityPrice> latestPrices =
+                investmentsRepository.findLatestPrices(securityIds);
+        final Map<UUID, SecurityFundamentals> fundamentals =
+                marketDataRepository.findFundamentals(securityIds);
+        final LocalDate today = LocalDate.now();
+        final List<WatchlistEntryDTO> data = entries.stream()
+                .map(entry -> toDTO(entry, latestPrices.get(entry.getSecurity().getId()),
+                        fundamentals.get(entry.getSecurity().getId()), today))
+                .toList();
+        final LocalDateTime runLastSuccessAt = synchronizer.current()
+                .map(SecurityPriceSyncDTO::getLastSuccessAt)
+                .orElse(null);
+        return new WatchlistDTO(data, WatchlistPricePolicy.lastSuccessfulSyncAt(
+                runLastSuccessAt, ZoneId.systemDefault(), entries.stream()
+                        .map(entry -> entry.getSecurity().getPriceSyncLastSuccessAt())
+                        .toList()));
     }
 
     @Override
@@ -55,7 +80,9 @@ public class WatchlistServiceImpl implements WatchlistService {
                 });
         return toDTO(entry,
                 investmentsRepository.findLatestPrices(List.of(security.getId()))
-                        .get(security.getId()));
+                        .get(security.getId()),
+                marketDataRepository.findFundamentals(security.getId()).orElse(null),
+                LocalDate.now());
     }
 
     @Override
@@ -67,7 +94,11 @@ public class WatchlistServiceImpl implements WatchlistService {
         repository.remove(entry);
     }
 
-    private WatchlistEntryDTO toDTO(final WatchlistEntry entry, final SecurityPrice latestPrice) {
-        return mapper.toDTO(entry, securityMapper.toDTO(entry.getSecurity(), latestPrice));
+    private WatchlistEntryDTO toDTO(final WatchlistEntry entry, final SecurityPrice latestPrice,
+            final SecurityFundamentals fundamentals, final LocalDate today) {
+        return mapper.toDTO(entry, securityMapper.toDTO(entry.getSecurity(), latestPrice),
+                mapper.toPriceDTO(latestPrice, latestPrice != null && WatchlistPricePolicy.isStale(
+                        latestPrice.getDate(), today, config.priceStaleAfterDays())),
+                fundamentals == null ? null : fundamentalsMapper.toDTO(fundamentals));
     }
 }

@@ -1,5 +1,8 @@
 package com.cycrilabs.vuestra.accounting.core.marketdata.boundary;
 
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -42,5 +45,21 @@ public class MarketDataRepository {
                 .setParameter("securityId", securityId)
                 .getResultStream()
                 .findFirst();
+    }
+
+    /**
+     * The stored snapshots of the securities by security id; securities without one are left out.
+     */
+    public Map<UUID, SecurityFundamentals> findFundamentals(final Collection<UUID> securityIds) {
+        if (securityIds.isEmpty()) {
+            return Map.of();
+        }
+        final Map<UUID, SecurityFundamentals> fundamentals = new HashMap<>();
+        entityManager.createNamedQuery(SecurityFundamentals.FIND_BY_SECURITIES,
+                        SecurityFundamentals.class)
+                .setParameter("securityIds", securityIds)
+                .getResultStream()
+                .forEach(snapshot -> fundamentals.put(snapshot.getSecurity().getId(), snapshot));
+        return fundamentals;
     }
 }
