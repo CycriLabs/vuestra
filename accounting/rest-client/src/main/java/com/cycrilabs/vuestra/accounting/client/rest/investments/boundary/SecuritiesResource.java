@@ -20,11 +20,14 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.PeriodParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.entity.SecuritiesFilterParamDTO;
+import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -52,6 +55,27 @@ public interface SecuritiesResource {
     @GET
     @Path("{id}")
     SecurityDTO read(@PathParam("id") final UUID id);
+
+    /**
+     * Starts the synchronization of the prices of the given securities ({@code securityIds}) or,
+     * without a body or ids, of the watched securities with the configured market-data provider
+     * in the background and answers 202 with the started run in the status {@code RUNNING}; its
+     * progress and result are read with {@code GET prices/sync}. Answered with 409 while another
+     * run is in progress and with 503 if market data is disabled. With {@code validateOnly=true},
+     * only the request is validated and answered with 204.
+     */
+    @POST
+    @Path("prices/sync")
+    Response synchronizePrices(final SyncSecurityPricesDTO payload,
+            @BeanParam final ExecutionParamDTO executionParams);
+
+    /**
+     * Reads the running or else the last finished price synchronization, scheduled or manual,
+     * since the start of the application; 404 if none was started yet.
+     */
+    @GET
+    @Path("prices/sync")
+    SecurityPriceSyncDTO readPriceSync();
 
     @PUT
     @Path("{id}/prices")

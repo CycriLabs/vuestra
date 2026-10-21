@@ -39,6 +39,12 @@ public class SecurityPriceSyncDTO {
      */
     private int failed;
     /**
+     * End of the last run, this one included, that {@code SUCCEEDED} or
+     * {@code PARTIALLY_FAILED}; {@code null} if there was none since the start of the application.
+     * The time of the last success of a single security is kept at the security.
+     */
+    private LocalDateTime lastSuccessAt;
+    /**
      * Reason the run was stopped or failed as a whole; {@code null} otherwise.
      */
     private String error;

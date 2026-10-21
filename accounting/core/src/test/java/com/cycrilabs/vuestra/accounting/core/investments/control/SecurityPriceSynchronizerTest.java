@@ -18,12 +18,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncFailureDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
@@ -34,6 +37,7 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
 
 class SecurityPriceSynchronizerTest {
     private static final LocalDate DAY = LocalDate.of(2026, 10, 16);
@@ -62,7 +66,7 @@ class SecurityPriceSynchronizerTest {
 
     private SecurityPriceSyncDTO synchronize(final Set<UUID> securityIds) {
         final SecurityPriceSyncRun run = new SecurityPriceSyncRun(
-                SecurityPriceSyncTrigger.MANUAL, FakeProvider.ID, STARTED);
+                SecurityPriceSyncTrigger.MANUAL, FakeProvider.ID, STARTED, null);
         synchronizer.synchronize(run, provider, securityIds);
         return run.finish(STARTED.plusSeconds(5));
     }
@@ -231,12 +235,110 @@ class SecurityPriceSynchronizerTest {
                 .isInstanceOf(SecurityPriceSynchronizer.InvalidQuoteException.class);
     }
 
+    private static void awaitFinished(final SecurityPriceSynchronizer synchronizer)
+            throws InterruptedException {
+        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (synchronizer.isRunning()) {
+            assertThat(System.nanoTime()).as("run finished in time").isLessThan(deadline);
+            Thread.sleep(10);
+        }
+    }
+
+    @Test
+    void startsARunInTheBackgroundAndKeepsTheLastSuccess() throws InterruptedException {
+        final SecurityPriceSynchronizer started =
+                new SecurityPriceSynchronizer(new FakeProviders(provider), store);
+        final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        try {
+            final SecurityPriceSyncDTO running =
+                    started.start(SecurityPriceSyncTrigger.MANUAL, null);
+            assertThat(running.getStatus()).isEqualTo(SecurityPriceSyncStatus.RUNNING);
+            assertThat(running.getTrigger()).isEqualTo(SecurityPriceSyncTrigger.MANUAL);
+            assertThat(running.getProvider()).isEqualTo(FakeProvider.ID);
+            awaitFinished(started);
+            final SecurityPriceSyncDTO succeeded = started.current().orElseThrow();
+            assertThat(succeeded.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+            assertThat(succeeded.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
+            assertThat(store.prices).containsOnlyKeys(sap.securityId());
+
+            provider.quotes.clear();
+            final SecurityPriceSyncDTO next =
+                    started.start(SecurityPriceSyncTrigger.SCHEDULED, null);
+            assertThat(next.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
+            awaitFinished(started);
+            final SecurityPriceSyncDTO failed = started.current().orElseThrow();
+            assertThat(failed.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+            assertThat(failed.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
+        } finally {
+            started.shutdown();
+        }
+    }
+
+    @Test
+    void rejectsAStartWhileARunIsInProgress() throws InterruptedException {
+        final SecurityPriceSynchronizer started =
+                new SecurityPriceSynchronizer(new FakeProviders(provider), store);
+        store.add(target("SAP"), true);
+        provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.gate = new CountDownLatch(1);
+        try {
+            started.start(SecurityPriceSyncTrigger.SCHEDULED, null);
+
+            assertThat(started.isRunning()).isTrue();
+            assertThatThrownBy(() -> started.start(SecurityPriceSyncTrigger.MANUAL, null))
+                    .isInstanceOf(SecurityPriceSyncInProgressException.class);
+            provider.gate.countDown();
+            awaitFinished(started);
+            assertThat(started.current().orElseThrow().getTrigger())
+                    .isEqualTo(SecurityPriceSyncTrigger.SCHEDULED);
+        } finally {
+            provider.gate.countDown();
+            started.shutdown();
+        }
+    }
+
+    @Test
+    void startsNoRunIfMarketDataIsDisabled() {
+        final SecurityPriceSynchronizer started =
+                new SecurityPriceSynchronizer(new FakeProviders(null), store);
+        try {
+            assertThatThrownBy(() -> started.start(SecurityPriceSyncTrigger.MANUAL, null))
+                    .isInstanceOf(MarketDataUnavailableException.class);
+            assertThat(started.isRunning()).isFalse();
+            assertThat(started.current()).isEmpty();
+        } finally {
+            started.shutdown();
+        }
+    }
+
+    private static class FakeProviders extends MarketDataProviders {
+        private final MarketDataProvider provider;
+
+        /**
+         * @param provider the active provider; {@code null} if market data is disabled
+         */
+        FakeProviders(final MarketDataProvider provider) {
+            super(null, null);
+            this.provider = provider;
+        }
+
+        @Override
+        public Optional<MarketDataProvider> active() {
+            return Optional.ofNullable(provider);
+        }
+    }
+
     private static class FakeProvider implements MarketDataProvider {
         static final String ID = "fake";
 
         private final Map<String, QuoteDTO> quotes = new HashMap<>();
         private final Map<String, RuntimeException> failures = new HashMap<>();
         private final List<String> requested = new ArrayList<>();
+        /**
+         * Holds every quote request until it is released; {@code null} to answer at once.
+         */
+        private volatile CountDownLatch gate;
 
         @Override
         public String id() {
@@ -261,6 +363,14 @@ class SecurityPriceSynchronizerTest {
         @Override
         public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
             requested.add(identity.ticker());
+            final CountDownLatch latch = gate;
+            if (latch != null) {
+                try {
+                    latch.await();
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (failures.containsKey(identity.ticker())) {
                 throw failures.get(identity.ticker());
             }

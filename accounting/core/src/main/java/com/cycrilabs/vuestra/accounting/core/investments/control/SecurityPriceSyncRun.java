@@ -24,12 +24,17 @@ public final class SecurityPriceSyncRun {
      */
     private boolean aborted;
 
+    /**
+     * @param lastSuccessAt the end of the last earlier run that did not fail; {@code null} if
+     *         there was none
+     */
     public SecurityPriceSyncRun(final SecurityPriceSyncTrigger trigger, final String provider,
-            final LocalDateTime startedAt) {
+            final LocalDateTime startedAt, final LocalDateTime lastSuccessAt) {
         result.setStatus(SecurityPriceSyncStatus.RUNNING);
         result.setTrigger(trigger);
         result.setProvider(provider);
         result.setStartedAt(startedAt);
+        result.setLastSuccessAt(lastSuccessAt);
     }
 
     public synchronized void securities(final int count) {
@@ -67,7 +72,8 @@ public final class SecurityPriceSyncRun {
 
     /**
      * Finishes the run: it succeeded if every security succeeded, failed if none did although
-     * some were selected and partially failed otherwise.
+     * some were selected and partially failed otherwise. A run that did not fail becomes the last
+     * success.
      *
      * @return a copy of the result
      */
@@ -80,6 +86,9 @@ public final class SecurityPriceSyncRun {
                 result.setStatus(SecurityPriceSyncStatus.FAILED);
             } else {
                 result.setStatus(SecurityPriceSyncStatus.PARTIALLY_FAILED);
+            }
+            if (result.getStatus() != SecurityPriceSyncStatus.FAILED) {
+                result.setLastSuccessAt(finishedAt);
             }
         }
         return snapshot();
@@ -98,6 +107,7 @@ public final class SecurityPriceSyncRun {
         copy.setSecurities(result.getSecurities());
         copy.setSucceeded(result.getSucceeded());
         copy.setFailed(result.getFailed());
+        copy.setLastSuccessAt(result.getLastSuccessAt());
         copy.setError(result.getError());
         result.getFailures().forEach(failure -> copy.getFailures().add(
                 new SecurityPriceSyncFailureDTO(failure.getSecurityId(), failure.getTicker(),
