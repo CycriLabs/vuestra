@@ -363,6 +363,7 @@ accounting service answers the latter two with 503. Reading the run before any r
 | `vuestra.accounting.reporting.currency`                | `EUR`   | currency of reports and new budgets        |
 | `vuestra.accounting.transfers.max-date-difference-days` | `4`     | maximum days between the legs of a transfer |
 | `vuestra.accounting.market-data.fundamentals-max-age` | `12H` | age up to which stored key figures of a security are served without reading the provider |
+| `vuestra.accounting.watchlist.price-stale-after-days` | `5` | days after which the latest price of a watched security is `stale` |
 | `vuestra.accounting.exchange-rates.sync.provider`     | `frankfurter` | exchange-rate provider; `none` disables the synchronization |
 | `vuestra.accounting.exchange-rates.sync.cron`         | `0 0 17 ? * MON-FRI` | schedule (Quartz cron); `off` disables only the schedule |
 | `vuestra.accounting.exchange-rates.sync.time-zone`    | `Europe/Berlin` | time zone of the schedule              |
