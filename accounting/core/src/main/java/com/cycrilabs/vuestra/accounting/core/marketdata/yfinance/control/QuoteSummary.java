@@ -11,6 +11,7 @@ import jakarta.json.JsonValue;
 
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
+import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceSummary;
 
 /**
  * Flattens the quote summary of Yahoo Finance, like yfinance does for {@code Ticker.info}. The
@@ -32,19 +33,15 @@ final class QuoteSummary {
      * The current price of the summary; empty if it has no result.
      */
     static Optional<YFinancePrice> toPrice(final String symbol, final JsonObject body) {
-        return result(body).map(result -> {
-            final JsonObject price = module(result, "price");
-            final YFinancePrice quote = new YFinancePrice();
-            quote.setSymbol(symbol);
-            quote.setExchange(text(price, "exchange"));
-            quote.setCurrency(text(price, "currency"));
-            quote.setRegularMarketPrice(number(price, "regularMarketPrice"));
-            // seconds since the epoch
-            final BigDecimal time = number(price, "regularMarketTime");
-            quote.setRegularMarketTime(time == null ? null
-                    : Instant.ofEpochSecond(time.longValue()));
-            return quote;
-        });
+        return result(body).map(result -> price(symbol, result));
+    }
+
+    /**
+     * The figures and the current price of the summary; empty if it has no result.
+     */
+    static Optional<YFinanceSummary> toSummary(final String symbol, final JsonObject body) {
+        return result(body).map(result -> new YFinanceSummary(flatten(symbol, result),
+                price(symbol, result)));
     }
 
     private static Optional<JsonObject> result(final JsonObject body) {
@@ -54,6 +51,20 @@ final class QuoteSummary {
             return Optional.empty();
         }
         return Optional.of(summary.getJsonArray("result").getJsonObject(0));
+    }
+
+    private static YFinancePrice price(final String symbol, final JsonObject result) {
+        final JsonObject price = module(result, "price");
+        final YFinancePrice quote = new YFinancePrice();
+        quote.setSymbol(symbol);
+        quote.setExchange(text(price, "exchange"));
+        quote.setCurrency(text(price, "currency"));
+        quote.setRegularMarketPrice(number(price, "regularMarketPrice"));
+        // seconds since the epoch
+        final BigDecimal time = number(price, "regularMarketTime");
+        quote.setRegularMarketTime(time == null ? null
+                : Instant.ofEpochSecond(time.longValue()));
+        return quote;
     }
 
     private static YFinanceInfo flatten(final String symbol, final JsonObject result) {

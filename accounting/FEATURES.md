@@ -274,8 +274,8 @@ accounting service answers the latter two with 503. Reading the run before any r
 - **Securities:** create, update, delete, search and read securities (ticker, name, ISIN,
   exchange MIC, country, currency, asset class and sub class); set and list prices per date. The
   ISIN is validated (ISO 6166 check digit) and unique; the search matches ticker, name and ISIN.
-  Only a security without trades can be deleted; its prices and its watchlist entry are deleted
-  with it.
+  Only a security without trades can be deleted; its prices, its watchlist entry and its stored
+  key figures are deleted with it.
 - **Prices:** each price records its source (`MANUAL` or the id of a market-data provider) and,
   for a provider price, the time it was quoted at; securities expose the latest price with its
   time and source. A provider price never overwrites a manual price of the same day; a newer
@@ -287,7 +287,7 @@ accounting service answers the latter two with 503. Reading the run before any r
   error. A failing security does not stop the run; a rate limit of the provider does. Only one
   run is active at a time; it reports trigger, status (`RUNNING`, `SUCCEEDED`,
   `PARTIALLY_FAILED`, `FAILED`), start and end, the number of selected, succeeded and failed
-  securities, the end of the last run that did not fail (`lastSuccessAt`) and the failures
+  securities and the failures, the end of the last run that did not fail (`lastSuccessAt`) and the failures
   (`securityId`, `ticker`, `message`). A scheduled run synchronizes the watched securities on
   working days at 22:30 Europe/Berlin (`vuestra.accounting.securities.prices.sync.cron` and
   `.time-zone`; `off` disables the schedule); it is skipped while another run is in progress and
@@ -295,8 +295,15 @@ accounting service answers the latter two with 503. Reading the run before any r
   `POST /securities/prices/sync` (optional `{ "securityIds": [...] }`, default: the watched
   securities; 202 with the run, 409 while a run is in progress, 503 if market data is disabled)
   and reads the running or last run since the start of the application with
-  `GET /securities/prices/sync` (404 if none was started yet). It is not exposed through the
-  orchestrator yet.
+  `GET /securities/prices/sync` (404 if none was started yet). It is not exposed through the API yet. The key figures read with
+  the quote (one provider lookup for Yahoo Finance) are stored as well; failing to store them does
+  not fail the security.
+- **Key figures:** `GET /securities/{id}/fundamentals` reads the key figures of a security (P/E,
+  market cap, dividend yield, …) from the market-data provider. The latest snapshot per security
+  is stored with the time it was retrieved and served while it is younger than
+  `vuestra.accounting.market-data.fundamentals-max-age`; an older or missing snapshot is read
+  live and stored. If the provider is unavailable or market data is disabled, the stored
+  snapshot is served regardless of its age.
 - **Watchlist:** follow securities without holding them. Each security is watched at most once;
   adding a watched security again returns its existing entry. The entries are listed ordered by
   ticker with the security and the time it was added (`createdAt`). The orchestrator lists them
@@ -348,6 +355,7 @@ accounting service answers the latter two with 503. Reading the run before any r
 |--------------------------------------------------------|---------|--------------------------------------------|
 | `vuestra.accounting.reporting.currency`                | `EUR`   | currency of reports and new budgets        |
 | `vuestra.accounting.transfers.max-date-difference-days` | `4`     | maximum days between the legs of a transfer |
+| `vuestra.accounting.market-data.fundamentals-max-age` | `12H` | age up to which stored key figures of a security are served without reading the provider |
 | `vuestra.accounting.exchange-rates.sync.provider`     | `frankfurter` | exchange-rate provider; `none` disables the synchronization |
 | `vuestra.accounting.exchange-rates.sync.cron`         | `0 0 17 ? * MON-FRI` | schedule (Quartz cron); `off` disables only the schedule |
 | `vuestra.accounting.exchange-rates.sync.time-zone`    | `Europe/Berlin` | time zone of the schedule              |

@@ -27,6 +27,7 @@ import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityMarketData;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceInfo;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinancePrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.yfinance.entity.YFinanceQuote;
@@ -93,6 +94,19 @@ public class YFinanceMarketDataProvider implements MarketDataProvider {
     @CacheResult(cacheName = "market-data-quote")
     public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
         return gateway.price(symbol(identity)).flatMap(YFinanceMarketDataProvider::toQuote);
+    }
+
+    /**
+     * Reads the price and the key figures with one quote summary. Not cached, so a
+     * synchronization reads current data.
+     */
+    @Override
+    public SecurityMarketData marketData(final InstrumentIdentity identity) {
+        final String symbol = symbol(identity);
+        return gateway.summary(symbol)
+                .map(summary -> new SecurityMarketData(toQuote(summary.price()).orElse(null),
+                        toFundamentals(symbol, summary.info())))
+                .orElseGet(() -> new SecurityMarketData(null, null));
     }
 
     /**

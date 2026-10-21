@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.marketdata.control;
 
+import java.time.Duration;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
@@ -17,4 +19,11 @@ public interface MarketDataConfig {
      */
     @WithDefault("10")
     int searchLimit();
+
+    /**
+     * Maximum age of the stored key figures of a security that are served without reading them
+     * from the provider again.
+     */
+    @WithDefault("12H")
+    Duration fundamentalsMaxAge();
 }
