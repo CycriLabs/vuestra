@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 /**
@@ -21,4 +22,18 @@ public class WatchlistEntryDTO extends BaseDTO {
     private UUID securityId;
     private SecurityDTO security;
     private LocalDateTime createdAt;
+    /**
+     * Latest known price of the security; {@code null} if no price is known.
+     */
+    private WatchlistPriceDTO price;
+    /**
+     * Latest stored key figures of the security, an object of named figures that can be extended
+     * by further figures; {@code null} if none are stored.
+     */
+    private SecurityFundamentalsDTO keyFigures;
+    /**
+     * Reason the last price synchronization of the security failed; {@code null} if it succeeded
+     * or was never attempted.
+     */
+    private String lastSyncError;
 }

@@ -33,10 +33,13 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         name = "uk_security_fundamentals_security", columnNames = "security_id"))
 @NamedQuery(name = SecurityFundamentals.FIND_BY_SECURITY,
         query = "SELECT f FROM SecurityFundamentals f WHERE f.security.id = :securityId")
+@NamedQuery(name = SecurityFundamentals.FIND_BY_SECURITIES,
+        query = "SELECT f FROM SecurityFundamentals f WHERE f.security.id IN :securityIds")
 @NamedQuery(name = SecurityFundamentals.DELETE_BY_SECURITY,
         query = "DELETE FROM SecurityFundamentals f WHERE f.security = :security")
 public class SecurityFundamentals extends BaseEntity {
     public static final String FIND_BY_SECURITY = "SecurityFundamentals.findBySecurity";
+    public static final String FIND_BY_SECURITIES = "SecurityFundamentals.findBySecurities";
     public static final String DELETE_BY_SECURITY = "SecurityFundamentals.deleteBySecurity";
 
     @NotNull

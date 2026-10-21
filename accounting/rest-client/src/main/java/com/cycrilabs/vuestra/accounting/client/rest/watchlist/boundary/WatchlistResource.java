@@ -15,8 +15,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
-import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -25,7 +25,7 @@ public interface WatchlistResource {
      * Lists the watched securities ordered by ticker.
      */
     @GET
-    ListDTO<WatchlistEntryDTO> read();
+    WatchlistDTO read();
 
     /**
      * Adds the security to the watchlist and responds with the {@link WatchlistEntryDTO} (201); a
