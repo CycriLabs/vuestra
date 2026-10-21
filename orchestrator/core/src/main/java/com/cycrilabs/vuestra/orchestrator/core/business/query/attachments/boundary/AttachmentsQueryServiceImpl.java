@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.attachments.boundary;
 
+import java.io.OutputStream;
 import java.util.UUID;
 import jakarta.enterprise.context.RequestScoped;
 
@@ -24,5 +25,11 @@ public class AttachmentsQueryServiceImpl implements AttachmentsQueryService {
     @Override
     public AttachmentDTO download(final UUID id) throws DataNotFoundException {
         return service.loadAttachment(id);
+    }
+
+    @Override
+    public void writeAttachment(final UUID id, final OutputStream outputStream)
+            throws DataNotFoundException {
+        service.getAttachmentStream(id, outputStream);
     }
 }

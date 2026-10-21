@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.query.attachments.boundary;
 
+import java.io.OutputStream;
 import java.util.UUID;
 import jakarta.validation.Valid;
 
@@ -12,4 +13,7 @@ public interface AttachmentsQueryService {
     ListDTO<AttachmentDTO> readAll(@Valid final AttachmentsFilterRequestDTO filter);
 
     AttachmentDTO download(final UUID id) throws DataNotFoundException;
+
+    void writeAttachment(final UUID id, final OutputStream outputStream)
+            throws DataNotFoundException;
 }
