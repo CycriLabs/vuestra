@@ -16,12 +16,14 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
-import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.NoteAssetUploadController;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class DocumentsAttachmentController {
+    /** Maximum size of an uploaded document in bytes. */
+    private static final int MAX_SIZE = 100 * 1024 * 1024;
+
     private final AuthenticatedUser authenticatedUser;
     private final AttachmentsService attachmentsService;
 
@@ -48,8 +50,8 @@ public class DocumentsAttachmentController {
 
     private static byte[] readLimited(final InputStream file) {
         try (file) {
-            final byte[] content = file.readNBytes(NoteAssetUploadController.MAX_SIZE + 1);
-            if (content.length > NoteAssetUploadController.MAX_SIZE) {
+            final byte[] content = file.readNBytes(MAX_SIZE + 1);
+            if (content.length > MAX_SIZE) {
                 throw new ClientErrorException("The file exceeds the maximum size of 100 MB",
                         Response.Status.REQUEST_ENTITY_TOO_LARGE);
             }
