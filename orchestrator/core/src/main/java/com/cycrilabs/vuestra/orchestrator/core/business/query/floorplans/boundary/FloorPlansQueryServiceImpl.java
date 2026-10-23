@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.bounda
 
 import java.io.OutputStream;
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -12,6 +13,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.FloorPlanImagesController;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -40,6 +42,13 @@ public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
                     "No floor plan with given ID \"{0}\" found", floorPlanId));
         }
         return floorPlan;
+    }
+
+    @Override
+    public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
+            final UUID floorPlanId, final LocalDate date) throws DataNotFoundException {
+        read(organizationId, floorPlanId);
+        return service.readAvailability(floorPlanId, date);
     }
 
     @Override
