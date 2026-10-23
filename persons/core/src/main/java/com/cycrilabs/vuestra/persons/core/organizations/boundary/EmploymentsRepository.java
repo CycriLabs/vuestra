@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import org.hibernate.exception.ConstraintViolationException;
 
 import com.cycrilabs.vuestra.persons.api.organizations.entity.EmployeesRequestDTO;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationRole;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment_;
@@ -160,6 +161,22 @@ public class EmploymentsRepository {
                 .setParameter("date", date)
                 .getResultStream()
                 .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    /**
+     * Count the active employments of an organization with the given role.
+     */
+    public long countActiveByRole(@NotNull final UUID organizationId,
+            @NotNull final OrganizationRole role, @NotNull final LocalDate date) {
+        return entityManager.createQuery("""
+                        SELECT COUNT(e) FROM Employment e
+                        WHERE e.organization.id = :organizationId AND e.role = :role
+                          AND (e.endDate IS NULL OR e.endDate >= :date)""", Long.class)
+                .setParameter("organizationId", organizationId)
+                .setParameter("role", role)
+                .setParameter("date", date)
+                .getSingleResult()
+                .longValue();
     }
 
     /**
