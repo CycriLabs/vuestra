@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.boundary;
 
+import java.io.OutputStream;
 import java.text.MessageFormat;
 import java.util.UUID;
 
@@ -7,7 +8,9 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.FloorPlanImagesController;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -17,6 +20,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
     private final FloorPlansService service;
+    private final FloorPlanImagesController imagesController;
 
     @Override
     public ListDTO<FloorPlanDTO> read(final UUID organizationId) throws DataNotFoundException {
@@ -36,5 +40,18 @@ public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
                     "No floor plan with given ID \"{0}\" found", floorPlanId));
         }
         return floorPlan;
+    }
+
+    @Override
+    public FloorPlanImageDTO readImage(final UUID organizationId, final UUID floorPlanId,
+            final UUID imageId) throws DataNotFoundException {
+        read(organizationId, floorPlanId);
+        return imagesController.read(floorPlanId, imageId);
+    }
+
+    @Override
+    public void writeImage(final UUID imageId, final OutputStream outputStream)
+            throws DataNotFoundException {
+        imagesController.write(imageId, outputStream);
     }
 }

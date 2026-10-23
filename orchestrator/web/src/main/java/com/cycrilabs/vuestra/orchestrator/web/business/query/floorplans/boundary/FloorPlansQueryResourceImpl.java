@@ -3,12 +3,17 @@ package com.cycrilabs.vuestra.orchestrator.web.business.query.floorplans.boundar
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -25,5 +30,18 @@ public class FloorPlansQueryResourceImpl implements FloorPlansQueryResource {
     @Override
     public FloorPlanDTO read(final UUID organizationId, final UUID floorPlanId) {
         return FloorPlanErrors.answer(() -> service.read(organizationId, floorPlanId));
+    }
+
+    @Override
+    public Response readImage(final UUID organizationId, final UUID floorPlanId,
+            final UUID imageId) {
+        final FloorPlanImageDTO image = FloorPlanErrors.answer(
+                () -> service.readImage(organizationId, floorPlanId, imageId));
+        final StreamingOutput streamingOutput = outputStream -> FloorPlanErrors.answer(
+                () -> service.writeImage(imageId, outputStream));
+        return Response.ok(streamingOutput, image.mimeType())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDispositions.inline(image.fileName()))
+                .build();
     }
 }

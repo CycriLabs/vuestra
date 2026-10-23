@@ -1,9 +1,11 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.boundary;
 
+import java.text.MessageFormat;
 import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -11,10 +13,14 @@ import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.boundary.FloorPlansCommandService;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.CreateFloorPlanProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeleteFloorPlanProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanImageUploadController;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.SaveFloorPlanLayoutProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.UpdateFloorPlanProcess;
@@ -24,6 +30,8 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.boundary.OrganizationsService;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
@@ -36,6 +44,7 @@ public class FloorPlansCommandServiceImpl implements FloorPlansCommandService {
     private final ProcessStarter processStarter;
     private final OrganizationsService organizationsService;
     private final FloorPlansQueryService floorPlansQueryService;
+    private final FloorPlanImageUploadController imageUploadController;
 
     @Override
     public ProcessResponseDTO<FloorPlanDTO> create(final UUID organizationId,
@@ -64,6 +73,24 @@ public class FloorPlansCommandServiceImpl implements FloorPlansCommandService {
     }
 
     @Override
+    public ProcessResponseDTO<FloorPlanImageDTO> uploadImage(final UUID organizationId,
+            final UUID floorPlanId, final UploadFloorPlanImageProcessRequestDTO request)
+            throws DataNotFoundException {
+        final OrganizationDTO organization = requireAdmin(organizationId, floorPlanId);
+        if (organization.getStatus() == PersonStatus.ARCHIVED) {
+            throw new BadRequestException(MessageFormat.format(
+                    "Organization \"{0}\" is archived and cannot be changed.", organizationId));
+        }
+        final FloorPlanImageDTO image = imageUploadController.upload(floorPlanId,
+                request.getPayload() == null ? null : request.getPayload().getData(),
+                request.getFile());
+        final ProcessResponseDTO<FloorPlanImageDTO> response = new ProcessResponseDTO<>();
+        response.setMetadata(new ProcessResponseMetadataDTO());
+        response.setData(image);
+        return response;
+    }
+
+    @Override
     public void delete(final UUID organizationId, final UUID floorPlanId)
             throws DataNotFoundException {
         requireAdmin(organizationId, floorPlanId);
@@ -71,15 +98,17 @@ public class FloorPlansCommandServiceImpl implements FloorPlansCommandService {
                 variables(organizationId, floorPlanId));
     }
 
-    private void requireAdmin(final UUID organizationId) throws DataNotFoundException {
-        OrganizationsCommandServiceImpl.requireRole(organizationsService, organizationId,
+    private OrganizationDTO requireAdmin(final UUID organizationId)
+            throws DataNotFoundException {
+        return OrganizationsCommandServiceImpl.requireRole(organizationsService, organizationId,
                 OrganizationsCommandServiceImpl.ADMIN_ROLES);
     }
 
-    private void requireAdmin(final UUID organizationId, final UUID floorPlanId)
+    private OrganizationDTO requireAdmin(final UUID organizationId, final UUID floorPlanId)
             throws DataNotFoundException {
-        requireAdmin(organizationId);
+        final OrganizationDTO organization = requireAdmin(organizationId);
         floorPlansQueryService.read(organizationId, floorPlanId);
+        return organization;
     }
 
     private static Map<String, Object> variables(final UUID organizationId,
