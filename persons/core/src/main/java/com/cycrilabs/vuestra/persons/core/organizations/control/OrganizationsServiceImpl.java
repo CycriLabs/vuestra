@@ -121,7 +121,7 @@ public class OrganizationsServiceImpl implements OrganizationsService {
     /**
      * Reject changes of an archived organization.
      */
-    static void requireActive(@NotNull final Person organization) {
+    public static void requireActive(@NotNull final Person organization) {
         if (organization.getStatus() == PersonStatus.ARCHIVED) {
             throw new InvalidOrganizationException(MessageFormat.format(
                     "Organization \"{0}\" is archived and cannot be changed.",

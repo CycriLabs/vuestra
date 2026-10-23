@@ -39,7 +39,11 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
 
     @Override
     public ListDTO<FloorPlanDTO> readFloorPlans(final UUID organizationId) {
-        return floorPlansController.readFloorPlans(organizationId);
+        try {
+            return floorPlansController.readFloorPlans(organizationId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
     }
 
     @Override

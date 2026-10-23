@@ -20,22 +20,30 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidOrganizationException;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DesksRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
+import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationAccess;
+import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationsServiceImpl;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
-import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
+/**
+ * In validate only mode, the rules are checked but nothing is written. Domain exceptions do not
+ * roll back the transaction, so that a process may report them after a validating run.
+ */
 @RequiredArgsConstructor
 @RequestScoped
-@Transactional
+@Transactional(dontRollbackOn = { OrganizationAccessDeniedException.class,
+        InvalidOrganizationException.class })
 public class FloorPlansServiceImpl implements FloorPlansService {
     private final FloorPlanMapper floorPlanMapper;
     private final DeskMapper deskMapper;
@@ -44,13 +52,16 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final DesksRepository desksRepository;
     private final DeskBookingsRepository deskBookingsRepository;
     private final PersonsRepository personsRepository;
+    private final OrganizationAccess organizationAccess;
 
     // Floor Plan Management
     @Override
     public FloorPlanDTO createFloorPlan(final CreateFloorPlanDTO dto)
             throws DataNotFoundException {
+        final Employment employment = organizationAccess.requireAdmin(dto.getOrganizationId());
+        OrganizationsServiceImpl.requireActive(employment.getOrganization());
         final FloorPlan entity = new FloorPlan();
-        entity.setOrganization(readOrganization(dto.getOrganizationId()));
+        entity.setOrganization(employment.getOrganization());
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
         floorPlansRepository.persist(entity);
@@ -58,7 +69,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
-    public ListDTO<FloorPlanDTO> readFloorPlans(final UUID organizationId) {
+    public ListDTO<FloorPlanDTO> readFloorPlans(final UUID organizationId)
+            throws DataNotFoundException {
+        organizationAccess.requireMember(organizationId);
         final List<FloorPlan> floorPlans = floorPlansRepository.findByOrganizationId(
                 organizationId);
         final Map<UUID, Long> deskCounts = floorPlansRepository.countDesks(
@@ -72,13 +85,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     @Override
     public FloorPlanDTO readFloorPlan(final UUID id) throws DataNotFoundException {
-        return floorPlanMapper.toDTO(floorPlansRepository.readById(id));
+        return floorPlanMapper.toDTO(readAsMember(id));
     }
 
     @Override
     public FloorPlanDTO updateFloorPlan(final UUID id, final UpdateFloorPlanDTO dto)
             throws DataNotFoundException {
-        final FloorPlan entity = floorPlansRepository.readById(id);
+        final FloorPlan entity = readAsAdmin(id);
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
         floorPlansRepository.update(entity);
@@ -87,13 +100,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     @Override
     public void deleteFloorPlan(final UUID id) throws DataNotFoundException {
-        floorPlansRepository.delete(floorPlansRepository.readById(id));
+        floorPlansRepository.delete(readAsAdmin(id));
     }
 
     // Desks
     @Override
     public List<DeskDTO> readDesks(final UUID floorPlanId) throws DataNotFoundException {
-        floorPlansRepository.readById(floorPlanId);
+        readAsMember(floorPlanId);
         return desksRepository.findByFloorPlanId(floorPlanId).stream()
                 .map(deskMapper::toDTO)
                 .toList();
@@ -103,7 +116,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     @Override
     public List<DeskAvailabilityDTO> checkDeskAvailability(final UUID floorPlanId,
             final LocalDate date) throws DataNotFoundException {
-        floorPlansRepository.readById(floorPlanId);
+        readAsMember(floorPlanId);
         final Map<UUID, List<DeskBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
                         .map(deskBookingMapper::toDTO)
@@ -120,6 +133,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public DeskBookingDTO createBooking(final CreateDeskBookingDTO dto)
             throws DataNotFoundException, DuplicateEntityKeyException {
         final Desk desk = desksRepository.readById(dto.getDeskId());
+        final FloorPlan floorPlan = readAsMember(desk.getFloorPlan().getId());
+        OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
         final boolean slotBooked = deskBookingsRepository
                 .findByDeskAndDate(desk.getId(), dto.getDate()).stream()
                 .anyMatch(booking -> booking.getSlot() == dto.getSlot());
@@ -151,15 +166,29 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
-        deskBookingsRepository.delete(deskBookingsRepository.readById(id));
+        final DeskBooking booking = deskBookingsRepository.readById(id);
+        final FloorPlan floorPlan = readAsMember(booking.getDesk().getFloorPlan().getId());
+        OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
+        deskBookingsRepository.delete(booking);
     }
 
-    private Person readOrganization(final UUID organizationId) throws DataNotFoundException {
-        final Person organization = personsRepository.readById(organizationId);
-        if (organization.getPersonType() != PersonType.JURISTIC) {
-            throw new DataNotFoundException(MessageFormat.format(
-                    "Organization \"{0}\" not found.", organizationId));
-        }
-        return organization;
+    /**
+     * The floor plan, if the current person is a member of its organization.
+     */
+    private FloorPlan readAsMember(final UUID id) throws DataNotFoundException {
+        final FloorPlan floorPlan = floorPlansRepository.readById(id);
+        organizationAccess.requireMember(floorPlan.getOrganization().getId());
+        return floorPlan;
+    }
+
+    /**
+     * The floor plan, if the current person is an admin or owner of its organization and the
+     * organization is not archived.
+     */
+    private FloorPlan readAsAdmin(final UUID id) throws DataNotFoundException {
+        final FloorPlan floorPlan = floorPlansRepository.readById(id);
+        organizationAccess.requireAdmin(floorPlan.getOrganization().getId());
+        OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
+        return floorPlan;
     }
 }
