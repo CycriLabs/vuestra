@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.organizations.boundary.OrganizationsCommandService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationEmployeesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.CreateOrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
@@ -21,6 +22,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class OrganizationsCommandResourceImpl implements OrganizationsCommandResource {
+    private final OrganizationEmployeesCommandResource employeesResource;
     private final OrganizationsCommandService service;
 
     @Override
@@ -65,5 +67,10 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
         } catch (final OrganizationAccessDeniedException e) {
             throw new ForbiddenException(e.getMessage());
         }
+    }
+
+    @Override
+    public OrganizationEmployeesCommandResource employees() {
+        return employeesResource;
     }
 }

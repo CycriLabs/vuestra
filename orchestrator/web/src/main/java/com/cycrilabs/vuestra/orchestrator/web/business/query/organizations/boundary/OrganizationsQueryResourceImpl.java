@@ -8,6 +8,7 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.organizations.boundary.OrganizationsQueryService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationEmployeesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationsQueryResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
@@ -17,6 +18,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class OrganizationsQueryResourceImpl implements OrganizationsQueryResource {
+    private final OrganizationEmployeesQueryResource employeesResource;
     private final OrganizationsQueryService service;
 
     @Override
@@ -31,5 +33,10 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public OrganizationEmployeesQueryResource employees() {
+        return employeesResource;
     }
 }

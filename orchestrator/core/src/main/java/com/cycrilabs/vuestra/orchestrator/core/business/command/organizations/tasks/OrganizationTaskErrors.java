@@ -9,8 +9,9 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 /**
  * Runs a call of the organizations or employees service within a task, reporting the domain
- * exceptions as {@link ProcessValidationError}. Access is checked before the process is started,
- * so access errors only occur if the access changed meanwhile.
+ * exceptions as {@link ProcessValidationError}. An {@link OrganizationAccessDeniedException} is
+ * passed on instead, so that the caller can answer it with HTTP 403; it is raised e.g. if an admin
+ * tries to grant or revoke the role owner.
  */
 final class OrganizationTaskErrors {
     private OrganizationTaskErrors() {
@@ -20,8 +21,7 @@ final class OrganizationTaskErrors {
         try {
             return call.run();
         } catch (final DataNotFoundException | DuplicateEntityKeyException
-                       | OrganizationAccessDeniedException | InvalidOrganizationException
-                       | InvalidEmploymentException e) {
+                       | InvalidOrganizationException | InvalidEmploymentException e) {
             throw new ProcessValidationError(e.getMessage());
         }
     }

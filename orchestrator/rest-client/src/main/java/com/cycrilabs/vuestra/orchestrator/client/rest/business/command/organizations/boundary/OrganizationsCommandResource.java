@@ -68,4 +68,7 @@ public interface OrganizationsCommandResource {
     @POST
     @Path("{id}/restore")
     ProcessResponseDTO<OrganizationDTO> restore(@PathParam("id") final UUID id);
+
+    @Path("{id}/employees")
+    OrganizationEmployeesCommandResource employees();
 }
