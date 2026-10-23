@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.bounda
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.persons.boundary.PersonsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.ProfileQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.UserDashboardsQueryResource;
@@ -27,6 +28,7 @@ public class QueryResourceImpl implements QueryResource {
     private final CommentsQueryResource commentsResource;
     private final NotebooksQueryResource notebooksResource;
     private final NotesQueryResource notesResource;
+    private final OrganizationsQueryResource organizationsResource;
     private final PersonsQueryResource personsResource;
     private final ProfileQueryResource profileResource;
     private final ProjectsQueryResource projectsResource;
@@ -62,6 +64,11 @@ public class QueryResourceImpl implements QueryResource {
     @Override
     public NotesQueryResource notes() {
         return notesResource;
+    }
+
+    @Override
+    public OrganizationsQueryResource organizations() {
+        return organizationsResource;
     }
 
     @Override
