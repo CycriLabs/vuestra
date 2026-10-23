@@ -16,8 +16,12 @@ public class PersonDTO extends BaseDTO {
      */
     private UUID id;
     private PersonType personType;
+    private PersonStatus status;
     private String firstName;
     private String lastName;
+    /**
+     * Email of the person; may be {@code null}, e.g. for employees without a login.
+     */
     private String email;
     private AddressDTO address;
     private SettingsDTO settings;

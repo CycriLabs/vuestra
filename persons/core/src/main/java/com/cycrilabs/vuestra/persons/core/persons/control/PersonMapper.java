@@ -19,6 +19,7 @@ public interface PersonMapper {
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
+            @Mapping(target = "status", ignore = true),
             @Mapping(target = "address", ignore = true),
             @Mapping(target = "settings", ignore = true)
     })
