@@ -1,10 +1,10 @@
 package com.cycrilabs.vuestra.persons.core.persons.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.NamedQuery;
 import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -12,16 +12,21 @@ import lombok.Getter;
 import lombok.Setter;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 
+/**
+ * A natural person, e.g. a user or an employee, or a juristic person, e.g. an organization. For
+ * juristic persons, {@link #firstName} holds the name of the organization.
+ * <p>
+ * The email is optional but unique regardless of case (index {@code uk_person_email}).
+ */
 @Getter
 @Setter
 @Entity
-@Table(uniqueConstraints = {
-        @UniqueConstraint(name = "uk_email", columnNames = { Person.COLUMN_EMAIL })
-})
 @NamedQuery(name = Person.FIND_BY_EMAIL,
-        query = "SELECT p FROM Person p WHERE p.email = :" + Person.COLUMN_EMAIL)
+        query = "SELECT p FROM Person p WHERE LOWER(p.email) = LOWER(:" + Person.COLUMN_EMAIL
+                + ")")
 public class Person extends BaseEntity {
     public static final String FIND_BY_EMAIL = "Person.findByEmail";
 
@@ -29,10 +34,12 @@ public class Person extends BaseEntity {
 
     @NotNull
     private PersonType personType;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private PersonStatus status = PersonStatus.ACTIVE;
     @NotBlank
     private String firstName;
     private String lastName;
-    @NotBlank
     private String email;
     @OneToOne
     private Address address;
