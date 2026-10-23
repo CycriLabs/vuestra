@@ -1,0 +1,39 @@
+package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary;
+
+import java.util.UUID;
+
+import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
+import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
+import jakarta.ws.rs.core.MediaType;
+
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public interface OrganizationsQueryResource {
+    /**
+     * Get the organizations the current person is employed by, with the person's role and the
+     * number of active employees.
+     *
+     * @param status Only organizations with this status; all if not given
+     * @return List of organizations
+     */
+    @GET
+    ListDTO<OrganizationDTO> read(@QueryParam("status") final PersonStatus status);
+
+    /**
+     * Get an organization of the current person; other organizations are reported as HTTP 404.
+     *
+     * @param id The organization ID
+     * @return The organization
+     */
+    @GET
+    @Path("{id}")
+    OrganizationDTO read(@PathParam("id") final UUID id);
+}

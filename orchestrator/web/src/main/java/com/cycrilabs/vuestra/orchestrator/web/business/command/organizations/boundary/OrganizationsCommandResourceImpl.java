@@ -1,0 +1,69 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.command.organizations.boundary;
+
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.NotFoundException;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.organizations.boundary.OrganizationsCommandService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.CreateOrganizationDTO;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.UpdateOrganizationDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class OrganizationsCommandResourceImpl implements OrganizationsCommandResource {
+    private final OrganizationsCommandService service;
+
+    @Override
+    public ProcessResponseDTO<OrganizationDTO> create(
+            final ProcessRequestDTO<CreateOrganizationDTO> request) {
+        try {
+            return service.create(request);
+        } catch (final OrganizationAccessDeniedException e) {
+            throw new ForbiddenException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ProcessResponseDTO<OrganizationDTO> update(final UUID id,
+            final ProcessRequestDTO<UpdateOrganizationDTO> request) {
+        try {
+            return service.update(id, request);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (final OrganizationAccessDeniedException e) {
+            throw new ForbiddenException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ProcessResponseDTO<OrganizationDTO> archive(final UUID id) {
+        try {
+            return service.archive(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (final OrganizationAccessDeniedException e) {
+            throw new ForbiddenException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ProcessResponseDTO<OrganizationDTO> restore(final UUID id) {
+        try {
+            return service.restore(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (final OrganizationAccessDeniedException e) {
+            throw new ForbiddenException(e.getMessage());
+        }
+    }
+}

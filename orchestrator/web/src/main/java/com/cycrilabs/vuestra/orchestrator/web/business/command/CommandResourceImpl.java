@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boun
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
@@ -25,6 +26,7 @@ public class CommandResourceImpl implements CommandResource {
     private final DocumentsCommandResource documentsResource;
     private final NotebooksCommandResource notebooksResource;
     private final NotesCommandResource notesResource;
+    private final OrganizationsCommandResource organizationsResource;
     private final PersonsCommandResource personsResource;
     private final ProjectsCommandResource projectsResource;
     private final TimeLogsCommandResource timeLogsResource;
@@ -58,6 +60,11 @@ public class CommandResourceImpl implements CommandResource {
     @Override
     public NotesCommandResource notes() {
         return notesResource;
+    }
+
+    @Override
+    public OrganizationsCommandResource organizations() {
+        return organizationsResource;
     }
 
     @Override
