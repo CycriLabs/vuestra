@@ -3,10 +3,13 @@ package com.cycrilabs.vuestra.persons.core.organizations.boundary;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -136,6 +139,27 @@ public class EmploymentsRepository {
             query.setParameter("status", organizationStatus);
         }
         return query.getResultList();
+    }
+
+    /**
+     * Count the active employments of each of the given organizations; organizations without
+     * active employments are missing in the result.
+     */
+    @NotNull
+    public Map<UUID, Long> countActiveByOrganizations(
+            @NotNull final Collection<UUID> organizationIds, @NotNull final LocalDate date) {
+        if (organizationIds.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager.createQuery("""
+                        SELECT e.organization.id, COUNT(e) FROM Employment e
+                        WHERE e.organization.id IN :organizationIds
+                          AND (e.endDate IS NULL OR e.endDate >= :date)
+                        GROUP BY e.organization.id""", Object[].class)
+                .setParameter("organizationIds", organizationIds)
+                .setParameter("date", date)
+                .getResultStream()
+                .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
     }
 
     /**

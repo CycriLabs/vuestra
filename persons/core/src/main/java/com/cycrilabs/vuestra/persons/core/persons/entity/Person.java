@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.core.persons.entity;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -41,7 +42,7 @@ public class Person extends BaseEntity {
     private String firstName;
     private String lastName;
     private String email;
-    @OneToOne
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private Address address;
     @OneToOne
     private Settings settings;
