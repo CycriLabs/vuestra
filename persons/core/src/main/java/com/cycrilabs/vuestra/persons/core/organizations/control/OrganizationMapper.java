@@ -20,7 +20,7 @@ import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
         uses = AddressMapper.class)
 public interface OrganizationMapper {
     @BeanMapping(ignoreUnmappedSourceProperties = { "personType", "firstName", "lastName",
-            "settings" })
+            "settings", "loginConnectedAt" })
     @Mapping(target = "name", source = "organization.firstName")
     @Mapping(target = "id", source = "organization.id")
     @Mapping(target = "email", source = "organization.email")

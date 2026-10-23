@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.api.persons.entity;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -25,4 +26,8 @@ public class PersonDTO extends BaseDTO {
     private String email;
     private AddressDTO address;
     private SettingsDTO settings;
+    /**
+     * Time the person first logged in; {@code null} if the person never logged in.
+     */
+    private LocalDateTime loginConnectedAt;
 }

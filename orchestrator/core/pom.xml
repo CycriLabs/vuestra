@@ -90,5 +90,16 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>orchestrator-api</artifactId>
         </dependency>
+
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-jsonb</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 </project>
