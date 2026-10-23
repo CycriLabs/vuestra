@@ -7,13 +7,17 @@ import lombok.Setter;
 
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
+/**
+ * Bookable desk of a floor plan, linked to a marker of the layout.
+ */
 @Getter
 @Setter
 public class DeskDTO extends BaseDTO {
     private UUID id;
-    private String deskNumber;
-    private Integer positionX;
-    private Integer positionY;
     private UUID floorPlanId;
+    private String markerId;
+    private String floorId;
+    private String number;
     private String description;
+    private boolean active;
 }

@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 public class DeskBookingDTO extends BaseDTO {
     private UUID id;
     private UUID deskId;
-    private UUID userId;
-    private LocalDate bookingDate;
+    private UUID personId;
+    private LocalDate date;
+    private DeskBookingSlot slot;
 }

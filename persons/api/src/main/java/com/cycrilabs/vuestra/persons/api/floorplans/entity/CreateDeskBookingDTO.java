@@ -14,7 +14,9 @@ public class CreateDeskBookingDTO {
     @NotNull
     private UUID deskId;
     @NotNull
-    private UUID userId;
+    private UUID personId;
     @NotNull
-    private LocalDate bookingDate;
+    private LocalDate date;
+    @NotNull
+    private DeskBookingSlot slot;
 }

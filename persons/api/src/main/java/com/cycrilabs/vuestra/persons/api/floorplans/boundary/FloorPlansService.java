@@ -5,46 +5,56 @@ import java.util.List;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
+/**
+ * Floor plans of organizations, their bookable desks and desk bookings. Desks are maintained
+ * through the layout of a floor plan.
+ */
 public interface FloorPlansService {
-    FloorPlanDTO createFloorPlan(CreateFloorPlanDTO floorPlan) throws DuplicateEntityKeyException;
+    /**
+     * Creates a floor plan with an empty layout.
+     */
+    FloorPlanDTO createFloorPlan(CreateFloorPlanDTO floorPlan) throws DataNotFoundException;
 
+    /**
+     * Floor plans of the organization, without layout and desks.
+     */
     ListDTO<FloorPlanDTO> readFloorPlans(UUID organizationId);
 
+    /**
+     * The floor plan with layout and desks.
+     */
     FloorPlanDTO readFloorPlan(UUID id) throws DataNotFoundException;
 
     FloorPlanDTO updateFloorPlan(UUID id, UpdateFloorPlanDTO floorPlan)
             throws DataNotFoundException;
 
+    /**
+     * Deletes the floor plan with its desks and their bookings.
+     */
     void deleteFloorPlan(UUID id) throws DataNotFoundException;
 
-    DeskDTO createDesk(UUID floorPlanId, CreateDeskDTO desk) throws DataNotFoundException,
-            DuplicateEntityKeyException;
+    List<DeskDTO> readDesks(UUID floorPlanId) throws DataNotFoundException;
 
-    List<DeskDTO> readDesks(UUID floorPlanId);
-
-    DeskDTO updateDesk(UUID floorPlanId, UUID deskId, UpdateDeskDTO desk)
+    /**
+     * The desks of the floor plan with their bookings on the given date.
+     */
+    List<DeskAvailabilityDTO> checkDeskAvailability(UUID floorPlanId, LocalDate date)
             throws DataNotFoundException;
-
-    void deleteDesk(UUID floorPlanId, UUID deskId) throws DataNotFoundException;
-
-    List<DeskAvailabilityDTO> checkDeskAvailability(UUID floorPlanId, LocalDate date);
 
     DeskBookingDTO createBooking(CreateDeskBookingDTO booking) throws DataNotFoundException,
             DuplicateEntityKeyException;
 
-    ListDTO<DeskBookingDTO> readBookings(UUID userId, UUID deskId, LocalDate startDate,
+    ListDTO<DeskBookingDTO> readBookings(UUID personId, UUID deskId, LocalDate startDate,
             LocalDate endDate);
 
     void deleteBooking(UUID id) throws DataNotFoundException;

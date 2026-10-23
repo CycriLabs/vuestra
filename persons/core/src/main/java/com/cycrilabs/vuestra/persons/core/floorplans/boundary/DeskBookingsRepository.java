@@ -11,6 +11,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
@@ -35,25 +36,24 @@ public class DeskBookingsRepository {
     EntityManager entityManager;
 
     @Transactional
-    public void persist(final DeskBooking entity) throws DuplicateEntityKeyException {
+    public void persist(@NotNull final DeskBooking entity) throws DuplicateEntityKeyException {
         try {
-            entity.setCreator(authenticatedUser.getEmail());
+            entity.setCreator(authenticatedUser.getCreator());
             if (!requestExecutionContext.isValidateOnly()) {
                 entityManager.persist(entity);
                 entityManager.flush();
             }
         } catch (final PersistenceException e) {
-            if (e.getCause() instanceof ConstraintViolationException) {
-                final String message = MessageFormat.format(
-                        "Desk is already booked for date \"{0}\".",
-                        entity.getBookingDate());
-                throw new DuplicateEntityKeyException(message);
+            if (e instanceof ConstraintViolationException) {
+                throw new DuplicateEntityKeyException(MessageFormat.format(
+                        "Desk is already booked on \"{0}\" ({1}).",
+                        entity.getBookingDate(), entity.getSlot()));
             }
             throw e;
         }
     }
 
-    public DeskBooking readById(final UUID id) throws DataNotFoundException {
+    public DeskBooking readById(@NotNull final UUID id) throws DataNotFoundException {
         final DeskBooking entity = entityManager.find(DeskBooking.class, id);
         if (entity == null) {
             final String message =
@@ -64,15 +64,15 @@ public class DeskBookingsRepository {
     }
 
     @Transactional
-    public void delete(final UUID id) throws DataNotFoundException {
-        final DeskBooking entity = readById(id);
+    public void delete(@NotNull final DeskBooking entity) {
         if (!requestExecutionContext.isValidateOnly()) {
             entityManager.remove(entity);
             entityManager.flush();
         }
     }
 
-    public List<DeskBooking> findByFloorPlanAndDate(final UUID floorPlanId, final LocalDate date) {
+    public List<DeskBooking> findByFloorPlanAndDate(@NotNull final UUID floorPlanId,
+            @NotNull final LocalDate date) {
         final TypedQuery<DeskBooking> query = entityManager.createNamedQuery(
                 DeskBooking.FIND_BY_FLOOR_PLAN_AND_DATE, DeskBooking.class);
         query.setParameter("floorPlanId", floorPlanId);
@@ -80,30 +80,31 @@ public class DeskBookingsRepository {
         return query.getResultList();
     }
 
-    public boolean existsByDeskAndDate(final UUID deskId, final LocalDate date) {
+    public List<DeskBooking> findByDeskAndDate(@NotNull final UUID deskId,
+            @NotNull final LocalDate date) {
         final TypedQuery<DeskBooking> query = entityManager.createNamedQuery(
                 DeskBooking.FIND_BY_DESK_AND_DATE, DeskBooking.class);
         query.setParameter("deskId", deskId);
         query.setParameter("bookingDate", date);
-        return !query.getResultList().isEmpty();
+        return query.getResultList();
     }
 
-    public List<DeskBooking> findByFilter(final UUID userId, final UUID deskId,
+    public List<DeskBooking> findByFilter(final UUID personId, final UUID deskId,
             final LocalDate startDate, final LocalDate endDate) {
         final TypedQuery<DeskBooking> query = entityManager.createNamedQuery(
                 DeskBooking.FIND_BY_FILTER, DeskBooking.class);
-        query.setParameter("userId", userId);
+        query.setParameter("personId", personId);
         query.setParameter("deskId", deskId);
         query.setParameter("startDate", startDate);
         query.setParameter("endDate", endDate);
         return query.getResultList();
     }
 
-    public Long countByFilter(final UUID userId, final UUID deskId,
+    public Long countByFilter(final UUID personId, final UUID deskId,
             final LocalDate startDate, final LocalDate endDate) {
         final TypedQuery<Long> query = entityManager.createNamedQuery(
                 DeskBooking.COUNT_BY_FILTER, Long.class);
-        query.setParameter("userId", userId);
+        query.setParameter("personId", personId);
         query.setParameter("deskId", deskId);
         query.setParameter("startDate", startDate);
         query.setParameter("endDate", endDate);
