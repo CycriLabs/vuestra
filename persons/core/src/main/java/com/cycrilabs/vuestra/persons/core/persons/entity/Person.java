@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.persons.entity;
 
+import java.time.LocalDateTime;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -46,4 +48,8 @@ public class Person extends BaseEntity {
     private Address address;
     @OneToOne
     private Settings settings;
+    /**
+     * Time the person was first resolved via a login; {@code null} if the person never logged in.
+     */
+    private LocalDateTime loginConnectedAt;
 }

@@ -51,9 +51,18 @@ public class PersonsRepository {
     public void persist(final Person entity) throws DuplicateEntityKeyException {
         entity.setCreator(authenticatedUser.getEmail());
         if (!requestExecutionContext.isValidateOnly()) {
-            entityManager.persist(entity);
-            flush(entity);
+            persistNow(entity);
         }
+    }
+
+    /**
+     * Persist a person regardless of the validate only mode, e.g. a person created on login,
+     * outside of any request execution.
+     */
+    @Transactional
+    public void persistNow(final Person entity) throws DuplicateEntityKeyException {
+        entityManager.persist(entity);
+        flush(entity);
     }
 
     /**

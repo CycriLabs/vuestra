@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.core.persons.control;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -9,8 +10,10 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
+import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
@@ -61,6 +64,31 @@ public class PersonsServiceImpl implements PersonsService {
     @Override
     public PersonDTO readByEmail(final String email) throws DataNotFoundException {
         final Person person = repository.readByEmail(email);
+        return mapper.toDTO(person);
+    }
+
+    @Override
+    public PersonDTO connectLogin(final ConnectLoginDTO login) throws DuplicateEntityKeyException {
+        Person person;
+        try {
+            person = repository.readByEmail(login.getEmail());
+            if (person.getPersonType() != PersonType.NATURAL) {
+                throw new DuplicateEntityKeyException("Email \"" + login.getEmail()
+                        + "\" belongs to an organization and cannot be used for a login.");
+            }
+        } catch (final DataNotFoundException e) {
+            person = new Person();
+            person.setPersonType(PersonType.NATURAL);
+            person.setFirstName(login.getFirstName());
+            person.setLastName(login.getLastName());
+            person.setEmail(login.getEmail());
+            person.setCreator(login.getEmail());
+            repository.persistNow(person);
+        }
+
+        if (person.getLoginConnectedAt() == null) {
+            person.setLoginConnectedAt(LocalDateTime.now());
+        }
         return mapper.toDTO(person);
     }
 }

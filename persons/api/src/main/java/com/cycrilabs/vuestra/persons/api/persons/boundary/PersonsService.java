@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.persons.api.persons.boundary;
 
 import java.util.UUID;
 
+import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
@@ -17,4 +18,16 @@ public interface PersonsService {
     PersonDTO read(UUID id) throws DataNotFoundException;
 
     PersonDTO readByEmail(String email) throws DataNotFoundException;
+
+    /**
+     * Resolve the person of a login by its email, ignoring case. A natural person with that email,
+     * e.g. one added as employee before, is reused; otherwise a natural person is created from the
+     * login. The first time a person is resolved this way, the time is recorded as
+     * {@link com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO#getLoginConnectedAt()}.
+     *
+     * @throws DuplicateEntityKeyException
+     *         if the email belongs to a juristic person, or if a concurrent request created the
+     *         person meanwhile; in the latter case, a retry resolves the created person
+     */
+    PersonDTO connectLogin(ConnectLoginDTO login) throws DuplicateEntityKeyException;
 }
