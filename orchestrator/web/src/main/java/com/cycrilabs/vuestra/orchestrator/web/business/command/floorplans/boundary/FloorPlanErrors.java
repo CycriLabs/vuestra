@@ -7,6 +7,7 @@ import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.mappers.ConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
@@ -36,6 +37,8 @@ public final class FloorPlanErrors {
             throw new ConflictException(e.getMessage());
         } catch (final InvalidFloorPlanException e) {
             final ProcessErrorResponseDTO errorResponse = new ProcessErrorResponseDTO();
+            // clients recognize process errors by their metadata, as for the validating task
+            errorResponse.setMetadata(new ProcessResponseMetadataDTO());
             errorResponse.setData(new ProcessErrorDTO(VALIDATION_ERROR, e.getMessage(),
                     e.getDetails()));
             throw new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
