@@ -6,7 +6,9 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
@@ -17,6 +19,9 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.boundary.FloorPlansResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -61,6 +66,19 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
             return floorPlansController.updateFloorPlan(id, floorPlan);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public FloorPlanDTO saveLayout(final UUID id, final SaveFloorPlanLayoutDTO layout) {
+        try {
+            return floorPlansController.saveLayout(id, layout);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (final InvalidFloorPlanException e) {
+            throw new BadRequestException(e);
+        } catch (final FloorPlanVersionConflictException e) {
+            throw new ClientErrorException(e.getMessage(), Response.Status.CONFLICT, e);
         }
     }
 

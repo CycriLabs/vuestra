@@ -11,7 +11,7 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 /**
  * Floor plan of an organization. Lists of floor plans leave out {@link #layout} and
- * {@link #desks}.
+ * {@link #desks}; {@link #floors} summarizes the floors of the layout.
  */
 @Getter
 @Setter
@@ -20,6 +20,7 @@ public class FloorPlanDTO extends BaseDTO {
     private UUID organizationId;
     private String name;
     private String building;
+    private List<FloorDTO> floors;
     private long deskCount;
     private long version;
     /**

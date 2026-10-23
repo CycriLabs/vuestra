@@ -10,6 +10,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -39,6 +40,17 @@ public interface FloorPlansService {
 
     FloorPlanDTO updateFloorPlan(UUID id, UpdateFloorPlanDTO floorPlan)
             throws DataNotFoundException;
+
+    /**
+     * Saves the layout and keeps the desks in sync with its desk markers: desks are created,
+     * updated and deleted by marker ID.
+     *
+     * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
+     *         if the layout or its desks are invalid, or a deleted desk has upcoming bookings
+     * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException
+     *         if the version does not match the stored one
+     */
+    FloorPlanDTO saveLayout(UUID id, SaveFloorPlanLayoutDTO layout) throws DataNotFoundException;
 
     /**
      * Deletes the floor plan with its desks and their bookings.

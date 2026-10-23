@@ -1,0 +1,153 @@
+package com.cycrilabs.vuestra.persons.core.floorplans.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
+import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
+
+class FloorPlanLayoutsTest {
+    private static Map<String, Object> layout(final Object... floors) {
+        return Map.of("width", 1000, "height", 600, "floors", List.of(floors));
+    }
+
+    private static Map<String, Object> floor(final String id, final Object... markers) {
+        return Map.of("id", id, "name", "Floor " + id, "walls", List.of(),
+                "markers", List.of(markers));
+    }
+
+    private static Map<String, Object> marker(final String id, final Object desk) {
+        final Map<String, Object> data = new HashMap<>();
+        data.put("desk", desk);
+        return Map.of("id", id, "x", 10, "y", 20, "data", data);
+    }
+
+    private static Map<String, Object> desk(final Object number) {
+        final Map<String, Object> desk = new HashMap<>();
+        desk.put("number", number);
+        return desk;
+    }
+
+    private static List<String> errorCodes(final Map<String, Object> layout) {
+        try {
+            FloorPlanLayouts.deskMarkers(layout);
+        } catch (final InvalidFloorPlanException e) {
+            return e.getDetails().stream().map(APIErrorDetailDTO::getErrorCode).toList();
+        }
+        return List.of();
+    }
+
+    @Test
+    void readsTheDeskMarkersOfAllFloors() {
+        final Map<String, Object> desk = desk(" A-12 ");
+        desk.put("description", "Window seat");
+        final Map<String, Object> inactive = desk("B-1");
+        inactive.put("active", false);
+        final Map<String, Object> layout = layout(
+                floor("floor-1", marker("m1", desk), Map.of("id", "plant", "icon", "eco")),
+                floor("floor-2", marker("m2", inactive)));
+
+        assertThat(FloorPlanLayouts.deskMarkers(layout)).containsExactly(
+                new DeskMarker("m1", "floor-1", "A-12", "Window seat", true),
+                new DeskMarker("m2", "floor-2", "B-1", null, false));
+    }
+
+    @Test
+    void acceptsFloorsWithoutMarkers() {
+        assertThat(FloorPlanLayouts.deskMarkers(layout(Map.of("id", "floor-1")))).isEmpty();
+    }
+
+    @Test
+    void rejectsALayoutWithoutFloors() {
+        assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(Map.of("width", 1000)))
+                .isInstanceOf(InvalidFloorPlanException.class)
+                .hasMessageContaining("no list of floors");
+    }
+
+    @Test
+    void rejectsFloorsWithoutId() {
+        assertThat(errorCodes(layout(Map.of("name", "Floor 1"), "floor")))
+                .containsExactly(FloorPlanLayouts.LAYOUT_INVALID, FloorPlanLayouts.LAYOUT_INVALID);
+    }
+
+    @Test
+    void rejectsBlankAndDuplicateDeskNumbers() {
+        final Map<String, Object> layout = layout(
+                floor("floor-1", marker("m1", desk("A-1")), marker("m2", desk(" "))),
+                floor("floor-2", marker("m3", desk("A-1")), marker("m4", desk(null))));
+
+        assertThat(errorCodes(layout)).containsExactly(FloorPlanLayouts.DESK_NUMBER_BLANK,
+                FloorPlanLayouts.DESK_NUMBER_DUPLICATE, FloorPlanLayouts.DESK_NUMBER_BLANK);
+    }
+
+    @Test
+    void rejectsDuplicateDeskMarkers() {
+        final Map<String, Object> layout = layout(
+                floor("floor-1", marker("m1", desk("A-1"))),
+                floor("floor-2", marker("m1", desk("A-2"))));
+
+        assertThat(errorCodes(layout)).containsExactly(FloorPlanLayouts.DESK_MARKER_DUPLICATE);
+    }
+
+    @Test
+    void rejectsMalformedDesks() {
+        final Map<String, Object> description = desk("A-2");
+        description.put("description", 42);
+        final Map<String, Object> active = desk("A-3");
+        active.put("active", "yes");
+        final Map<String, Object> layout = layout(floor("floor-1",
+                marker("m1", "A-1"), marker("m2", description), marker("m3", active),
+                marker("m4", desk(7)), marker("m5", desk("x".repeat(256)))));
+
+        assertThat(errorCodes(layout)).containsExactly(FloorPlanLayouts.LAYOUT_INVALID,
+                FloorPlanLayouts.LAYOUT_INVALID, FloorPlanLayouts.LAYOUT_INVALID,
+                FloorPlanLayouts.LAYOUT_INVALID, FloorPlanLayouts.DESK_NUMBER_TOO_LONG);
+    }
+
+    @Test
+    void pointsToTheInvalidValue() {
+        assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(
+                layout(floor("floor-1", marker("m1", desk(""))))))
+                .isInstanceOfSatisfying(InvalidFloorPlanException.class, e ->
+                        assertThat(e.getDetails()).singleElement().satisfies(detail -> {
+                            assertThat(detail.getSource())
+                                    .isEqualTo("layout.floors[0].markers[0].data.desk.number");
+                            assertThat(detail.getDetail()).contains("m1");
+                        }));
+    }
+
+    @Test
+    void normalizesNumbersAsJacksonReadsThem() {
+        final Map<String, Object> layout = Map.of("width", new BigDecimal("1000"),
+                "grid", new BigDecimal("20.0"), "snap", new BigDecimal("0.5"),
+                "big", new BigDecimal("12345678901"),
+                "floors", List.of(Map.of("id", "floor-1", "markers",
+                        List.of(Map.of("x", new BigDecimal("10.25"), "size", 34L)))));
+
+        final Map<String, Object> normalized = FloorPlanLayouts.normalize(layout);
+
+        assertThat(normalized).containsEntry("width", 1000).containsEntry("grid", 20)
+                .containsEntry("snap", 0.5).containsEntry("big", 12345678901L);
+        assertThat(normalized.get("floors")).isEqualTo(List.of(Map.of("id", "floor-1",
+                "markers", List.of(Map.of("x", 10.25, "size", 34)))));
+    }
+
+    @Test
+    void summarizesTheFloors() {
+        final Map<String, Object> layout = layout(floor("floor-1"), Map.of("name", "no id"),
+                Map.of("id", "floor-2"));
+
+        assertThat(FloorPlanLayouts.floors(layout)).containsExactly(
+                new FloorDTO("floor-1", "Floor floor-1"), new FloorDTO("floor-2", null));
+        assertThat(FloorPlanLayouts.floors(Map.of())).isEmpty();
+    }
+}
