@@ -36,4 +36,7 @@ public interface OrganizationsQueryResource {
     @GET
     @Path("{id}")
     OrganizationDTO read(@PathParam("id") final UUID id);
+
+    @Path("{id}/employees")
+    OrganizationEmployeesQueryResource employees();
 }
