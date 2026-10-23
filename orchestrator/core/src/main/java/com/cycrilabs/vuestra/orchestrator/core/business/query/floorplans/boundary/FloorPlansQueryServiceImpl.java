@@ -1,0 +1,40 @@
+package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.boundary;
+
+import java.text.MessageFormat;
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
+import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
+    private final FloorPlansService service;
+
+    @Override
+    public ListDTO<FloorPlanDTO> read(final UUID organizationId) throws DataNotFoundException {
+        return service.readFloorPlans(organizationId);
+    }
+
+    /**
+     * The floor plan, if it belongs to the organization; floor plans of other organizations are
+     * not found.
+     */
+    @Override
+    public FloorPlanDTO read(final UUID organizationId, final UUID floorPlanId)
+            throws DataNotFoundException {
+        final FloorPlanDTO floorPlan = service.readFloorPlan(floorPlanId);
+        if (!organizationId.equals(floorPlan.getOrganizationId())) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No floor plan with given ID \"{0}\" found", floorPlanId));
+        }
+        return floorPlan;
+    }
+}

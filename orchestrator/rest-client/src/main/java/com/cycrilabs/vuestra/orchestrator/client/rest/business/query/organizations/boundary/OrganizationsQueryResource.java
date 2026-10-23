@@ -10,6 +10,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -39,4 +40,7 @@ public interface OrganizationsQueryResource {
 
     @Path("{id}/employees")
     OrganizationEmployeesQueryResource employees();
+
+    @Path("{id}/floor-plans")
+    FloorPlansQueryResource floorPlans();
 }

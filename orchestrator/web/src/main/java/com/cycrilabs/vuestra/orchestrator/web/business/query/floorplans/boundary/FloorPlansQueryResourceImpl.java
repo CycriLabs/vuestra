@@ -1,0 +1,29 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.query.floorplans.boundary;
+
+import java.util.UUID;
+
+import jakarta.enterprise.context.RequestScoped;
+
+import lombok.RequiredArgsConstructor;
+
+import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
+import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
+
+@RequiredArgsConstructor
+@RequestScoped
+public class FloorPlansQueryResourceImpl implements FloorPlansQueryResource {
+    private final FloorPlansQueryService service;
+
+    @Override
+    public ListDTO<FloorPlanDTO> read(final UUID organizationId) {
+        return FloorPlanErrors.answer(() -> service.read(organizationId));
+    }
+
+    @Override
+    public FloorPlanDTO read(final UUID organizationId, final UUID floorPlanId) {
+        return FloorPlanErrors.answer(() -> service.read(organizationId, floorPlanId));
+    }
+}
