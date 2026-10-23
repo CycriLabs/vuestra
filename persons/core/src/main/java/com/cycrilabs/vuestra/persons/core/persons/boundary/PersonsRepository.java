@@ -49,12 +49,25 @@ public class PersonsRepository {
 
     @Transactional
     public void persist(final Person entity) throws DuplicateEntityKeyException {
+        entity.setCreator(authenticatedUser.getEmail());
+        if (!requestExecutionContext.isValidateOnly()) {
+            entityManager.persist(entity);
+            flush(entity);
+        }
+    }
+
+    /**
+     * Write the changes of a managed person, reporting a duplicate email.
+     */
+    public void update(final Person entity) throws DuplicateEntityKeyException {
+        if (!requestExecutionContext.isValidateOnly()) {
+            flush(entity);
+        }
+    }
+
+    private void flush(final Person entity) throws DuplicateEntityKeyException {
         try {
-            entity.setCreator(authenticatedUser.getEmail());
-            if (!requestExecutionContext.isValidateOnly()) {
-                entityManager.persist(entity);
-                entityManager.flush();
-            }
+            entityManager.flush();
         } catch (final PersistenceException e) {
             if (e instanceof ConstraintViolationException) {
                 final String message =
