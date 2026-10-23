@@ -4,13 +4,26 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface DeskBookingMapper {
+    @Mapping(target = "organizationId", source = "desk.floorPlan.organization.id")
+    @Mapping(target = "floorPlanId", source = "desk.floorPlan.id")
+    @Mapping(target = "floorPlanName", source = "desk.floorPlan.name")
+    @Mapping(target = "floorId", source = "desk.floorId")
     @Mapping(target = "deskId", source = "desk.id")
-    @Mapping(target = "personId", source = "person.id")
+    @Mapping(target = "deskNumber", source = "desk.deskNumber")
     @Mapping(target = "date", source = "bookingDate")
     DeskBookingDTO toDTO(DeskBooking entity);
+
+    default BookingPersonDTO toPersonDTO(final Person person) {
+        if (person == null) {
+            return null;
+        }
+        return new BookingPersonDTO(person.getId(), person.getFirstName(), person.getLastName());
+    }
 }

@@ -6,15 +6,14 @@ import java.util.UUID;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
-import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 /**
  * Floor plans of organizations, their bookable desks and desk bookings. Desks are maintained
@@ -62,14 +61,25 @@ public interface FloorPlansService {
     /**
      * The desks of the floor plan with their bookings on the given date.
      */
-    List<DeskAvailabilityDTO> checkDeskAvailability(UUID floorPlanId, LocalDate date)
+    FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date)
             throws DataNotFoundException;
 
-    DeskBookingDTO createBooking(CreateDeskBookingDTO booking) throws DataNotFoundException,
-            DuplicateEntityKeyException;
+    /**
+     * Books a desk for the current person.
+     *
+     * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
+     *         with the violated booking rules, e.g. {@code DESK_ALREADY_BOOKED}
+     */
+    DeskBookingDTO createBooking(CreateDeskBookingDTO booking) throws DataNotFoundException;
 
-    ListDTO<DeskBookingDTO> readBookings(UUID personId, UUID deskId, LocalDate startDate,
-            LocalDate endDate);
+    /**
+     * Bookings of the current person on or after the given date, across organizations, ordered by
+     * date and slot.
+     */
+    ListDTO<DeskBookingDTO> readMyBookings(LocalDate from);
 
+    /**
+     * Cancels a booking of the current person that is not in the past.
+     */
     void deleteBooking(UUID id) throws DataNotFoundException;
 }
