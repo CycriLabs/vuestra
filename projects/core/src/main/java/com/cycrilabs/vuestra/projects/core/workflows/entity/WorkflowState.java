@@ -23,12 +23,14 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 
 /**
  * Represents a state within a workflow.
  * Each state has a unique name within its workflow and optional metadata for UI rendering.
- * The position field allows ordering states for display in Kanban boards or sprint views.
+ * The position field allows ordering states for display in Kanban boards or sprint views, the
+ * category tells whether issues in the state are to do, in progress or done.
  */
 @Getter
 @Setter
@@ -48,6 +50,11 @@ public class WorkflowState extends BaseEntity {
     @Column(length = 50)
     private String color;
     private Integer position;
+    /**
+     * Whether issues in this state are to do, in progress or done.
+     */
+    @NotNull
+    private WorkflowStateCategory category = WorkflowStateCategory.TODO;
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_WORKFLOW_ID, foreignKey = @ForeignKey(name = "fk_workflow"))
