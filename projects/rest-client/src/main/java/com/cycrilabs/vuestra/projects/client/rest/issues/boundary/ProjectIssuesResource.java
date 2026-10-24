@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -56,6 +57,23 @@ public interface ProjectIssuesResource {
     Response update(@PathParam("projectSlug") final String projectSlug,
             @PathParam("businessId") final String businessId,
             @NotNull @Valid final UpdateIssueDTO issue);
+
+    /**
+     * Move an issue directly before or after another issue of the project, e.g. in the backlog,
+     * by changing its rank only. Exactly one of {@code before} and {@code after} must be set to
+     * the business ID of another issue of the project, otherwise the request is rejected with
+     * HTTP 400. Lists sorted by {@code rank} show the new order.
+     *
+     * @param projectSlug The project business id.
+     * @param businessId The issue business id.
+     * @param payload The issue to place the issue before or after.
+     * @return 204 if the issue was moved, 404 if the issue does not exist.
+     */
+    @POST
+    @Path("{businessId}/rank")
+    Response rank(@PathParam("projectSlug") final String projectSlug,
+            @PathParam("businessId") final String businessId,
+            @NotNull @Valid final RankIssueDTO payload);
 
     /**
      * Delete an issue. This operation is idempotent. If the issue exists, the operations deletes

@@ -15,7 +15,9 @@ import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.InvalidIssueRankException;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintState;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
@@ -31,6 +33,7 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
 @Transactional
@@ -42,6 +45,7 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
     private final ProjectsRepository projectsRepository;
     private final MilestoneRepository milestoneRepository;
     private final SprintsRepository sprintsRepository;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     public IssueDTO create(@NotNull final String projectSlug, @NotNull final CreateIssueDTO issue)
@@ -58,6 +62,8 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         } else if (project.getWorkflow() != null) {
             entity.setWorkflowState(project.getWorkflow().resolveInitialState());
         }
+        // new issues are appended to the end of the project's issues, e.g. of the backlog
+        entity.setRank(IssueRanks.between(repository.findLastRank(project), null));
         repository.persistIssue(project, entity);
         return mapper.toDTO(entity);
     }
@@ -99,6 +105,47 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
             validateAndResolveWorkflowStateTransition(entity, issue.getWorkflowStateId(),
                     entity.getProject().getWorkflow());
         }
+    }
+
+    /**
+     * The request is checked before anything is written, so an invalid request does not need to
+     * mark the transaction for rollback. Within the transaction of a calling process, the process
+     * can then report it as validation error instead of failing to commit. In validate only mode,
+     * the issue is not moved.
+     */
+    @Override
+    @Transactional(dontRollbackOn = InvalidIssueRankException.class)
+    public void rank(@NotNull final String projectSlug, @NotNull final String businessId,
+            @NotNull final RankIssueDTO payload) throws DataNotFoundException {
+        final Issue entity = repository.findOne(projectSlug, businessId);
+        final boolean before = payload.getBefore() != null && !payload.getBefore().isBlank();
+        final boolean after = payload.getAfter() != null && !payload.getAfter().isBlank();
+        if (before == after) {
+            throw new InvalidIssueRankException(
+                    "Exactly one issue to rank the issue before or after is required.");
+        }
+        final String referenceId = before ? payload.getBefore() : payload.getAfter();
+        if (referenceId.equals(businessId)) {
+            throw new InvalidIssueRankException(MessageFormat.format(
+                    "Issue \"{0}\" cannot be ranked relative to itself.", businessId));
+        }
+        final Issue reference;
+        try {
+            reference = repository.findOne(projectSlug, referenceId);
+        } catch (final DataNotFoundException e) {
+            throw new InvalidIssueRankException(e.getMessage());
+        }
+        if (requestExecutionContext.isValidateOnly()) {
+            return;
+        }
+
+        final Project project = entity.getProject();
+        entity.setRank(before
+                ? IssueRanks.between(
+                        repository.findRankBefore(project, reference.getRank(), entity),
+                        reference.getRank())
+                : IssueRanks.between(reference.getRank(),
+                        repository.findRankAfter(project, reference.getRank(), entity)));
     }
 
     @Override

@@ -253,6 +253,56 @@ public class IssuesRepository {
     }
 
     /**
+     * Find the greatest rank of the issues, including deleted ones, of the given project.
+     *
+     * @return the greatest rank, {@code null} if the project has no issues
+     */
+    public String findLastRank(@NotNull final Project project) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<String> query = cb.createQuery(String.class);
+        final Root<Issue> root = query.from(Issue.class);
+        query.select(cb.greatest(root.get(Issue_.rank)))
+                .where(cb.equal(root.get(Issue_.project), project));
+        return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * Find the rank of the issue of the project directly before the given rank, ignoring the
+     * given issue.
+     *
+     * @return the greatest rank less than the given one, {@code null} if there is none
+     */
+    public String findRankBefore(@NotNull final Project project, @NotNull final String rank,
+            @NotNull final Issue ignored) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<String> query = cb.createQuery(String.class);
+        final Root<Issue> root = query.from(Issue.class);
+        query.select(cb.greatest(root.get(Issue_.rank)))
+                .where(cb.equal(root.get(Issue_.project), project),
+                        cb.lessThan(root.get(Issue_.rank), rank),
+                        cb.notEqual(root.get(Issue_.id), ignored.getId()));
+        return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * Find the rank of the issue of the project directly after the given rank, ignoring the given
+     * issue.
+     *
+     * @return the least rank greater than the given one, {@code null} if there is none
+     */
+    public String findRankAfter(@NotNull final Project project, @NotNull final String rank,
+            @NotNull final Issue ignored) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<String> query = cb.createQuery(String.class);
+        final Root<Issue> root = query.from(Issue.class);
+        query.select(cb.least(root.get(Issue_.rank)))
+                .where(cb.equal(root.get(Issue_.project), project),
+                        cb.greaterThan(root.get(Issue_.rank), rank),
+                        cb.notEqual(root.get(Issue_.id), ignored.getId()));
+        return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
      * Find all issues, including deleted ones, planned in the given sprint.
      */
     @NotNull

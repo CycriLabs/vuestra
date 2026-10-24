@@ -79,6 +79,13 @@ public class Issue extends BaseEntity {
     private Long estimation;
     private String assignee;
     private boolean deleted;
+    /**
+     * Position of the issue among the issues of its project, e.g. in the backlog; see
+     * {@link com.cycrilabs.vuestra.projects.core.issues.control.IssueRanks}.
+     */
+    @NotBlank
+    @NotAudited
+    private String rank;
     @NotAudited
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
