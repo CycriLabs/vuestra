@@ -1,15 +1,10 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
-import java.util.List;
-
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
@@ -18,44 +13,41 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
+/**
+ * Bookable desk of a floor plan, linked to a marker of the layout. Desk numbers and markers are
+ * unique within the floor plan; inactive desks, e.g. during maintenance, cannot be booked.
+ */
 @Getter
 @Setter
 @Entity
 @Table(uniqueConstraints = {
-        @UniqueConstraint(name = "cuk_desk_number_floor_plan",
-                columnNames = { Desk.COLUMN_DESK_NUMBER, Desk.COLUMN_FLOOR_PLAN_ID })
+        @UniqueConstraint(name = "uk_desk_floor_plan_number",
+                columnNames = { Desk.COLUMN_FLOOR_PLAN_ID, Desk.COLUMN_DESK_NUMBER }),
+        @UniqueConstraint(name = "uk_desk_floor_plan_marker",
+                columnNames = { Desk.COLUMN_FLOOR_PLAN_ID, Desk.COLUMN_MARKER_ID })
 })
 public class Desk extends BaseEntity {
-    public static final String COLUMN_DESK_NUMBER = "deskNumber";
     public static final String COLUMN_FLOOR_PLAN_ID = "floor_plan_id";
-
-    @NotBlank
-    @Column(nullable = false)
-    private String deskNumber;
+    public static final String COLUMN_DESK_NUMBER = "desk_number";
+    public static final String COLUMN_MARKER_ID = "marker_id";
 
     @NotNull
-    @Column(nullable = false)
-    private Integer positionX;
-
-    @NotNull
-    @Column(nullable = false)
-    private Integer positionY;
-
-    @Column
-    private String description;
-
-    @NotNull
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_FLOOR_PLAN_ID,
-            foreignKey = @ForeignKey(name = "fk_floorPlan"),
-            nullable = false)
+            foreignKey = @ForeignKey(name = "fk_desk_floor_plan"))
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private FloorPlan floorPlan;
-
-    @OneToMany(mappedBy = "desk",
-            cascade = CascadeType.ALL,
-            orphanRemoval = true,
-            fetch = FetchType.LAZY)
-    private List<DeskBooking> bookings;
+    @NotBlank
+    private String markerId;
+    @NotBlank
+    private String floorId;
+    @NotBlank
+    private String deskNumber;
+    private String description;
+    private boolean active = true;
 }

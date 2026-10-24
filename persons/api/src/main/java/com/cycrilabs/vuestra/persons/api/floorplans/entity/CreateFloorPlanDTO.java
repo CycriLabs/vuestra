@@ -11,11 +11,10 @@ import lombok.Setter;
 @Getter
 @Setter
 public class CreateFloorPlanDTO {
-    @NotBlank
-    private String officeName;
-    @NotBlank
-    private String buildingReference;
-    private String backgroundImageUrl;
     @NotNull
     private UUID organizationId;
+    @NotBlank
+    private String name;
+    @NotBlank
+    private String building;
 }

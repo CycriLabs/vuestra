@@ -1,39 +1,69 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ForeignKey;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.Getter;
 import lombok.Setter;
 
-import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
+import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
+
+/**
+ * Floor plan of an organization, i.e. a juristic person. The layout is the full vx-floor-editor
+ * {@code FloorPlan} JSON; bookable desks are markers of the layout. Desks and their bookings are
+ * deleted with the floor plan by the database.
+ */
 @Getter
 @Setter
 @Entity
 public class FloorPlan extends BaseEntity {
-    @NotBlank
-    @Column(nullable = false)
-    private String officeName;
-
-    @NotBlank
-    @Column(nullable = false)
-    private String buildingReference;
-
-    @Column
-    private String backgroundImageUrl;
+    public static final String COLUMN_ORGANIZATION_ID = "organization_id";
 
     @NotNull
-    @Column(nullable = false)
-    private UUID organizationId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = COLUMN_ORGANIZATION_ID,
+            foreignKey = @ForeignKey(name = "fk_floor_plan_organization"))
+    private Person organization;
+    @NotBlank
+    private String name;
+    @NotBlank
+    private String building;
+    @NotNull
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> layout = emptyLayout();
+    @Version
+    private long version;
+    @OneToMany(mappedBy = "floorPlan")
+    @OrderBy("deskNumber")
+    private List<Desk> desks = new ArrayList<>();
 
-    @OneToMany(mappedBy = "floorPlan", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Desk> desks;
+    /**
+     * Layout without floors, in the default canvas size of the editor.
+     */
+    public static Map<String, Object> emptyLayout() {
+        final Map<String, Object> layout = new LinkedHashMap<>();
+        layout.put("width", 1000);
+        layout.put("height", 600);
+        layout.put("floors", new ArrayList<>());
+        return layout;
+    }
 }

@@ -12,13 +12,11 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.boundary.FloorPlansResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -34,8 +32,8 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     public FloorPlanDTO createFloorPlan(final CreateFloorPlanDTO floorPlan) {
         try {
             return floorPlansController.createFloorPlan(floorPlan);
-        } catch (final DuplicateEntityKeyException e) {
-            throw new BadRequestException(e);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
         }
     }
 
@@ -72,34 +70,9 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     }
 
     @Override
-    public DeskDTO createDesk(final UUID floorPlanId, final CreateDeskDTO desk) {
-        try {
-            return floorPlansController.createDesk(floorPlanId, desk);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e);
-        } catch (final DuplicateEntityKeyException e) {
-            throw new BadRequestException(e);
-        }
-    }
-
-    @Override
     public List<DeskDTO> readDesks(final UUID floorPlanId) {
-        return floorPlansController.readDesks(floorPlanId);
-    }
-
-    @Override
-    public DeskDTO updateDesk(final UUID floorPlanId, final UUID deskId, final UpdateDeskDTO desk) {
         try {
-            return floorPlansController.updateDesk(floorPlanId, deskId, desk);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e);
-        }
-    }
-
-    @Override
-    public void deleteDesk(final UUID floorPlanId, final UUID deskId) {
-        try {
-            floorPlansController.deleteDesk(floorPlanId, deskId);
+            return floorPlansController.readDesks(floorPlanId);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
@@ -108,7 +81,11 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     @Override
     public List<DeskAvailabilityDTO> checkDeskAvailability(final UUID floorPlanId,
             final LocalDate date) {
-        return floorPlansController.checkDeskAvailability(floorPlanId, date);
+        try {
+            return floorPlansController.checkDeskAvailability(floorPlanId, date);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
     }
 
     @Override
@@ -123,9 +100,9 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     }
 
     @Override
-    public ListDTO<DeskBookingDTO> readBookings(final UUID userId, final UUID deskId,
+    public ListDTO<DeskBookingDTO> readBookings(final UUID personId, final UUID deskId,
             final LocalDate startDate, final LocalDate endDate) {
-        return floorPlansController.readBookings(userId, deskId, startDate, endDate);
+        return floorPlansController.readBookings(personId, deskId, startDate, endDate);
     }
 
     @Override

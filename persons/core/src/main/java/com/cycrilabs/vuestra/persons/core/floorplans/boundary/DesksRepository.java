@@ -10,9 +10,9 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
@@ -20,6 +20,7 @@ import org.hibernate.exception.ConstraintViolationException;
 
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -38,25 +39,24 @@ public class DesksRepository {
     EntityManager entityManager;
 
     @Transactional
-    public void persist(final Desk entity) throws DuplicateEntityKeyException {
+    public void persist(@NotNull final Desk entity) throws DuplicateEntityKeyException {
         try {
-            entity.setCreator(authenticatedUser.getEmail());
+            entity.setCreator(authenticatedUser.getCreator());
             if (!requestExecutionContext.isValidateOnly()) {
                 entityManager.persist(entity);
                 entityManager.flush();
             }
         } catch (final PersistenceException e) {
-            if (e.getCause() instanceof ConstraintViolationException) {
-                final String message = MessageFormat.format(
-                        "Desk with number \"{0}\" already exists in this floor plan.",
-                        entity.getDeskNumber());
-                throw new DuplicateEntityKeyException(message);
+            if (e instanceof ConstraintViolationException) {
+                throw new DuplicateEntityKeyException(MessageFormat.format(
+                        "Desk with number \"{0}\" or marker \"{1}\" already exists in this "
+                                + "floor plan.", entity.getDeskNumber(), entity.getMarkerId()));
             }
             throw e;
         }
     }
 
-    public Desk readById(final UUID id) throws DataNotFoundException {
+    public Desk readById(@NotNull final UUID id) throws DataNotFoundException {
         final Desk entity = entityManager.find(Desk.class, id);
         if (entity == null) {
             final String message =
@@ -66,32 +66,24 @@ public class DesksRepository {
         return entity;
     }
 
+    /**
+     * Deletes the desk; the database deletes its bookings.
+     */
     @Transactional
-    public Desk update(final Desk entity) {
-        if (!requestExecutionContext.isValidateOnly()) {
-            entityManager.merge(entity);
-            entityManager.flush();
-        }
-        return entity;
-    }
-
-    @Transactional
-    public void delete(final UUID id) throws DataNotFoundException {
-        final Desk entity = readById(id);
+    public void delete(@NotNull final Desk entity) {
         if (!requestExecutionContext.isValidateOnly()) {
             entityManager.remove(entity);
             entityManager.flush();
         }
     }
 
-    public List<Desk> findByFloorPlanId(final UUID floorPlanId) {
+    public List<Desk> findByFloorPlanId(@NotNull final UUID floorPlanId) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Desk> cq = cb.createQuery(Desk.class);
         final Root<Desk> root = cq.from(Desk.class);
-
-        final Predicate predicate = cb.equal(root.get(Desk_.FLOOR_PLAN).get("id"), floorPlanId);
-        cq.select(root).where(predicate);
-
+        cq.select(root)
+                .where(cb.equal(root.get(Desk_.floorPlan).get(FloorPlan_.id), floorPlanId))
+                .orderBy(cb.asc(root.get(Desk_.deskNumber)));
         return entityManager.createQuery(cq).getResultList();
     }
 }

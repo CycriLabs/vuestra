@@ -1,28 +1,32 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.boundary;
 
 import java.text.MessageFormat;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceException;
+import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
-import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.Transactional;
+import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
-import org.hibernate.exception.ConstraintViolationException;
-
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan_;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
-import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
@@ -38,25 +42,15 @@ public class FloorPlansRepository {
     EntityManager entityManager;
 
     @Transactional
-    public void persist(final FloorPlan entity) throws DuplicateEntityKeyException {
-        try {
-            entity.setCreator(authenticatedUser.getEmail());
-            if (!requestExecutionContext.isValidateOnly()) {
-                entityManager.persist(entity);
-                entityManager.flush();
-            }
-        } catch (final PersistenceException e) {
-            if (e.getCause() instanceof ConstraintViolationException) {
-                final String message = MessageFormat.format(
-                        "Floor plan with office name \"{0}\" already exists.",
-                        entity.getOfficeName());
-                throw new DuplicateEntityKeyException(message);
-            }
-            throw e;
+    public void persist(@NotNull final FloorPlan entity) {
+        entity.setCreator(authenticatedUser.getCreator());
+        if (!requestExecutionContext.isValidateOnly()) {
+            entityManager.persist(entity);
+            entityManager.flush();
         }
     }
 
-    public FloorPlan readById(final UUID id) throws DataNotFoundException {
+    public FloorPlan readById(@NotNull final UUID id) throws DataNotFoundException {
         final FloorPlan entity = entityManager.find(FloorPlan.class, id);
         if (entity == null) {
             final String message =
@@ -67,52 +61,61 @@ public class FloorPlansRepository {
     }
 
     @Transactional
-    public FloorPlan update(final FloorPlan entity) {
+    public FloorPlan update(@NotNull final FloorPlan entity) {
         if (!requestExecutionContext.isValidateOnly()) {
-            entityManager.merge(entity);
             entityManager.flush();
         }
         return entity;
     }
 
+    /**
+     * Deletes the floor plan; the database deletes its desks and their bookings.
+     */
     @Transactional
-    public void delete(final UUID id) throws DataNotFoundException {
-        final FloorPlan entity = readById(id);
+    public void delete(@NotNull final FloorPlan entity) {
         if (!requestExecutionContext.isValidateOnly()) {
             entityManager.remove(entity);
             entityManager.flush();
         }
     }
 
-    public List<FloorPlan> findByOrganizationId(final UUID organizationId) {
+    public List<FloorPlan> findByOrganizationId(@NotNull final UUID organizationId) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<FloorPlan> cq = cb.createQuery(FloorPlan.class);
         final Root<FloorPlan> root = cq.from(FloorPlan.class);
-
-        if (organizationId != null) {
-            final Predicate predicate =
-                    cb.equal(root.get(FloorPlan_.ORGANIZATION_ID), organizationId);
-            cq.select(root).where(predicate);
-        } else {
-            cq.select(root);
-        }
-
+        cq.select(root)
+                .where(cb.equal(root.get(FloorPlan_.organization).get(Person_.id),
+                        organizationId))
+                .orderBy(cb.asc(root.get(FloorPlan_.name)));
         return entityManager.createQuery(cq).getResultList();
     }
 
-    public Long countByOrganizationId(final UUID organizationId) {
+    public Long countByOrganizationId(@NotNull final UUID organizationId) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
-        final CriteriaQuery<Long> query = cb.createQuery(Long.class);
-        final Root<FloorPlan> root = query.from(FloorPlan.class);
+        final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        final Root<FloorPlan> root = cq.from(FloorPlan.class);
+        cq.select(cb.count(root))
+                .where(cb.equal(root.get(FloorPlan_.organization).get(Person_.id),
+                        organizationId));
+        return entityManager.createQuery(cq).getSingleResult();
+    }
 
-        if (organizationId != null) {
-            final Predicate predicate =
-                    cb.equal(root.get(FloorPlan_.ORGANIZATION_ID), organizationId);
-            query.select(cb.count(root)).where(predicate);
-        } else {
-            query.select(cb.count(root));
+    /**
+     * Number of desks per floor plan; floor plans without desks are missing.
+     */
+    public Map<UUID, Long> countDesks(@NotNull final Collection<UUID> floorPlanIds) {
+        if (floorPlanIds.isEmpty()) {
+            return Map.of();
         }
-
-        return entityManager.createQuery(query).getSingleResult();
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Tuple> cq = cb.createTupleQuery();
+        final Root<Desk> root = cq.from(Desk.class);
+        final Path<UUID> floorPlanId = root.get(Desk_.floorPlan).get(FloorPlan_.id);
+        cq.multiselect(floorPlanId, cb.count(root))
+                .where(floorPlanId.in(floorPlanIds))
+                .groupBy(floorPlanId);
+        return entityManager.createQuery(cq).getResultList().stream()
+                .collect(Collectors.toMap(tuple -> tuple.get(0, UUID.class),
+                        tuple -> tuple.get(1, Long.class)));
     }
 }

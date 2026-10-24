@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
+import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -13,14 +14,13 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DesksRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
@@ -48,132 +48,71 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     // Floor Plan Management
     @Override
     public FloorPlanDTO createFloorPlan(final CreateFloorPlanDTO dto)
-            throws DuplicateEntityKeyException {
-        final FloorPlan entity = floorPlanMapper.fromDTO(dto);
+            throws DataNotFoundException {
+        final FloorPlan entity = new FloorPlan();
+        entity.setOrganization(readOrganization(dto.getOrganizationId()));
+        entity.setName(dto.getName());
+        entity.setBuilding(dto.getBuilding());
         floorPlansRepository.persist(entity);
         return floorPlanMapper.toDTO(entity);
     }
 
     @Override
     public ListDTO<FloorPlanDTO> readFloorPlans(final UUID organizationId) {
-        final List<FloorPlanDTO> data = floorPlansRepository.findByOrganizationId(organizationId)
-                .stream()
-                .map(floorPlanMapper::toDTO)
+        final List<FloorPlan> floorPlans = floorPlansRepository.findByOrganizationId(
+                organizationId);
+        final Map<UUID, Long> deskCounts = floorPlansRepository.countDesks(
+                floorPlans.stream().map(FloorPlan::getId).toList());
+        final List<FloorPlanDTO> data = floorPlans.stream()
+                .map(floorPlan -> floorPlanMapper.toSummaryDTO(floorPlan,
+                        deskCounts.getOrDefault(floorPlan.getId(), 0L)))
                 .toList();
-        final Long dataCount = floorPlansRepository.countByOrganizationId(organizationId);
-        return new ListDTO<>(data, dataCount);
+        return new ListDTO<>(data, floorPlansRepository.countByOrganizationId(organizationId));
     }
 
     @Override
     public FloorPlanDTO readFloorPlan(final UUID id) throws DataNotFoundException {
-        final FloorPlan floorPlan = floorPlansRepository.readById(id);
-        return floorPlanMapper.toDTO(floorPlan);
+        return floorPlanMapper.toDTO(floorPlansRepository.readById(id));
     }
 
     @Override
     public FloorPlanDTO updateFloorPlan(final UUID id, final UpdateFloorPlanDTO dto)
             throws DataNotFoundException {
         final FloorPlan entity = floorPlansRepository.readById(id);
-
-        if (dto.getOfficeName() != null) {
-            entity.setOfficeName(dto.getOfficeName());
-        }
-        if (dto.getBuildingReference() != null) {
-            entity.setBuildingReference(dto.getBuildingReference());
-        }
-        if (dto.getBackgroundImageUrl() != null) {
-            entity.setBackgroundImageUrl(dto.getBackgroundImageUrl());
-        }
-
+        entity.setName(dto.getName());
+        entity.setBuilding(dto.getBuilding());
         floorPlansRepository.update(entity);
         return floorPlanMapper.toDTO(entity);
     }
 
     @Override
     public void deleteFloorPlan(final UUID id) throws DataNotFoundException {
-        floorPlansRepository.delete(id);
+        floorPlansRepository.delete(floorPlansRepository.readById(id));
     }
 
-    // Desk Management
+    // Desks
     @Override
-    public DeskDTO createDesk(final UUID floorPlanId, final CreateDeskDTO dto)
-            throws DataNotFoundException, DuplicateEntityKeyException {
-        final FloorPlan floorPlan = floorPlansRepository.readById(floorPlanId);
-        final Desk entity = deskMapper.fromDTO(dto);
-        entity.setFloorPlan(floorPlan);
-        desksRepository.persist(entity);
-        return deskMapper.toDTO(entity);
-    }
-
-    @Override
-    public List<DeskDTO> readDesks(final UUID floorPlanId) {
-        return desksRepository.findByFloorPlanId(floorPlanId)
-                .stream()
+    public List<DeskDTO> readDesks(final UUID floorPlanId) throws DataNotFoundException {
+        floorPlansRepository.readById(floorPlanId);
+        return desksRepository.findByFloorPlanId(floorPlanId).stream()
                 .map(deskMapper::toDTO)
                 .toList();
-    }
-
-    @Override
-    public DeskDTO updateDesk(final UUID floorPlanId, final UUID deskId, final UpdateDeskDTO dto)
-            throws DataNotFoundException {
-        final Desk entity = desksRepository.readById(deskId);
-
-        // Verify desk belongs to the floor plan
-        if (!entity.getFloorPlan().getId().equals(floorPlanId)) {
-            throw new DataNotFoundException("Desk does not belong to the specified floor plan");
-        }
-
-        if (dto.getDeskNumber() != null) {
-            entity.setDeskNumber(dto.getDeskNumber());
-        }
-        if (dto.getPositionX() != null) {
-            entity.setPositionX(dto.getPositionX());
-        }
-        if (dto.getPositionY() != null) {
-            entity.setPositionY(dto.getPositionY());
-        }
-        if (dto.getDescription() != null) {
-            entity.setDescription(dto.getDescription());
-        }
-
-        desksRepository.update(entity);
-        return deskMapper.toDTO(entity);
-    }
-
-    @Override
-    public void deleteDesk(final UUID floorPlanId, final UUID deskId) throws DataNotFoundException {
-        final Desk entity = desksRepository.readById(deskId);
-
-        // Verify desk belongs to the floor plan
-        if (!entity.getFloorPlan().getId().equals(floorPlanId)) {
-            throw new DataNotFoundException("Desk does not belong to the specified floor plan");
-        }
-
-        desksRepository.delete(deskId);
     }
 
     // Desk Availability
     @Override
     public List<DeskAvailabilityDTO> checkDeskAvailability(final UUID floorPlanId,
-            final LocalDate date) {
-        final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId);
-        final List<DeskBooking> bookings =
-                deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date);
-
-        // Create a map for quick booking lookup
-        final Map<UUID, DeskBooking> bookingMap = bookings.stream()
-                .collect(Collectors.toMap(b -> b.getDesk().getId(), b -> b));
-
-        return desks.stream().map(desk -> {
-            final DeskBooking booking = bookingMap.get(desk.getId());
-            if (booking == null) {
-                return new DeskAvailabilityDTO(desk.getId(), desk.getDeskNumber(), date, true,
-                        null);
-            } else {
-                return new DeskAvailabilityDTO(desk.getId(), desk.getDeskNumber(), date, false,
-                        booking.getUserId());
-            }
-        }).toList();
+            final LocalDate date) throws DataNotFoundException {
+        floorPlansRepository.readById(floorPlanId);
+        final Map<UUID, List<DeskBookingDTO>> bookingsByDesk =
+                deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
+                        .map(deskBookingMapper::toDTO)
+                        .collect(Collectors.groupingBy(DeskBookingDTO::getDeskId));
+        return desksRepository.findByFloorPlanId(floorPlanId).stream()
+                .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
+                        desk.getDeskNumber(), desk.isActive(),
+                        bookingsByDesk.getOrDefault(desk.getId(), List.of())))
+                .toList();
     }
 
     // Desk Booking Management
@@ -181,49 +120,46 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public DeskBookingDTO createBooking(final CreateDeskBookingDTO dto)
             throws DataNotFoundException, DuplicateEntityKeyException {
         final Desk desk = desksRepository.readById(dto.getDeskId());
-
-        // Check if desk is already booked for the date
-        if (deskBookingsRepository.existsByDeskAndDate(dto.getDeskId(), dto.getBookingDate())) {
-            throw new DuplicateEntityKeyException("Desk is already booked for the specified date");
+        final boolean slotBooked = deskBookingsRepository
+                .findByDeskAndDate(desk.getId(), dto.getDate()).stream()
+                .anyMatch(booking -> booking.getSlot() == dto.getSlot());
+        if (slotBooked) {
+            throw new DuplicateEntityKeyException(MessageFormat.format(
+                    "Desk is already booked on \"{0}\" ({1}).", dto.getDate(), dto.getSlot()));
         }
 
-        final DeskBooking entity = deskBookingMapper.fromDTO(dto);
+        final DeskBooking entity = new DeskBooking();
         entity.setDesk(desk);
-        entity.setUserId(dto.getUserId());
-        entity.setBookingDate(dto.getBookingDate());
-
+        entity.setPerson(personsRepository.readById(dto.getPersonId()));
+        entity.setBookingDate(dto.getDate());
+        entity.setSlot(dto.getSlot());
         deskBookingsRepository.persist(entity);
-
-        final DeskBookingDTO result = deskBookingMapper.toDTO(entity);
-
-        // Populate user information
-        try {
-            final Person person = personsRepository.readById(dto.getUserId());
-        } catch (final DataNotFoundException e) {
-            // User not found, leave fields as null
-        }
-
-        return result;
+        return deskBookingMapper.toDTO(entity);
     }
 
     @Override
-    public ListDTO<DeskBookingDTO> readBookings(final UUID userId, final UUID deskId,
+    public ListDTO<DeskBookingDTO> readBookings(final UUID personId, final UUID deskId,
             final LocalDate startDate, final LocalDate endDate) {
-        final List<DeskBooking> bookings = deskBookingsRepository.findByFilter(
-                userId, deskId, startDate, endDate);
-
-        final List<DeskBookingDTO> data = bookings.stream()
+        final List<DeskBookingDTO> data = deskBookingsRepository
+                .findByFilter(personId, deskId, startDate, endDate).stream()
                 .map(deskBookingMapper::toDTO)
                 .toList();
-
         final Long dataCount = deskBookingsRepository.countByFilter(
-                userId, deskId, startDate, endDate);
-
+                personId, deskId, startDate, endDate);
         return new ListDTO<>(data, dataCount);
     }
 
     @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
-        deskBookingsRepository.delete(id);
+        deskBookingsRepository.delete(deskBookingsRepository.readById(id));
+    }
+
+    private Person readOrganization(final UUID organizationId) throws DataNotFoundException {
+        final Person organization = personsRepository.readById(organizationId);
+        if (organization.getPersonType() != PersonType.JURISTIC) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "Organization \"{0}\" not found.", organizationId));
+        }
+        return organization;
     }
 }
