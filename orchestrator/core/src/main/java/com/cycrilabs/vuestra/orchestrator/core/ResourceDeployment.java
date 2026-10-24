@@ -75,6 +75,8 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/notes/delete-notebook.bpmn")
                 .addClasspathResource("bpmn-7/persons/add-organization-employee.bpmn")
                 .addClasspathResource("bpmn-7/persons/archive-organization.bpmn")
+                .addClasspathResource("bpmn-7/persons/cancel-desk-booking.bpmn")
+                .addClasspathResource("bpmn-7/persons/create-desk-booking.bpmn")
                 .addClasspathResource("bpmn-7/persons/create-floor-plan.bpmn")
                 .addClasspathResource("bpmn-7/persons/create-organization.bpmn")
                 .addClasspathResource("bpmn-7/persons/create-person.bpmn")

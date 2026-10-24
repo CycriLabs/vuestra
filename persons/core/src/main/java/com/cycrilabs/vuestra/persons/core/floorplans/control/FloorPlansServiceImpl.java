@@ -198,11 +198,15 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     // Desk Booking Management
     @Override
-    public DeskBookingDTO createBooking(final CreateDeskBookingDTO dto)
-            throws DataNotFoundException {
+    public DeskBookingDTO createBooking(final UUID organizationId,
+            final CreateDeskBookingDTO dto) throws DataNotFoundException {
         final UUID personId = organizationAccess.requireCurrentPersonId();
         final Desk desk = desksRepository.readById(dto.getDeskId());
         final FloorPlan floorPlan = readAsMember(desk.getFloorPlan().getId());
+        if (!floorPlan.getOrganization().getId().equals(organizationId)) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No desk with given ID \"{0}\" found", dto.getDeskId()));
+        }
         OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
         final Person person = personsRepository.readById(personId);
         if (!requestExecutionContext.isValidateOnly()) {
@@ -246,7 +250,19 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
+    public DeskBookingDTO readBooking(final UUID id) throws DataNotFoundException {
+        return deskBookingMapper.toDTO(readOwnBooking(id));
+    }
+
+    @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
+        final DeskBooking booking = readOwnBooking(id);
+        OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
+        DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now());
+        deskBookingsRepository.delete(booking);
+    }
+
+    private DeskBooking readOwnBooking(final UUID id) throws DataNotFoundException {
         final DeskBooking booking = deskBookingsRepository.readById(id);
         final UUID personId = organizationAccess.requireCurrentPersonId();
         if (!booking.getPerson().getId().equals(personId)) {
@@ -254,9 +270,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             throw new DataNotFoundException(MessageFormat.format(
                     "No desk booking with given ID \"{0}\" found", id));
         }
-        OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
-        DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now());
-        deskBookingsRepository.delete(booking);
+        return booking;
     }
 
     private static List<DeskBookingSlot> slots(final List<DeskBooking> bookings) {

@@ -1,15 +1,20 @@
 package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary;
 
+import java.time.LocalDate;
 import java.util.UUID;
+
+import jakarta.validation.constraints.NotNull;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -41,6 +46,21 @@ public interface FloorPlansQueryResource {
     @Path("{floorPlanId}")
     FloorPlanDTO read(@PathParam("id") final UUID organizationId,
             @PathParam("floorPlanId") final UUID floorPlanId);
+
+    /**
+     * Get the desks of a floor plan with their bookings on a date, the booking persons and
+     * whether a booking is mine, plus the booking window.
+     *
+     * @param organizationId The organization ID
+     * @param floorPlanId The floor plan ID
+     * @param date The date
+     * @return The availability
+     */
+    @GET
+    @Path("{floorPlanId}/availability")
+    FloorPlanAvailabilityDTO readAvailability(@PathParam("id") final UUID organizationId,
+            @PathParam("floorPlanId") final UUID floorPlanId,
+            @QueryParam("date") @NotNull final LocalDate date);
 
     /**
      * Get a background image of a floor plan; images of other floor plans are reported as HTTP

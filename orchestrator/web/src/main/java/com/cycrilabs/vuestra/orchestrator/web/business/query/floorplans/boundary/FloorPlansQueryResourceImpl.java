@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.floorplans.boundary;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -14,6 +15,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -30,6 +32,13 @@ public class FloorPlansQueryResourceImpl implements FloorPlansQueryResource {
     @Override
     public FloorPlanDTO read(final UUID organizationId, final UUID floorPlanId) {
         return FloorPlanErrors.answer(() -> service.read(organizationId, floorPlanId));
+    }
+
+    @Override
+    public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
+            final UUID floorPlanId, final LocalDate date) {
+        return FloorPlanErrors.answer(
+                () -> service.readAvailability(organizationId, floorPlanId, date));
     }
 
     @Override

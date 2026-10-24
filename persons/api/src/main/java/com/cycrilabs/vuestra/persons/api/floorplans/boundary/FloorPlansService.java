@@ -65,12 +65,19 @@ public interface FloorPlansService {
             throws DataNotFoundException;
 
     /**
-     * Books a desk for the current person.
+     * Books a desk of the organization for the current person; desks of other organizations are
+     * not found.
      *
      * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
      *         with the violated booking rules, e.g. {@code DESK_ALREADY_BOOKED}
      */
-    DeskBookingDTO createBooking(CreateDeskBookingDTO booking) throws DataNotFoundException;
+    DeskBookingDTO createBooking(UUID organizationId, CreateDeskBookingDTO booking)
+            throws DataNotFoundException;
+
+    /**
+     * A booking of the current person; bookings of others are not found.
+     */
+    DeskBookingDTO readBooking(UUID id) throws DataNotFoundException;
 
     /**
      * Bookings of the current person on or after the given date, across organizations, ordered by

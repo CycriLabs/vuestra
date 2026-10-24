@@ -70,7 +70,13 @@ public interface FloorPlansResource {
     // Desk Booking Management
     @POST
     @Path("bookings")
-    DeskBookingDTO createBooking(@NotNull @Valid final CreateDeskBookingDTO booking);
+    DeskBookingDTO createBooking(
+            @QueryParam("organizationId") @NotNull final UUID organizationId,
+            @NotNull @Valid final CreateDeskBookingDTO booking);
+
+    @GET
+    @Path("bookings/{id}")
+    DeskBookingDTO readBooking(@PathParam("id") @NotNull final UUID id);
 
     @GET
     @Path("bookings/mine")

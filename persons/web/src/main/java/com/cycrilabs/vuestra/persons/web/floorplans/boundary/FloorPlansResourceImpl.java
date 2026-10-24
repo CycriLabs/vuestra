@@ -110,13 +110,23 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     }
 
     @Override
-    public DeskBookingDTO createBooking(final CreateDeskBookingDTO booking) {
+    public DeskBookingDTO createBooking(final UUID organizationId,
+            final CreateDeskBookingDTO booking) {
         try {
-            return floorPlansController.createBooking(booking);
+            return floorPlansController.createBooking(organizationId, booking);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         } catch (final InvalidFloorPlanException e) {
             throw new BadRequestException(e);
+        }
+    }
+
+    @Override
+    public DeskBookingDTO readBooking(final UUID id) {
+        try {
+            return floorPlansController.readBooking(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
         }
     }
 
