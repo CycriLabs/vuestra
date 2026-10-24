@@ -17,12 +17,15 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintState;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 import com.cycrilabs.vuestra.projects.core.milestones.boundary.MilestoneRepository;
 import com.cycrilabs.vuestra.projects.core.milestones.entity.Milestone;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.sprints.boundary.SprintsRepository;
+import com.cycrilabs.vuestra.projects.core.sprints.entity.Sprint;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -38,6 +41,7 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
     private final IssueMapper mapper;
     private final ProjectsRepository projectsRepository;
     private final MilestoneRepository milestoneRepository;
+    private final SprintsRepository sprintsRepository;
 
     @Override
     public IssueDTO create(@NotNull final String projectSlug, @NotNull final CreateIssueDTO issue)
@@ -48,6 +52,7 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         entity.setProject(project);
         setMilestoneFromId(entity, issue.getMilestoneId());
         setParentFromId(entity, issue.getParentId());
+        setSprintFromId(entity, issue.getSprintId());
         if (issue.getWorkflowStateId() != null) {
             resolveWorkflowState(entity, issue.getWorkflowStateId(), project.getWorkflow());
         } else if (project.getWorkflow() != null) {
@@ -88,6 +93,7 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         mapper.patchDTO(issue, entity);
         setMilestoneFromId(entity, issue.getMilestoneId());
         setParentFromId(entity, issue.getParentId());
+        setSprintFromId(entity, issue.getSprintId());
         if (issue.getWorkflowStateId() != null && !isCurrentWorkflowState(entity,
                 issue.getWorkflowStateId())) {
             validateAndResolveWorkflowStateTransition(entity, issue.getWorkflowStateId(),
@@ -150,6 +156,49 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
         } catch (final IllegalArgumentException e) {
             throw new BadRequestException("Invalid milestone ID format: " + milestoneId);
         }
+    }
+
+    /**
+     * Plans the issue in the sprint with the given ID: {@code null} keeps the sprint, blank moves
+     * the issue into the backlog.
+     */
+    private void setSprintFromId(final Issue entity, final String sprintId) {
+        if (sprintId == null) {
+            return;
+        }
+
+        if (sprintId.isBlank()) {
+            entity.setSprint(null);
+            return;
+        }
+
+        entity.setSprint(resolveSprint(entity, sprintId));
+    }
+
+    /**
+     * Resolves a sprint of the issue's project an issue can be planned in, i.e. one that is not
+     * completed. An issue already planned in a completed sprint keeps it.
+     */
+    private Sprint resolveSprint(final Issue issue, final String sprintId) {
+        final UUID sprintUuid;
+        try {
+            sprintUuid = UUID.fromString(sprintId);
+        } catch (final IllegalArgumentException e) {
+            throw new BadRequestException("Invalid sprint ID format: " + sprintId);
+        }
+
+        final Sprint sprint;
+        try {
+            sprint = sprintsRepository.findOne(issue.getProject(), sprintUuid);
+        } catch (final DataNotFoundException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+        if (sprint.getState() == SprintState.COMPLETED && !sprintUuid.equals(issue.getSprintId())) {
+            throw new BadRequestException(MessageFormat.format(
+                    "Sprint \"{0}\" is completed, issues cannot be planned in it anymore.",
+                    sprint.getName()));
+        }
+        return sprint;
     }
 
     private void resolveWorkflowState(final Issue entity, final UUID workflowStateId,
