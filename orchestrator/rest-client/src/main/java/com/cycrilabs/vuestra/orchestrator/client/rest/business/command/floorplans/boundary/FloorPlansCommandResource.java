@@ -15,6 +15,8 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
@@ -66,6 +68,22 @@ public interface FloorPlansCommandResource {
     ProcessResponseDTO<FloorPlanDTO> saveLayout(@PathParam("id") final UUID organizationId,
             @PathParam("floorPlanId") final UUID floorPlanId,
             @NotNull @Valid final ProcessRequestDTO<SaveFloorPlanLayoutDTO> request);
+
+    /**
+     * Upload a background image (PNG, JPEG or WebP, at most 10 MB; HTTP 415 and 413 otherwise).
+     * The layout references it by the returned {@code ref}, e.g. {@code Floor.image}.
+     *
+     * @param organizationId The organization ID
+     * @param floorPlanId The floor plan ID
+     * @param request The image and an optional display name
+     * @return ID and reference of the image
+     */
+    @POST
+    @Path("{floorPlanId}/images")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<FloorPlanImageDTO> uploadImage(@PathParam("id") final UUID organizationId,
+            @PathParam("floorPlanId") final UUID floorPlanId,
+            @NotNull final UploadFloorPlanImageProcessRequestDTO request);
 
     /**
      * Delete a floor plan with its desks and their bookings.

@@ -4,5 +4,6 @@ public enum BusinessModule {
     ACCOUNTING,
     DOCUMENTS,
     NOTES,
+    PERSONS,
     PROJECTS
 }

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
@@ -39,6 +41,15 @@ public interface FloorPlansCommandService {
     ProcessResponseDTO<FloorPlanDTO> saveLayout(@NotNull final UUID organizationId,
             @NotNull final UUID floorPlanId,
             @NotNull @Valid final ProcessRequestDTO<SaveFloorPlanLayoutDTO> request)
+            throws DataNotFoundException;
+
+    /**
+     * Stores a background image of the floor plan (PNG, JPEG or WebP, at most 10 MB); the layout
+     * references it by {@link FloorPlanImageDTO#ref()}.
+     */
+    ProcessResponseDTO<FloorPlanImageDTO> uploadImage(@NotNull final UUID organizationId,
+            @NotNull final UUID floorPlanId,
+            @NotNull final UploadFloorPlanImageProcessRequestDTO request)
             throws DataNotFoundException;
 
     /**
