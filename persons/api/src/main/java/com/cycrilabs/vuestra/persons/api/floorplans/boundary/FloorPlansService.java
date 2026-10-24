@@ -17,7 +17,9 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 /**
  * Floor plans of organizations, their bookable desks and desk bookings. Desks are maintained
- * through the layout of a floor plan.
+ * through the layout of a floor plan. Floor plans are visible to the members of their
+ * organization and changed by its admins and owners; floor plans of archived organizations are
+ * read-only.
  */
 public interface FloorPlansService {
     /**
@@ -28,7 +30,7 @@ public interface FloorPlansService {
     /**
      * Floor plans of the organization, without layout and desks.
      */
-    ListDTO<FloorPlanDTO> readFloorPlans(UUID organizationId);
+    ListDTO<FloorPlanDTO> readFloorPlans(UUID organizationId) throws DataNotFoundException;
 
     /**
      * The floor plan with layout and desks.
