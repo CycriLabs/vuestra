@@ -2,7 +2,10 @@ package com.cycrilabs.vuestra.persons.core.floorplans.boundary;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -87,6 +90,23 @@ public class DeskBookingsRepository {
         query.setParameter("deskId", deskId);
         query.setParameter("bookingDate", date);
         return query.getResultList();
+    }
+
+    /**
+     * The desks among the given ones that have bookings on or after the date.
+     */
+    public Set<UUID> findBookedDeskIds(@NotNull final Collection<UUID> deskIds,
+            @NotNull final LocalDate from) {
+        if (deskIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(entityManager.createQuery(
+                        "SELECT DISTINCT db.desk.id FROM DeskBooking db "
+                                + "WHERE db.desk.id IN :deskIds AND db.bookingDate >= :from",
+                        UUID.class)
+                .setParameter("deskIds", deskIds)
+                .setParameter("from", from)
+                .getResultList());
     }
 
     public List<DeskBooking> findByFilter(final UUID personId, final UUID deskId,

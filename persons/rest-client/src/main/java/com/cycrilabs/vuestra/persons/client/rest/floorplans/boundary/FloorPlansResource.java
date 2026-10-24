@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -44,6 +45,11 @@ public interface FloorPlansResource {
     @Path("{id}")
     FloorPlanDTO updateFloorPlan(@PathParam("id") @NotNull final UUID id,
             @NotNull @Valid final UpdateFloorPlanDTO floorPlan);
+
+    @PUT
+    @Path("{id}/layout")
+    FloorPlanDTO saveLayout(@PathParam("id") @NotNull final UUID id,
+            @NotNull @Valid final SaveFloorPlanLayoutDTO layout);
 
     @DELETE
     @Path("{id}")

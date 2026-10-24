@@ -1,0 +1,260 @@
+package com.cycrilabs.vuestra.persons.core.floorplans.control;
+
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.text.MessageFormat;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+import jakarta.validation.constraints.NotNull;
+
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
+
+/**
+ * Reads floors and desk markers of a floor plan layout, i.e. the vx-floor-editor
+ * {@code FloorPlan} JSON. Bookable desks are the markers with a {@code data.desk} payload:
+ * {@code { "desk": { "number": "A-12", "description": "Window seat", "active": true } }}.
+ */
+public final class FloorPlanLayouts {
+    public static final String LAYOUT_INVALID = "FLOOR_PLAN_LAYOUT_INVALID";
+    public static final String DESK_NUMBER_BLANK = "DESK_NUMBER_BLANK";
+    public static final String DESK_NUMBER_TOO_LONG = "DESK_NUMBER_TOO_LONG";
+    public static final String DESK_NUMBER_DUPLICATE = "DESK_NUMBER_DUPLICATE";
+    public static final String DESK_DESCRIPTION_TOO_LONG = "DESK_DESCRIPTION_TOO_LONG";
+    public static final String DESK_MARKER_DUPLICATE = "DESK_MARKER_DUPLICATE";
+
+    /**
+     * Maximum length of IDs, desk numbers and descriptions, as stored in the database.
+     */
+    static final int MAX_LENGTH = 255;
+
+    private FloorPlanLayouts() {
+    }
+
+    /**
+     * A marker of the layout that is a bookable desk.
+     */
+    public record DeskMarker(String markerId, String floorId, String number, String description,
+                             boolean active) {
+    }
+
+    /**
+     * The layout with the number types JSON is read with by Hibernate (Jackson): integers as
+     * {@link Integer}, {@link Long} or {@link BigInteger}, decimals as {@link Double}. Layouts
+     * read by JSON-B contain {@link BigDecimal}s instead, which never equal the snapshot Hibernate
+     * keeps of the layout, so the floor plan would be written, and its version incremented, on
+     * every flush.
+     */
+    @NotNull
+    public static Map<String, Object> normalize(@NotNull final Map<String, Object> layout) {
+        final Map<String, Object> normalized = new LinkedHashMap<>();
+        layout.forEach((key, value) -> normalized.put(key, normalizeValue(value)));
+        return normalized;
+    }
+
+    private static Object normalizeValue(final Object value) {
+        if (value instanceof final Map<?, ?> map) {
+            final Map<String, Object> normalized = new LinkedHashMap<>();
+            map.forEach((key, item) -> normalized.put(String.valueOf(key), normalizeValue(item)));
+            return normalized;
+        }
+        if (value instanceof final List<?> list) {
+            return list.stream().map(FloorPlanLayouts::normalizeValue)
+                    .collect(ArrayList::new, ArrayList::add, ArrayList::addAll);
+        }
+        if (value instanceof final Number number && !(value instanceof Integer)) {
+            return normalizeNumber(new BigDecimal(number.toString()));
+        }
+        return value;
+    }
+
+    private static Number normalizeNumber(final BigDecimal number) {
+        if (number.signum() != 0 && number.stripTrailingZeros().scale() > 0) {
+            return number.doubleValue();
+        }
+        final BigInteger integer = number.toBigInteger();
+        if (integer.bitLength() < Integer.SIZE) {
+            return integer.intValue();
+        }
+        if (integer.bitLength() < Long.SIZE) {
+            return integer.longValue();
+        }
+        return integer;
+    }
+
+    /**
+     * The floors of the layout; malformed floors are skipped.
+     */
+    @NotNull
+    public static List<FloorDTO> floors(final Map<String, Object> layout) {
+        if (layout == null || !(layout.get("floors") instanceof final List<?> floors)) {
+            return List.of();
+        }
+        return floors.stream()
+                .filter(Map.class::isInstance)
+                .map(Map.class::cast)
+                .filter(floor -> floor.get("id") instanceof String)
+                .map(floor -> new FloorDTO((String) floor.get("id"),
+                        floor.get("name") instanceof final String name ? name : null))
+                .toList();
+    }
+
+    /**
+     * The desk markers of the layout, in the order of the layout.
+     *
+     * @throws InvalidFloorPlanException
+     *         with all violations, if the layout has no floors, floors or desk markers are
+     *         malformed, or desk numbers or markers are not unique
+     */
+    @NotNull
+    public static List<DeskMarker> deskMarkers(@NotNull final Map<String, Object> layout) {
+        final List<APIErrorDetailDTO> errors = new ArrayList<>();
+        final List<DeskMarker> desks = new ArrayList<>();
+        if (!(layout.get("floors") instanceof final List<?> floors)) {
+            throw new InvalidFloorPlanException(LAYOUT_INVALID,
+                    "The layout has no list of floors.");
+        }
+
+        final Set<String> floorIds = new HashSet<>();
+        final Set<String> markerIds = new HashSet<>();
+        final Set<String> numbers = new HashSet<>();
+        for (int i = 0; i < floors.size(); i++) {
+            final String floorPath = "layout.floors[" + i + "]";
+            if (!(floors.get(i) instanceof final Map<?, ?> floor)) {
+                errors.add(error(LAYOUT_INVALID, floorPath, "The floor is not an object.", null));
+                continue;
+            }
+            final String floorId = id(floor.get("id"));
+            if (floorId == null) {
+                errors.add(error(LAYOUT_INVALID, floorPath + ".id",
+                        "The floor has no valid ID.", floor.get("id")));
+                continue;
+            }
+            if (!floorIds.add(floorId)) {
+                errors.add(error(LAYOUT_INVALID, floorPath + ".id",
+                        MessageFormat.format("The floor ID \"{0}\" is not unique.", floorId),
+                        floorId));
+            }
+
+            final Object markers = floor.get("markers");
+            if (markers == null) {
+                continue;
+            }
+            if (!(markers instanceof final List<?> markerList)) {
+                errors.add(error(LAYOUT_INVALID, floorPath + ".markers",
+                        "The markers are not a list.", null));
+                continue;
+            }
+            for (int j = 0; j < markerList.size(); j++) {
+                final String markerPath = floorPath + ".markers[" + j + "]";
+                if (markerList.get(j) instanceof final Map<?, ?> marker
+                        && marker.get("data") instanceof final Map<?, ?> data
+                        && data.containsKey("desk")) {
+                    readDesk(marker, data.get("desk"), floorId, markerPath, markerIds, numbers,
+                            errors).ifPresent(desks::add);
+                }
+            }
+        }
+
+        if (!errors.isEmpty()) {
+            throw new InvalidFloorPlanException(errors);
+        }
+        return desks;
+    }
+
+    private static Optional<DeskMarker> readDesk(final Map<?, ?> marker,
+            final Object deskData, final String floorId, final String markerPath,
+            final Set<String> markerIds, final Set<String> numbers,
+            final List<APIErrorDetailDTO> errors) {
+        final String deskPath = markerPath + ".data.desk";
+        final String markerId = id(marker.get("id"));
+        if (markerId == null) {
+            errors.add(error(LAYOUT_INVALID, markerPath + ".id", "The desk marker has no valid ID.",
+                    marker.get("id")));
+            return Optional.empty();
+        }
+        if (!(deskData instanceof final Map<?, ?> desk)) {
+            errors.add(error(LAYOUT_INVALID, deskPath, MessageFormat.format(
+                    "The desk of marker \"{0}\" is not an object.", markerId), null));
+            return Optional.empty();
+        }
+
+        final int errorCount = errors.size();
+        if (!markerIds.add(markerId)) {
+            errors.add(error(DESK_MARKER_DUPLICATE, markerPath + ".id", MessageFormat.format(
+                    "The marker ID \"{0}\" is used by several desks.", markerId), markerId));
+        }
+
+        final Object rawNumber = desk.get("number");
+        final String number = rawNumber instanceof final String text ? text.trim() : null;
+        if (rawNumber != null && !(rawNumber instanceof String)) {
+            errors.add(error(LAYOUT_INVALID, deskPath + ".number", MessageFormat.format(
+                    "The desk number of marker \"{0}\" is not a text.", markerId), rawNumber));
+        } else if (number == null || number.isEmpty()) {
+            errors.add(error(DESK_NUMBER_BLANK, deskPath + ".number", MessageFormat.format(
+                    "The desk of marker \"{0}\" has no number.", markerId), rawNumber));
+        } else if (number.length() > MAX_LENGTH) {
+            errors.add(error(DESK_NUMBER_TOO_LONG, deskPath + ".number", MessageFormat.format(
+                    "The desk number of marker \"{0}\" is longer than {1} characters.", markerId,
+                    MAX_LENGTH), number));
+        } else if (!numbers.add(number)) {
+            errors.add(error(DESK_NUMBER_DUPLICATE, deskPath + ".number", MessageFormat.format(
+                    "The desk number \"{0}\" is not unique.", number), number));
+        }
+
+        final Object rawDescription = desk.get("description");
+        String description = null;
+        if (rawDescription instanceof final String text) {
+            description = text.isBlank() ? null : text.trim();
+            if (description != null && description.length() > MAX_LENGTH) {
+                errors.add(error(DESK_DESCRIPTION_TOO_LONG, deskPath + ".description",
+                        MessageFormat.format("The desk description of marker \"{0}\" is longer "
+                                + "than {1} characters.", markerId, MAX_LENGTH), null));
+            }
+        } else if (rawDescription != null) {
+            errors.add(error(LAYOUT_INVALID, deskPath + ".description", MessageFormat.format(
+                    "The desk description of marker \"{0}\" is not a text.", markerId),
+                    rawDescription));
+        }
+
+        final Object rawActive = desk.get("active");
+        if (rawActive != null && !(rawActive instanceof Boolean)) {
+            errors.add(error(LAYOUT_INVALID, deskPath + ".active", MessageFormat.format(
+                    "The active flag of the desk of marker \"{0}\" is not a boolean.", markerId),
+                    rawActive));
+        }
+
+        if (errors.size() > errorCount) {
+            return Optional.empty();
+        }
+        return Optional.of(new DeskMarker(markerId, floorId, number, description,
+                !Boolean.FALSE.equals(rawActive)));
+    }
+
+    /**
+     * The value as ID, if it is a non-blank text that fits into the database.
+     */
+    private static String id(final Object value) {
+        if (value instanceof final String text && !text.isBlank() && text.length() <= MAX_LENGTH) {
+            return text;
+        }
+        return null;
+    }
+
+    private static APIErrorDetailDTO error(final String errorCode, final String source,
+            final String detail, final Object value) {
+        return APIErrorDetailDTO.builder()
+                .errorCode(errorCode)
+                .source(source)
+                .detail(detail)
+                .value(value)
+                .build();
+    }
+}

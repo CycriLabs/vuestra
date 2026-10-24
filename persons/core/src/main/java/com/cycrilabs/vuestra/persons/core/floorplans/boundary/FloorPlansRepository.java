@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import jakarta.persistence.Tuple;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -20,6 +21,7 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
@@ -60,10 +62,21 @@ public class FloorPlansRepository {
         return entity;
     }
 
+    /**
+     * Flushes the changes of the floor plan, which increments its version.
+     *
+     * @throws FloorPlanVersionConflictException
+     *         if the floor plan has been changed concurrently
+     */
     @Transactional
     public FloorPlan update(@NotNull final FloorPlan entity) {
         if (!requestExecutionContext.isValidateOnly()) {
-            entityManager.flush();
+            try {
+                entityManager.flush();
+            } catch (final OptimisticLockException e) {
+                throw new FloorPlanVersionConflictException(MessageFormat.format(
+                        "Floor plan \"{0}\" has been changed by someone else.", entity.getId()));
+            }
         }
         return entity;
     }

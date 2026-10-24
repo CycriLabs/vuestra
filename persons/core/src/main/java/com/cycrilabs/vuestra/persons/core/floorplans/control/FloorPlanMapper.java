@@ -8,13 +8,15 @@ import org.mapstruct.MappingConstants;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 
-@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI, uses = DeskMapper.class)
+@Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI, uses = DeskMapper.class,
+        imports = FloorPlanLayouts.class)
 public interface FloorPlanMapper {
     /**
      * The floor plan with layout and desks.
      */
     @Mapping(target = "organizationId", source = "organization.id")
     @Mapping(target = "deskCount", expression = "java(entity.getDesks().size())")
+    @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
     FloorPlanDTO toDTO(FloorPlan entity);
 
     /**
@@ -29,6 +31,7 @@ public interface FloorPlanMapper {
     @Mapping(target = "creator", source = "entity.creator")
     @Mapping(target = "created", source = "entity.created")
     @Mapping(target = "updated", source = "entity.updated")
+    @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
     @Mapping(target = "layout", ignore = true)
     @Mapping(target = "desks", ignore = true)
     FloorPlanDTO toSummaryDTO(FloorPlan entity, long deskCount);
