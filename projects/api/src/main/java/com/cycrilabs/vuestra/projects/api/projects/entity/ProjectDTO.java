@@ -25,4 +25,8 @@ public class ProjectDTO extends BaseDTO {
     private LocalDateTime startDate;
     private LocalDateTime dueDate;
     private UUID workflowId;
+    /**
+     * Whether the project is planned in sprints (Scrum).
+     */
+    private boolean scrumEnabled;
 }

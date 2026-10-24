@@ -31,4 +31,8 @@ public class CreateProjectDTO {
     private UUID workflowId;
     @NotNull
     private String creator;
+    /**
+     * Whether the project is planned in sprints (Scrum).
+     */
+    private boolean scrumEnabled;
 }
