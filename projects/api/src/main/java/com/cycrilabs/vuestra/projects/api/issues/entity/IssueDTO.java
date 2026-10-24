@@ -36,4 +36,9 @@ public class IssueDTO extends BaseDTO {
      * Sprint of the issue, {@code null} if the issue is in the backlog.
      */
     private UUID sprintId;
+    /**
+     * Position of the issue among the issues of its project: issues are ordered by comparing
+     * their ranks as strings by character codes (not by locale), e.g. with sort {@code rank}.
+     */
+    private String rank;
 }

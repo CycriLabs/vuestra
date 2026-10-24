@@ -37,7 +37,8 @@ public interface IssueMapper {
             @Mapping(target = "workflowState", ignore = true),
             @Mapping(target = "workflowStateId", ignore = true),
             @Mapping(target = "sprint", ignore = true),
-            @Mapping(target = "sprintId", ignore = true)
+            @Mapping(target = "sprintId", ignore = true),
+            @Mapping(target = "rank", ignore = true)
     })
     Issue fromDTO(final CreateIssueDTO dto);
 
@@ -57,7 +58,8 @@ public interface IssueMapper {
             @Mapping(target = "workflowState", ignore = true),
             @Mapping(target = "workflowStateId", ignore = true),
             @Mapping(target = "sprint", ignore = true),
-            @Mapping(target = "sprintId", ignore = true)
+            @Mapping(target = "sprintId", ignore = true),
+            @Mapping(target = "rank", ignore = true)
     })
     void patchDTO(final UpdateIssueDTO dto, @MappingTarget final Issue entity);
 }

@@ -4,6 +4,7 @@ package com.cycrilabs.vuestra.projects.web.issues.boundary;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.InternalServerErrorException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
@@ -14,7 +15,9 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.ProjectIssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.InvalidIssueRankException;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.ProjectIssuesResource;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
@@ -83,6 +86,20 @@ public class ProjectIssuesResourceImpl implements ProjectIssuesResource {
                     .build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public Response rank(@NotNull final String projectSlug, @NotNull final String businessId,
+            @NotNull final RankIssueDTO payload) {
+        try {
+            controller.rank(projectSlug, businessId, payload);
+            return Response.noContent()
+                    .build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage(), e);
+        } catch (final InvalidIssueRankException e) {
+            throw new BadRequestException(e.getMessage());
         }
     }
 
