@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -33,4 +34,21 @@ public interface ProjectIssuesCommandResource {
     @Path("{issueBid}")
     ProcessResponseDTO<String> delete(@PathParam("slug") final String slug,
             @PathParam("issueBid") final String issueBid);
+
+    /**
+     * Move an issue directly before or after another issue of the project, e.g. in the backlog.
+     * Exactly one of {@code before} and {@code after} must be set to the business ID of another
+     * issue of the project, otherwise the request is rejected with HTTP 400
+     * {@code VALIDATION_ERROR}.
+     *
+     * @param slug The project slug
+     * @param issueBid The business ID of the issue to move
+     * @param request The issue to place the issue before or after
+     * @return Ranking result
+     */
+    @POST
+    @Path("{issueBid}/rank")
+    ProcessResponseDTO<Void> rank(@PathParam("slug") final String slug,
+            @PathParam("issueBid") final String issueBid,
+            @NotNull @Valid final ProcessRequestDTO<RankIssueDTO> request);
 }

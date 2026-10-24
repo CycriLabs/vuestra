@@ -87,6 +87,9 @@ public interface ProjectsQueryResource {
     @Path("{slug}/kanban-boards")
     ProjectKanbanBoardsQueryResource projectKanbanBoards();
 
+    @Path("{slug}/sprints")
+    ProjectSprintsQueryResource projectSprints();
+
     @Path("issues")
     IssuesQueryResource issues();
 
