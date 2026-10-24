@@ -31,4 +31,8 @@ public class WorkflowStateDTO extends BaseDTO {
      * Lower values appear first (leftmost).
      */
     private Integer position;
+    /**
+     * Category of the state: whether its issues are to do, in progress or done.
+     */
+    private WorkflowStateCategory category;
 }

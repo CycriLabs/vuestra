@@ -60,7 +60,8 @@ public interface WorkflowMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "creator", ignore = true),
-            @Mapping(target = "issues", ignore = true)
+            @Mapping(target = "issues", ignore = true),
+            @Mapping(target = "category", defaultValue = "TODO")
     })
     WorkflowState fromDTO(final CreateWorkflowStateDTO dto);
 
