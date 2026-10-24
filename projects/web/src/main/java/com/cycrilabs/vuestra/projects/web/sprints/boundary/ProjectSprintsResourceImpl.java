@@ -10,9 +10,12 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.projects.api.sprints.boundary.ProjectSprintsService;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.CompleteSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.CreateSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.InvalidSprintException;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintCompletionDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.StartSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.UpdateSprintDTO;
 import com.cycrilabs.vuestra.projects.client.rest.sprints.boundary.ProjectSprintsResource;
 import com.cycrilabs.vuestra.projects.client.rest.sprints.entity.SprintsRequestParamDTO;
@@ -76,6 +79,30 @@ public class ProjectSprintsResourceImpl implements ProjectSprintsResource {
             controller.delete(projectSlug, sprintId);
             return Response.noContent()
                     .build();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidSprintException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SprintDTO start(final String projectSlug, final UUID sprintId,
+            final StartSprintDTO payload) {
+        try {
+            return controller.start(projectSlug, sprintId, payload);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidSprintException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SprintCompletionDTO complete(final String projectSlug, final UUID sprintId,
+            final CompleteSprintDTO payload) {
+        try {
+            return controller.complete(projectSlug, sprintId, payload);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         } catch (final InvalidSprintException e) {

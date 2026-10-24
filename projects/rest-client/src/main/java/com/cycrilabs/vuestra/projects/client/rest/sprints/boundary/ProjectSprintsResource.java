@@ -16,8 +16,11 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.projects.api.sprints.entity.CompleteSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.CreateSprintDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintCompletionDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.StartSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.UpdateSprintDTO;
 import com.cycrilabs.vuestra.projects.client.rest.sprints.entity.SprintsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -94,4 +97,37 @@ public interface ProjectSprintsResource {
     @Path("{sprintId}")
     Response delete(@PathParam("projectSlug") final String projectSlug,
             @PathParam("sprintId") final UUID sprintId);
+
+    /**
+     * Start a planned sprint with the given dates; a goal that is {@code null} is kept. Sprints
+     * that are not planned, a second active sprint, projects without Scrum enabled and an end date
+     * before the start date are rejected with HTTP 400.
+     *
+     * @param projectSlug the project slug
+     * @param sprintId the sprint ID
+     * @param payload the dates and goal of the sprint
+     * @return the started sprint
+     */
+    @POST
+    @Path("{sprintId}/start")
+    SprintDTO start(@PathParam("projectSlug") final String projectSlug,
+            @PathParam("sprintId") final UUID sprintId,
+            @NotNull @Valid final StartSprintDTO payload);
+
+    /**
+     * Complete the active sprint. Its unfinished issues, i.e. those not in a workflow state of the
+     * {@code DONE} category, are moved into the given planned sprint, or into the backlog if no
+     * target is given; done issues stay in the sprint. Sprints that are not active and targets
+     * that are not planned sprints of the project are rejected with HTTP 400.
+     *
+     * @param projectSlug the project slug
+     * @param sprintId the sprint ID
+     * @param payload the target of the unfinished issues
+     * @return the numbers and estimations of the done and moved issues
+     */
+    @POST
+    @Path("{sprintId}/complete")
+    SprintCompletionDTO complete(@PathParam("projectSlug") final String projectSlug,
+            @PathParam("sprintId") final UUID sprintId,
+            @NotNull @Valid final CompleteSprintDTO payload);
 }

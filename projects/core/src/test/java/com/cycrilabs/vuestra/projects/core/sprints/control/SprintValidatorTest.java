@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -75,6 +76,52 @@ class SprintValidatorTest {
                 .doesNotThrowAnyException();
         assertThatThrownBy(
                 () -> SprintValidator.validateNotCompleted(sprint(SprintState.COMPLETED)))
+                .isInstanceOf(InvalidSprintException.class);
+    }
+
+    @Test
+    void startsPlannedSprintsOnly() {
+        assertThatCode(() -> SprintValidator.validateStartable(sprint(SprintState.PLANNED)))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> SprintValidator.validateStartable(sprint(SprintState.ACTIVE)))
+                .isInstanceOf(InvalidSprintException.class);
+        assertThatThrownBy(
+                () -> SprintValidator.validateStartable(sprint(SprintState.COMPLETED)))
+                .isInstanceOf(InvalidSprintException.class);
+    }
+
+    @Test
+    void allowsOneActiveSprintOnly() {
+        assertThatCode(() -> SprintValidator.validateNoActiveSprint(Optional.empty()))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> SprintValidator.validateNoActiveSprint(
+                Optional.of(sprint(SprintState.ACTIVE))))
+                .isInstanceOf(InvalidSprintException.class)
+                .hasMessageContaining("Sprint 1");
+    }
+
+    @Test
+    void completesActiveSprintsOnly() {
+        assertThatCode(() -> SprintValidator.validateCompletable(sprint(SprintState.ACTIVE)))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(
+                () -> SprintValidator.validateCompletable(sprint(SprintState.PLANNED)))
+                .isInstanceOf(InvalidSprintException.class);
+        assertThatThrownBy(
+                () -> SprintValidator.validateCompletable(sprint(SprintState.COMPLETED)))
+                .isInstanceOf(InvalidSprintException.class);
+    }
+
+    @Test
+    void movesUnfinishedIssuesIntoOtherPlannedSprintsOnly() {
+        final Sprint active = sprint(SprintState.ACTIVE);
+
+        assertThatCode(() -> SprintValidator.validateCompletionTarget(active,
+                sprint(SprintState.PLANNED))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> SprintValidator.validateCompletionTarget(active, active))
+                .isInstanceOf(InvalidSprintException.class);
+        assertThatThrownBy(() -> SprintValidator.validateCompletionTarget(active,
+                sprint(SprintState.COMPLETED)))
                 .isInstanceOf(InvalidSprintException.class);
     }
 
