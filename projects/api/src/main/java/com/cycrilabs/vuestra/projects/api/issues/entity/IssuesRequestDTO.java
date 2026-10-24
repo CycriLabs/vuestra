@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 
 @Getter
@@ -45,4 +46,20 @@ public class IssuesRequestDTO extends PageRequestDTO {
      * be returned.
      */
     private Set<IssuePriority> priorities;
+    /**
+     * Filter by sprint IDs. If specified, only issues planned in one of the specified sprints will
+     * be returned. Combined with {@link #backlog}, issues in the backlog are returned as well.
+     */
+    private Set<UUID> sprints;
+    /**
+     * Filter by the backlog. If {@code true}, only issues without sprint will be returned.
+     * Combined with {@link #sprints}, issues of these sprints are returned as well.
+     */
+    private Boolean backlog;
+    /**
+     * Filter by workflow state categories. If specified, only issues in a workflow state of one of
+     * the specified categories will be returned, e.g. the open issues with {@code TODO} and
+     * {@code IN_PROGRESS}.
+     */
+    private Set<WorkflowStateCategory> categories;
 }

@@ -32,6 +32,7 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.core.milestones.entity.Milestone;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.sprints.entity.Sprint;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 @Getter
@@ -54,6 +55,7 @@ public class Issue extends BaseEntity {
     public static final String COLUMN_MILESTONE_ID = "milestone_id";
     public static final String COLUMN_PARENT_ID = "parent_id";
     public static final String COLUMN_WORKFLOW_STATE_ID = "workflow_state_id";
+    public static final String COLUMN_SPRINT_ID = "sprint_id";
     public static final String COLUMN_BUSINESS_ID = "businessId";
     public static final String COLUMN_DELETED = "deleted";
 
@@ -107,12 +109,36 @@ public class Issue extends BaseEntity {
     private WorkflowState workflowState;
 
     /**
+     * Owns the {@value #COLUMN_SPRINT_ID} column, so that Envers audits sprint changes by ID, see
+     * {@link #workflowStateId}. Issues without sprint are in the backlog.
+     */
+    @Column(name = COLUMN_SPRINT_ID)
+    private UUID sprintId;
+    @NotAudited
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = COLUMN_SPRINT_ID, insertable = false, updatable = false,
+            foreignKey = @ForeignKey(name = "fk_sprint"))
+    private Sprint sprint;
+
+    /**
      * Sets the workflow state together with {@link #workflowStateId}, which is the persisted and
      * audited side of the association.
      */
     public void setWorkflowState(final WorkflowState workflowState) {
         this.workflowState = workflowState;
         this.workflowStateId = workflowState != null ? workflowState.getId() : null;
+    }
+
+    /**
+     * Sets the sprint together with {@link #sprintId}, which is the persisted and audited side of
+     * the association.
+     *
+     * @param sprint the sprint, {@code null} to move the issue into the backlog
+     */
+    public void setSprint(final Sprint sprint) {
+        this.sprint = sprint;
+        this.sprintId = sprint != null ? sprint.getId() : null;
     }
 
     @Override

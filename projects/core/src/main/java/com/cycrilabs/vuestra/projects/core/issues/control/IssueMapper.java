@@ -19,13 +19,13 @@ import com.cycrilabs.vuestra.projects.core.workflows.control.WorkflowMapper;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         uses = { ProjectMapper.class, MilestoneMapper.class, WorkflowMapper.class })
 public interface IssueMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "workflowStateId" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "workflowStateId", "sprint" })
     @Mapping(target = "parentId", source = "parent.id")
     @Mapping(target = "workflowStateId", source = "workflowState.id")
     IssueDTO toDTO(final Issue entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "project", "milestoneId", "parentId",
-            "workflowStateId" })
+            "workflowStateId", "sprintId" })
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "deleted", ignore = true),
@@ -35,12 +35,15 @@ public interface IssueMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "workflowState", ignore = true),
-            @Mapping(target = "workflowStateId", ignore = true)
+            @Mapping(target = "workflowStateId", ignore = true),
+            @Mapping(target = "sprint", ignore = true),
+            @Mapping(target = "sprintId", ignore = true)
     })
     Issue fromDTO(final CreateIssueDTO dto);
 
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
-            ignoreUnmappedSourceProperties = { "milestoneId", "parentId", "workflowStateId" })
+            ignoreUnmappedSourceProperties = { "milestoneId", "parentId", "workflowStateId",
+                    "sprintId" })
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "deleted", ignore = true),
@@ -52,7 +55,9 @@ public interface IssueMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "workflowState", ignore = true),
-            @Mapping(target = "workflowStateId", ignore = true)
+            @Mapping(target = "workflowStateId", ignore = true),
+            @Mapping(target = "sprint", ignore = true),
+            @Mapping(target = "sprintId", ignore = true)
     })
     void patchDTO(final UpdateIssueDTO dto, @MappingTarget final Issue entity);
 }

@@ -28,6 +28,9 @@ public final class IssuesRequestParamMapper {
                 .assignees(requestParams.getAssignees())
                 .types(requestParams.getTypes())
                 .priorities(requestParams.getPriorities())
+                .sprints(requestParams.getSprints())
+                .backlog(requestParams.getBacklog())
+                .categories(requestParams.getCategories())
                 .build();
     }
 }

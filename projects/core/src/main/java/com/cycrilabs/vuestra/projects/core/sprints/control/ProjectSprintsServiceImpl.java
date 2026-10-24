@@ -15,6 +15,8 @@ import com.cycrilabs.vuestra.projects.api.sprints.entity.InvalidSprintException;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintsRequestDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.UpdateSprintDTO;
+import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
+import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.sprints.boundary.SprintsRepository;
@@ -30,6 +32,7 @@ public class ProjectSprintsServiceImpl implements ProjectSprintsService {
     private final SprintsRepository repository;
     private final SprintMapper mapper;
     private final ProjectsRepository projectsRepository;
+    private final IssuesRepository issuesRepository;
     private final RequestExecutionContext requestExecutionContext;
 
     /**
@@ -93,7 +96,8 @@ public class ProjectSprintsServiceImpl implements ProjectSprintsService {
     }
 
     /**
-     * Only planned sprints can be deleted, see {@link #create} for the transaction.
+     * Only planned sprints can be deleted, see {@link #create} for the transaction. The issues of
+     * the sprint are moved into the backlog.
      */
     @Override
     @Transactional(dontRollbackOn = InvalidSprintException.class)
@@ -105,6 +109,9 @@ public class ProjectSprintsServiceImpl implements ProjectSprintsService {
             return;
         }
 
+        for (final Issue issue : issuesRepository.findAllBySprint(entity.getId())) {
+            issue.setSprint(null);
+        }
         repository.deleteSprint(entity);
     }
 

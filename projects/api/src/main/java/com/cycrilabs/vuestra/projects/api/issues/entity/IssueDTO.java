@@ -32,4 +32,8 @@ public class IssueDTO extends BaseDTO {
     private String parentId;
     private UUID workflowStateId;
     private WorkflowStateDTO workflowState;
+    /**
+     * Sprint of the issue, {@code null} if the issue is in the backlog.
+     */
+    private UUID sprintId;
 }

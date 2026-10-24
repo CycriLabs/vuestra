@@ -39,6 +39,11 @@ public class CreateIssueDTO {
     private String assignee;
     private String parentId;
     private UUID workflowStateId;
+    /**
+     * ID of the sprint to plan the issue in; {@code null} or blank puts the issue into the
+     * backlog. Completed sprints are rejected.
+     */
+    private String sprintId;
     @NotNull
     private String creator;
 }

@@ -13,6 +13,7 @@ import lombok.experimental.SuperBuilder;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
 
 @Getter
 @Setter
@@ -55,4 +56,23 @@ public class IssuesRequestParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("priority")
     private Set<IssuePriority> priorities;
+    /**
+     * Filter by sprint IDs. If specified, only issues planned in one of the specified sprints will
+     * be returned. Combined with {@code backlog=true}, issues in the backlog are returned as well.
+     */
+    @QueryParam("sprint")
+    private Set<UUID> sprints;
+    /**
+     * Filter by the backlog. If {@code true}, only issues without sprint will be returned.
+     * Combined with {@code sprint}, issues of these sprints are returned as well.
+     */
+    @QueryParam("backlog")
+    private Boolean backlog;
+    /**
+     * Filter by workflow state categories ({@code TODO}, {@code IN_PROGRESS}, {@code DONE}). If
+     * specified, only issues in a workflow state of one of the specified categories will be
+     * returned.
+     */
+    @QueryParam("category")
+    private Set<WorkflowStateCategory> categories;
 }

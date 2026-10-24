@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.SortQueryParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 
@@ -38,6 +39,23 @@ class IssuesRequestParamMapperTest {
         assertEquals(Set.of("alice"), request.getAssignees());
         assertEquals(Set.of(IssueType.BUG), request.getTypes());
         assertEquals(Set.of(IssuePriority.URGENT, IssuePriority.HIGH), request.getPriorities());
+    }
+
+    @Test
+    void shouldMapSprintFilters() {
+        final UUID sprint = UUID.randomUUID();
+        final IssuesRequestParamDTO params = new IssuesRequestParamDTO();
+        params.setSprints(Set.of(sprint));
+        params.setBacklog(Boolean.TRUE);
+        params.setCategories(Set.of(WorkflowStateCategory.TODO,
+                WorkflowStateCategory.IN_PROGRESS));
+
+        final IssuesRequestDTO request = IssuesRequestParamMapper.toIssuesRequest(params);
+
+        assertEquals(Set.of(sprint), request.getSprints());
+        assertEquals(Boolean.TRUE, request.getBacklog());
+        assertEquals(Set.of(WorkflowStateCategory.TODO, WorkflowStateCategory.IN_PROGRESS),
+                request.getCategories());
     }
 
     @Test
@@ -80,5 +98,8 @@ class IssuesRequestParamMapperTest {
         assertNull(request.getAssignees());
         assertNull(request.getTypes());
         assertNull(request.getPriorities());
+        assertNull(request.getSprints());
+        assertNull(request.getBacklog());
+        assertNull(request.getCategories());
     }
 }

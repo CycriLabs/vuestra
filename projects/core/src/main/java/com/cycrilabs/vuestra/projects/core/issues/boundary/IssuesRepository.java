@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.issues.boundary;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -147,6 +148,21 @@ public class IssuesRepository {
         if (isNotEmpty(requestParams.getPriorities())) {
             predicates.add(root.get(Issue_.priority).in(requestParams.getPriorities()));
         }
+        final List<Predicate> sprintPredicates = new ArrayList<>();
+        if (isNotEmpty(requestParams.getSprints())) {
+            sprintPredicates.add(root.get(Issue_.sprintId).in(requestParams.getSprints()));
+        }
+        if (Boolean.TRUE.equals(requestParams.getBacklog())) {
+            sprintPredicates.add(cb.isNull(root.get(Issue_.sprintId)));
+        }
+        if (!sprintPredicates.isEmpty()) {
+            predicates.add(cb.or(sprintPredicates.toArray(Predicate[]::new)));
+        }
+        if (isNotEmpty(requestParams.getCategories())) {
+            predicates.add(root.join(Issue_.workflowState, JoinType.INNER)
+                    .get(WorkflowState_.category)
+                    .in(requestParams.getCategories()));
+        }
         return predicates;
     }
 
@@ -234,6 +250,17 @@ public class IssuesRepository {
             throws DataNotFoundException {
         final Issue entity = findOne(projectSlug, businessId);
         entity.setDeleted(true);
+    }
+
+    /**
+     * Find all issues, including deleted ones, planned in the given sprint.
+     */
+    @NotNull
+    public List<Issue> findAllBySprint(@NotNull final UUID sprintId) {
+        return entityManager.createQuery("SELECT i FROM Issue i WHERE i.sprintId = :sprintId",
+                        Issue.class)
+                .setParameter("sprintId", sprintId)
+                .getResultList();
     }
 
     /**
