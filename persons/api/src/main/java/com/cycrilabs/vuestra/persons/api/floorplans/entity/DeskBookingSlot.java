@@ -7,5 +7,12 @@ package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 public enum DeskBookingSlot {
     FULL_DAY,
     MORNING,
-    AFTERNOON
+    AFTERNOON;
+
+    /**
+     * Whether a booking for this slot and one for the other slot on the same day overlap.
+     */
+    public boolean overlaps(final DeskBookingSlot other) {
+        return this == other || this == FULL_DAY || other == FULL_DAY;
+    }
 }

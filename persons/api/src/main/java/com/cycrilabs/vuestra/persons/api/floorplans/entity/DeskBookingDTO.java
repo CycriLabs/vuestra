@@ -8,12 +8,20 @@ import lombok.Setter;
 
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
+/**
+ * Booking of a desk, with the floor plan and the desk it belongs to.
+ */
 @Getter
 @Setter
 public class DeskBookingDTO extends BaseDTO {
     private UUID id;
+    private UUID organizationId;
+    private UUID floorPlanId;
+    private String floorPlanName;
+    private String floorId;
     private UUID deskId;
-    private UUID personId;
+    private String deskNumber;
     private LocalDate date;
     private DeskBookingSlot slot;
+    private BookingPersonDTO person;
 }

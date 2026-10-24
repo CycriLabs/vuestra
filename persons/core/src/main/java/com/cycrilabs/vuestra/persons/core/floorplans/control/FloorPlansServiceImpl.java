@@ -18,9 +18,12 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
@@ -31,14 +34,15 @@ import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccess
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DesksRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
+import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
-import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationAccess;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationsServiceImpl;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -66,6 +70,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final PersonsRepository personsRepository;
     private final OrganizationAccess organizationAccess;
     private final RequestExecutionContext requestExecutionContext;
+    private final DeskBookingConfig deskBookingConfig;
 
     // Floor Plan Management
     @Override
@@ -169,62 +174,93 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     // Desk Availability
     @Override
-    public List<DeskAvailabilityDTO> checkDeskAvailability(final UUID floorPlanId,
+    public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
             final LocalDate date) throws DataNotFoundException {
         readAsMember(floorPlanId);
-        final Map<UUID, List<DeskBookingDTO>> bookingsByDesk =
+        final UUID currentPersonId = organizationAccess.currentPersonId().orElse(null);
+        final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
-                        .map(deskBookingMapper::toDTO)
-                        .collect(Collectors.groupingBy(DeskBookingDTO::getDeskId));
-        return desksRepository.findByFloorPlanId(floorPlanId).stream()
+                        .sorted(Comparator.comparing(DeskBooking::getSlot))
+                        .collect(Collectors.groupingBy(booking -> booking.getDesk().getId(),
+                                Collectors.mapping(booking -> new DeskAvailabilityBookingDTO(
+                                        booking.getId(), booking.getSlot(),
+                                        booking.getPerson().getId().equals(currentPersonId),
+                                        deskBookingMapper.toPersonDTO(booking.getPerson())),
+                                        Collectors.toList())));
+        final List<DeskAvailabilityDTO> desks = desksRepository.findByFloorPlanId(floorPlanId)
+                .stream()
                 .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
                         desk.getDeskNumber(), desk.isActive(),
                         bookingsByDesk.getOrDefault(desk.getId(), List.of())))
                 .toList();
+        return new FloorPlanAvailabilityDTO(date, deskBookingConfig.windowDays(), desks);
     }
 
     // Desk Booking Management
     @Override
     public DeskBookingDTO createBooking(final CreateDeskBookingDTO dto)
-            throws DataNotFoundException, DuplicateEntityKeyException {
+            throws DataNotFoundException {
+        final UUID personId = organizationAccess.requireCurrentPersonId();
         final Desk desk = desksRepository.readById(dto.getDeskId());
         final FloorPlan floorPlan = readAsMember(desk.getFloorPlan().getId());
         OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
-        final boolean slotBooked = deskBookingsRepository
-                .findByDeskAndDate(desk.getId(), dto.getDate()).stream()
-                .anyMatch(booking -> booking.getSlot() == dto.getSlot());
-        if (slotBooked) {
-            throw new DuplicateEntityKeyException(MessageFormat.format(
-                    "Desk is already booked on \"{0}\" ({1}).", dto.getDate(), dto.getSlot()));
+        final Person person = personsRepository.readById(personId);
+        if (!requestExecutionContext.isValidateOnly()) {
+            // the rules are checked under the locks, so parallel bookings see each other
+            deskBookingsRepository.lockForBooking(person, desk);
         }
+
+        DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
+                LocalDate.now(), deskBookingConfig.windowDays(), desk.isActive(),
+                organizationAccess.isEmployed(floorPlan.getOrganization().getId(), personId,
+                        dto.getDate()),
+                slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
+                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate()))));
 
         final DeskBooking entity = new DeskBooking();
         entity.setDesk(desk);
-        entity.setPerson(personsRepository.readById(dto.getPersonId()));
+        entity.setPerson(person);
         entity.setBookingDate(dto.getDate());
         entity.setSlot(dto.getSlot());
-        deskBookingsRepository.persist(entity);
+        try {
+            deskBookingsRepository.persist(entity);
+        } catch (final DuplicateEntityKeyException e) {
+            throw new InvalidFloorPlanException(DeskBookingRules.DESK_ALREADY_BOOKED,
+                    e.getMessage());
+        }
         return deskBookingMapper.toDTO(entity);
     }
 
     @Override
-    public ListDTO<DeskBookingDTO> readBookings(final UUID personId, final UUID deskId,
-            final LocalDate startDate, final LocalDate endDate) {
-        final List<DeskBookingDTO> data = deskBookingsRepository
-                .findByFilter(personId, deskId, startDate, endDate).stream()
+    public ListDTO<DeskBookingDTO> readMyBookings(final LocalDate from) {
+        final List<DeskBookingDTO> data = organizationAccess.currentPersonId()
+                .map(personId -> deskBookingsRepository.findByPersonFrom(personId,
+                        from == null ? LocalDate.now() : from))
+                .orElse(List.of())
+                .stream()
+                .sorted(Comparator.comparing(DeskBooking::getBookingDate)
+                        .thenComparing(DeskBooking::getSlot))
                 .map(deskBookingMapper::toDTO)
                 .toList();
-        final Long dataCount = deskBookingsRepository.countByFilter(
-                personId, deskId, startDate, endDate);
-        return new ListDTO<>(data, dataCount);
+        return new ListDTO<>(data, (long) data.size());
     }
 
     @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
         final DeskBooking booking = deskBookingsRepository.readById(id);
-        final FloorPlan floorPlan = readAsMember(booking.getDesk().getFloorPlan().getId());
-        OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
+        final UUID personId = organizationAccess.requireCurrentPersonId();
+        if (!booking.getPerson().getId().equals(personId)) {
+            // bookings of others are not revealed
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No desk booking with given ID \"{0}\" found", id));
+        }
+        OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
+        DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now());
         deskBookingsRepository.delete(booking);
+    }
+
+    private static List<DeskBookingSlot> slots(final List<DeskBooking> bookings) {
+        return bookings.stream().map(DeskBooking::getSlot).toList();
     }
 
     private void createDesk(final FloorPlan floorPlan, final DeskMarker marker) {

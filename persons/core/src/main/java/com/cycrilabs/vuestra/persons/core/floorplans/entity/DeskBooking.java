@@ -39,27 +39,21 @@ import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 @NamedQuery(name = DeskBooking.FIND_BY_DESK_AND_DATE,
         query = "SELECT db FROM DeskBooking db WHERE db.desk.id = :deskId "
                 + "AND db.bookingDate = :bookingDate")
-@NamedQuery(name = DeskBooking.FIND_BY_FLOOR_PLAN_AND_DATE,
-        query = "SELECT db FROM DeskBooking db WHERE db.desk.floorPlan.id = :floorPlanId "
+@NamedQuery(name = DeskBooking.FIND_BY_PERSON_AND_DATE,
+        query = "SELECT db FROM DeskBooking db WHERE db.person.id = :personId "
                 + "AND db.bookingDate = :bookingDate")
-@NamedQuery(name = DeskBooking.FIND_BY_FILTER,
-        query = "SELECT db FROM DeskBooking db WHERE "
-                + "(:personId IS NULL OR db.person.id = :personId) AND "
-                + "(:deskId IS NULL OR db.desk.id = :deskId) AND "
-                + "(:startDate IS NULL OR db.bookingDate >= :startDate) AND "
-                + "(:endDate IS NULL OR db.bookingDate <= :endDate) "
-                + "ORDER BY db.bookingDate")
-@NamedQuery(name = DeskBooking.COUNT_BY_FILTER,
-        query = "SELECT COUNT(db) FROM DeskBooking db WHERE "
-                + "(:personId IS NULL OR db.person.id = :personId) AND "
-                + "(:deskId IS NULL OR db.desk.id = :deskId) AND "
-                + "(:startDate IS NULL OR db.bookingDate >= :startDate) AND "
-                + "(:endDate IS NULL OR db.bookingDate <= :endDate)")
+@NamedQuery(name = DeskBooking.FIND_BY_FLOOR_PLAN_AND_DATE,
+        query = "SELECT db FROM DeskBooking db JOIN FETCH db.person "
+                + "WHERE db.desk.floorPlan.id = :floorPlanId AND db.bookingDate = :bookingDate")
+@NamedQuery(name = DeskBooking.FIND_BY_PERSON_FROM,
+        query = "SELECT db FROM DeskBooking db JOIN FETCH db.person JOIN FETCH db.desk d "
+                + "JOIN FETCH d.floorPlan "
+                + "WHERE db.person.id = :personId AND db.bookingDate >= :from")
 public class DeskBooking extends BaseEntity {
     public static final String FIND_BY_DESK_AND_DATE = "DeskBooking.findByDeskAndDate";
     public static final String FIND_BY_FLOOR_PLAN_AND_DATE = "DeskBooking.findByFloorPlanAndDate";
-    public static final String FIND_BY_FILTER = "DeskBooking.findByFilter";
-    public static final String COUNT_BY_FILTER = "DeskBooking.countByFilter";
+    public static final String FIND_BY_PERSON_AND_DATE = "DeskBooking.findByPersonAndDate";
+    public static final String FIND_BY_PERSON_FROM = "DeskBooking.findByPersonFrom";
 
     public static final String COLUMN_DESK_ID = "desk_id";
     public static final String COLUMN_PERSON_ID = "person_id";

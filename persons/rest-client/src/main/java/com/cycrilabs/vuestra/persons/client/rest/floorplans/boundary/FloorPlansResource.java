@@ -19,9 +19,9 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
@@ -62,8 +62,8 @@ public interface FloorPlansResource {
 
     // Desk Availability
     @GET
-    @Path("{floorPlanId}/desks/availability")
-    List<DeskAvailabilityDTO> checkDeskAvailability(
+    @Path("{floorPlanId}/availability")
+    FloorPlanAvailabilityDTO readAvailability(
             @PathParam("floorPlanId") @NotNull final UUID floorPlanId,
             @QueryParam("date") @NotNull final LocalDate date);
 
@@ -73,11 +73,8 @@ public interface FloorPlansResource {
     DeskBookingDTO createBooking(@NotNull @Valid final CreateDeskBookingDTO booking);
 
     @GET
-    @Path("bookings")
-    ListDTO<DeskBookingDTO> readBookings(@QueryParam("personId") final UUID personId,
-            @QueryParam("deskId") final UUID deskId,
-            @QueryParam("startDate") final LocalDate startDate,
-            @QueryParam("endDate") final LocalDate endDate);
+    @Path("bookings/mine")
+    ListDTO<DeskBookingDTO> readMyBookings(@QueryParam("from") final LocalDate from);
 
     @DELETE
     @Path("bookings/{id}")

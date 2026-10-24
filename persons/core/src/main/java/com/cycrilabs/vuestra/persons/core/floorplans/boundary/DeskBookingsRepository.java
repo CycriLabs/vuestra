@@ -11,6 +11,7 @@ import java.util.UUID;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
 import jakarta.transaction.Transactional;
@@ -20,7 +21,9 @@ import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -109,25 +112,33 @@ public class DeskBookingsRepository {
                 .getResultList());
     }
 
-    public List<DeskBooking> findByFilter(final UUID personId, final UUID deskId,
-            final LocalDate startDate, final LocalDate endDate) {
-        final TypedQuery<DeskBooking> query = entityManager.createNamedQuery(
-                DeskBooking.FIND_BY_FILTER, DeskBooking.class);
-        query.setParameter("personId", personId);
-        query.setParameter("deskId", deskId);
-        query.setParameter("startDate", startDate);
-        query.setParameter("endDate", endDate);
-        return query.getResultList();
+    public List<DeskBooking> findByPersonAndDate(@NotNull final UUID personId,
+            @NotNull final LocalDate date) {
+        return entityManager.createNamedQuery(DeskBooking.FIND_BY_PERSON_AND_DATE,
+                        DeskBooking.class)
+                .setParameter("personId", personId)
+                .setParameter("bookingDate", date)
+                .getResultList();
     }
 
-    public Long countByFilter(final UUID personId, final UUID deskId,
-            final LocalDate startDate, final LocalDate endDate) {
-        final TypedQuery<Long> query = entityManager.createNamedQuery(
-                DeskBooking.COUNT_BY_FILTER, Long.class);
-        query.setParameter("personId", personId);
-        query.setParameter("deskId", deskId);
-        query.setParameter("startDate", startDate);
-        query.setParameter("endDate", endDate);
-        return query.getSingleResult();
+    /**
+     * Bookings of the person on or after the date, with their desk and floor plan.
+     */
+    public List<DeskBooking> findByPersonFrom(@NotNull final UUID personId,
+            @NotNull final LocalDate from) {
+        return entityManager.createNamedQuery(DeskBooking.FIND_BY_PERSON_FROM, DeskBooking.class)
+                .setParameter("personId", personId)
+                .setParameter("from", from)
+                .getResultList();
+    }
+
+    /**
+     * Locks the rows of the person and the desk until the end of the transaction, so that
+     * overlapping bookings of the person or the desk cannot be created in parallel. The person is
+     * locked first; as every booking locks its own person, no deadlock can arise.
+     */
+    public void lockForBooking(@NotNull final Person person, @NotNull final Desk desk) {
+        entityManager.lock(person, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.lock(desk, LockModeType.PESSIMISTIC_WRITE);
     }
 }
