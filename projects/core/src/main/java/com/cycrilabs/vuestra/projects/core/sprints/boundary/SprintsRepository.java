@@ -4,6 +4,7 @@ import java.text.MessageFormat;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -20,6 +21,7 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintState;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintsRequestDTO;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.sprints.entity.Sprint;
@@ -58,6 +60,19 @@ public class SprintsRepository {
                     "Sprint \"{0}\" not found in project \"{1}\".", sprintId, project.getSlug()));
         }
         return entity;
+    }
+
+    /**
+     * Find the active sprint of the project.
+     */
+    @NotNull
+    public Optional<Sprint> findActive(@NotNull final Project project) {
+        return entityManager.createQuery("SELECT s FROM Sprint s"
+                        + " WHERE s.projectId = :projectId AND s.state = :state", Sprint.class)
+                .setParameter("projectId", project.getId())
+                .setParameter("state", SprintState.ACTIVE)
+                .getResultStream()
+                .findFirst();
     }
 
     @NotNull

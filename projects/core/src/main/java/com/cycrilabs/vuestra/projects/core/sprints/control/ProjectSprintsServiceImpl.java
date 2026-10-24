@@ -10,10 +10,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.projects.api.sprints.boundary.ProjectSprintsService;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.CompleteSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.CreateSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.InvalidSprintException;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintCompletionDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintState;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.SprintsRequestDTO;
+import com.cycrilabs.vuestra.projects.api.sprints.entity.StartSprintDTO;
 import com.cycrilabs.vuestra.projects.api.sprints.entity.UpdateSprintDTO;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
@@ -113,6 +117,75 @@ public class ProjectSprintsServiceImpl implements ProjectSprintsService {
             issue.setSprint(null);
         }
         repository.deleteSprint(entity);
+    }
+
+    /**
+     * See {@link #create} for the transaction.
+     */
+    @Override
+    @Transactional(dontRollbackOn = InvalidSprintException.class)
+    public SprintDTO start(@NotNull final String projectSlug, @NotNull final UUID sprintId,
+            @NotNull final StartSprintDTO payload) throws DataNotFoundException {
+        final Project project = projectsRepository.findBySlug(projectSlug);
+        final Sprint entity = repository.findOne(project, sprintId);
+        SprintValidator.validateScrumEnabled(project);
+        SprintValidator.validateStartable(entity);
+        SprintValidator.validateNoActiveSprint(repository.findActive(project));
+        SprintValidator.validateDates(payload.getStartDate(), payload.getEndDate());
+        if (requestExecutionContext.isValidateOnly()) {
+            return mapper.toDTO(entity);
+        }
+
+        entity.setStartDate(payload.getStartDate());
+        entity.setEndDate(payload.getEndDate());
+        if (payload.getGoal() != null) {
+            entity.setGoal(mapper.blankToNull(payload.getGoal()));
+        }
+        entity.setState(SprintState.ACTIVE);
+        return mapper.toDTO(entity);
+    }
+
+    /**
+     * See {@link #create} for the transaction.
+     */
+    @Override
+    @Transactional(dontRollbackOn = InvalidSprintException.class)
+    public SprintCompletionDTO complete(@NotNull final String projectSlug,
+            @NotNull final UUID sprintId, @NotNull final CompleteSprintDTO payload)
+            throws DataNotFoundException {
+        final Project project = projectsRepository.findBySlug(projectSlug);
+        final Sprint entity = repository.findOne(project, sprintId);
+        SprintValidator.validateCompletable(entity);
+        final Sprint target = payload.getTargetSprintId() == null
+                ? null
+                : findTarget(project, payload.getTargetSprintId());
+        if (target != null) {
+            SprintValidator.validateCompletionTarget(entity, target);
+        }
+        final SprintCompletion completion =
+                SprintCompletion.of(issuesRepository.findAllBySprint(entity.getId()));
+
+        if (!requestExecutionContext.isValidateOnly()) {
+            completion.unfinishedIssues().forEach(issue -> issue.setSprint(target));
+            entity.setState(SprintState.COMPLETED);
+        }
+
+        final SprintCompletionDTO result = new SprintCompletionDTO();
+        result.setSprint(mapper.toDTO(entity));
+        result.setDoneIssues(completion.doneIssues().size());
+        result.setDoneEstimation(completion.doneEstimation());
+        result.setMovedIssues(completion.unfinishedIssues().size());
+        result.setMovedEstimation(completion.unfinishedEstimation());
+        result.setTargetSprintId(target == null ? null : target.getId());
+        return result;
+    }
+
+    private Sprint findTarget(final Project project, final UUID targetSprintId) {
+        try {
+            return repository.findOne(project, targetSprintId);
+        } catch (final DataNotFoundException e) {
+            throw new InvalidSprintException(e.getMessage());
+        }
     }
 
     private Sprint findSprint(final String projectSlug, final UUID sprintId)
