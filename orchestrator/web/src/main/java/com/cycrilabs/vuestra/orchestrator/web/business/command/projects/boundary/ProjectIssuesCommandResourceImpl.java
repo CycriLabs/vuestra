@@ -10,6 +10,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectIssuesCommandResource;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 
 @RequiredArgsConstructor
@@ -32,5 +33,11 @@ public class ProjectIssuesCommandResourceImpl implements ProjectIssuesCommandRes
     @Override
     public ProcessResponseDTO<String> delete(final String slug, final String issueBid) {
         return service.delete(slug, issueBid);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> rank(final String slug, final String issueBid,
+            final ProcessRequestDTO<RankIssueDTO> request) {
+        return service.rank(slug, issueBid, request);
     }
 }

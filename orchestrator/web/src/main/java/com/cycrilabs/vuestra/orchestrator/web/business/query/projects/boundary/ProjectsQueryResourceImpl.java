@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.bo
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectIssuesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectKanbanBoardsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectMilestonesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectSprintsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
@@ -46,6 +47,7 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     private final ProjectIssueCommentsQueryResource projectIssueCommentsResource;
     private final ProjectMilestonesQueryResource projectMilestonesResource;
     private final ProjectKanbanBoardsQueryResource projectKanbanBoardsResource;
+    private final ProjectSprintsQueryResource projectSprintsResource;
     private final IssuesQueryResource issuesResource;
     private final WorkflowsQueryResource workflowsResource;
 
@@ -191,6 +193,11 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     @Override
     public ProjectKanbanBoardsQueryResource projectKanbanBoards() {
         return projectKanbanBoardsResource;
+    }
+
+    @Override
+    public ProjectSprintsQueryResource projectSprints() {
+        return projectSprintsResource;
     }
 
     @Override

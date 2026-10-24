@@ -7,6 +7,7 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.IssueSprintValidator;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -23,6 +24,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class TaskCreateIssue extends ServiceTask {
     private final ProjectsService projectsService;
     private final ProjectIssuesService projectIssuesService;
+    private final IssueSprintValidator issueSprintValidator;
 
     @Override
     protected void execute() {
@@ -39,6 +41,8 @@ public class TaskCreateIssue extends ServiceTask {
             } catch (final DataNotFoundException e) {
                 // TODO: Handle project not found error
             }
+            final CreateIssueDTO payload = generalVariableAccessor.getPayload(CreateIssueDTO.class);
+            issueSprintValidator.validate(projectSlug, payload.getSprintId(), null);
         }
 
         if (!validateOnly) {

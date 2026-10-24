@@ -7,6 +7,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 
 public interface ProjectIssuesCommandService {
@@ -17,4 +18,7 @@ public interface ProjectIssuesCommandService {
             @NotNull @Valid final ProcessRequestDTO<UpdateIssueDTO> request);
 
     ProcessResponseDTO<String> delete(final String slug, final String issueBid);
+
+    ProcessResponseDTO<Void> rank(final String slug, final String issueBid,
+            @NotNull @Valid final ProcessRequestDTO<RankIssueDTO> request);
 }

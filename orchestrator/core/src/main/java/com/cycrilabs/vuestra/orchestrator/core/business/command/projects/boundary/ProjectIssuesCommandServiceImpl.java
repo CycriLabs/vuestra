@@ -12,10 +12,12 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.ProjectIssuesCommandService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.CreateIssueProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.DeleteIssueProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.RankIssueProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.UpdateIssueProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
 
 @RequiredArgsConstructor
@@ -47,5 +49,15 @@ public class ProjectIssuesCommandServiceImpl implements ProjectIssuesCommandServ
                 Map.entry(ProjectProcessConstants.ISSUE_BUSINESS_IDENTIFIER, issueBid)
         );
         return processStarter.startProcess(DeleteIssueProcess.class, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> rank(final String slug, final String issueBid,
+            final ProcessRequestDTO<RankIssueDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(ProjectProcessConstants.PROJECT_SLUG, slug),
+                Map.entry(ProjectProcessConstants.ISSUE_BUSINESS_IDENTIFIER, issueBid)
+        );
+        return processStarter.startProcess(RankIssueProcess.class, request, variables);
     }
 }
