@@ -17,4 +17,8 @@ public class UpdateProjectDTO {
     private LocalDateTime startDate;
     private LocalDateTime dueDate;
     private UUID workflowId;
+    /**
+     * Whether the project is planned in sprints (Scrum); {@code null} keeps the setting.
+     */
+    private Boolean scrumEnabled;
 }

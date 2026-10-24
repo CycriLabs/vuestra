@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.ProjectIssuesR
 import com.cycrilabs.vuestra.projects.client.rest.kanban.boundary.ProjectKanbanBoardsResource;
 import com.cycrilabs.vuestra.projects.client.rest.milestones.boundary.ProjectMilestonesResource;
 import com.cycrilabs.vuestra.projects.client.rest.projects.boundary.ProjectsResource;
+import com.cycrilabs.vuestra.projects.client.rest.sprints.boundary.ProjectSprintsResource;
 import com.cycrilabs.vuestra.projects.client.rest.workflows.boundary.WorkflowsResource;
 
 @RequiredArgsConstructor
@@ -25,6 +26,7 @@ public class ResourcesImpl implements Resources {
     private final ProjectMilestonesResource projectMilestonesResource;
     private final IssueRelationshipsResource issueRelationshipsResource;
     private final ProjectKanbanBoardsResource projectKanbanBoardsResource;
+    private final ProjectSprintsResource projectSprintsResource;
 
     @Override
     public ProjectsResource projects() {
@@ -64,5 +66,10 @@ public class ResourcesImpl implements Resources {
     @Override
     public ProjectKanbanBoardsResource projectKanbanBoards() {
         return projectKanbanBoardsResource;
+    }
+
+    @Override
+    public ProjectSprintsResource projectSprints() {
+        return projectSprintsResource;
     }
 }

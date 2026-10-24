@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.ProjectIssuesR
 import com.cycrilabs.vuestra.projects.client.rest.kanban.boundary.ProjectKanbanBoardsResource;
 import com.cycrilabs.vuestra.projects.client.rest.milestones.boundary.ProjectMilestonesResource;
 import com.cycrilabs.vuestra.projects.client.rest.projects.boundary.ProjectsResource;
+import com.cycrilabs.vuestra.projects.client.rest.sprints.boundary.ProjectSprintsResource;
 import com.cycrilabs.vuestra.projects.client.rest.workflows.boundary.WorkflowsResource;
 
 @Path("/")
@@ -36,4 +37,7 @@ public interface Resources {
 
     @Path("projects/{projectSlug}/kanban-boards")
     ProjectKanbanBoardsResource projectKanbanBoards();
+
+    @Path("projects/{projectSlug}/sprints")
+    ProjectSprintsResource projectSprints();
 }

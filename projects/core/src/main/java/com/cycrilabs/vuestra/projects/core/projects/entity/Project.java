@@ -64,6 +64,10 @@ public class Project extends BaseEntity {
     private LocalDateTime startDate;
     private LocalDateTime dueDate;
     private boolean deleted;
+    /**
+     * Whether the project is planned in sprints (Scrum).
+     */
+    private boolean scrumEnabled;
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Issue> issues = new ArrayList<>();
     @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
