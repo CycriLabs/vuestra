@@ -35,9 +35,9 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class OrganizationsCommandServiceImpl implements OrganizationsCommandService {
-    static final Set<OrganizationRole> ADMIN_ROLES =
+    public static final Set<OrganizationRole> ADMIN_ROLES =
             EnumSet.of(OrganizationRole.OWNER, OrganizationRole.ADMIN);
-    static final Set<OrganizationRole> OWNER_ROLES = EnumSet.of(OrganizationRole.OWNER);
+    public static final Set<OrganizationRole> OWNER_ROLES = EnumSet.of(OrganizationRole.OWNER);
 
     private final ProcessStarter processStarter;
     private final OrganizationsService organizationsService;
