@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestment
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -20,24 +21,31 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskCreateSecurity extends ServiceTask {
     private final SecuritiesService securitiesService;
+    private final RequestExecutionContext requestExecutionContext;
 
     @Override
     protected void execute() {
+        final boolean validateOnly = generalVariableAccessor.isValidateOnly();
         final CreateSecurityDTO payload =
                 generalVariableAccessor.getPayload(CreateSecurityDTO.class);
 
-        if (generalVariableAccessor.isValidateOnly()) {
+        if (validateOnly) {
             final List<APIErrorDetailDTO> validationResult =
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
             }
-            return;
         }
+
+        // the process reports only errors of the validating task to the caller, so the security
+        // is also checked by the service there
+        requestExecutionContext.setValidateOnly(validateOnly);
 
         try {
             final SecurityDTO security = securitiesService.create(payload);
-            generalVariableAccessor.setProcessResult(security);
+            if (!validateOnly) {
+                generalVariableAccessor.setProcessResult(security);
+            }
         } catch (final InvalidInvestmentException e) {
             throw new ProcessValidationError(e.getMessage());
         }

@@ -43,7 +43,13 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     private final Event<SecurityCreated> securityCreated;
     private final RequestExecutionContext requestExecutionContext;
 
+    /**
+     * The rules are checked before anything is written, so a violated rule does not mark the
+     * transaction for rollback. Within the transaction of a calling process, the process can then
+     * report the violation as validation error instead of failing to commit.
+     */
     @Override
+    @Transactional(dontRollbackOn = InvalidInvestmentException.class)
     public SecurityDTO create(final CreateSecurityDTO payload) {
         final String ticker = payload.getTicker().trim().toUpperCase(Locale.ROOT);
         if (repository.findSecurityByIdentity(ticker, payload.getExchangeOperatingMic())
@@ -61,6 +67,10 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         security.setIsin(emptyToNull(payload.getIsin()));
         security.setAssetClass(payload.getAssetClass());
         security.setAssetSubClass(payload.getAssetSubClass());
+        if (requestExecutionContext.isValidateOnly()) {
+            return toDTO(security, null, null);
+        }
+
         repository.persist(security);
         securityCreated.fire(new SecurityCreated(security.getId()));
         return toDTO(security, null);
