@@ -5,6 +5,8 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.reports.boundary.ReportsService;
+import com.cycrilabs.vuestra.accounting.api.reports.entity.DividendReportDTO;
+import com.cycrilabs.vuestra.accounting.api.reports.entity.DividendReportFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.IncomeStatementDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthFilterDTO;
@@ -24,5 +26,10 @@ public class ReportsQueryServiceImpl implements ReportsQueryService {
     @Override
     public NetWorthDTO netWorth(final NetWorthFilterDTO filter) {
         return service.netWorth(filter);
+    }
+
+    @Override
+    public DividendReportDTO dividends(final DividendReportFilterDTO filter) {
+        return service.dividends(filter);
     }
 }
