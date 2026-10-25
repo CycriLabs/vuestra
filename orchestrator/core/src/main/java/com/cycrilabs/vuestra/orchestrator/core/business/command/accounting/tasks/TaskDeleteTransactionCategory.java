@@ -24,7 +24,7 @@ public class TaskDeleteTransactionCategory extends ServiceTask {
                 getVariable(ProcessConstants.PAYLOAD, DeleteCategoryDTO.class);
         final var requestPayload =
                 new com.cycrilabs.vuestra.accounting.api.categories.entity.DeleteCategoryDTO();
-        payload.setNewCategory(payload.getNewCategory());
+        requestPayload.setNewCategory(payload.getNewCategory());
 
         try {
             categoriesService.delete(payload.getCategory(), requestPayload);
