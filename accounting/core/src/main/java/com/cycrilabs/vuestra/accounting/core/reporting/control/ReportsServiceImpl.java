@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.reporting.control;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.Year;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -19,6 +20,8 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.reports.boundary.ReportsService;
+import com.cycrilabs.vuestra.accounting.api.reports.entity.DividendReportDTO;
+import com.cycrilabs.vuestra.accounting.api.reports.entity.DividendReportFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.IncomeStatementDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthFilterDTO;
@@ -58,6 +61,7 @@ public class ReportsServiceImpl implements ReportsService {
     private final MerchantsRepository merchantsRepository;
     private final TagsRepository tagsRepository;
     private final ReportingConfig config;
+    private final DividendReportBuilder dividendReportBuilder;
 
     @Override
     public IncomeStatementDTO incomeStatement(final ReportFilterDTO filter) {
@@ -127,6 +131,14 @@ public class ReportsServiceImpl implements ReportsService {
                 })
                 .toList());
         return netWorth;
+    }
+
+    @Override
+    public DividendReportDTO dividends(final DividendReportFilterDTO filter) {
+        final int year = filter.getYear() == null ? Year.now().getValue() : filter.getYear();
+        final String currency =
+                filter.getCurrency() == null ? config.currency() : filter.getCurrency();
+        return dividendReportBuilder.build(year, currency);
     }
 
     private String currencyOf(final ReportFilterDTO filter) {
