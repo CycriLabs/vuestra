@@ -25,10 +25,10 @@
     <bpmn:sequenceFlow id="Flow_1mtsdmf" sourceRef="Activity_0esgwp8" targetRef="Gateway_0pubcjx" />
     <bpmn:sequenceFlow id="Flow_1pmm0ve" sourceRef="Event_0sj8x8x" targetRef="Event_0mt4qge" />
     <bpmn:sequenceFlow id="Flow_1c7x8t5" sourceRef="Gateway_0pubcjx" targetRef="Activity_0p93dur">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${payload.jsonPath("$.category") != null}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${categoryId != null}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1dx0wmg" sourceRef="Gateway_0pubcjx" targetRef="Activity_0t768mw">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${payload.jsonPath("$.category") == null}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${categoryId == null}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1r0ppu3" sourceRef="Activity_0p93dur" targetRef="Event_18om4k2" />
     <bpmn:sequenceFlow id="Flow_18hnkhu" sourceRef="Activity_0t768mw" targetRef="Event_0z5a2te" />
