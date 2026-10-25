@@ -76,10 +76,24 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         return toDTO(security, null);
     }
 
+    /**
+     * The ISIN is checked before anything is changed, so a rejected update does not mark the
+     * transaction for rollback. Within the transaction of a calling process, the process can then
+     * report the rejection as validation error instead of failing to commit.
+     */
     @Override
+    @Transactional(dontRollbackOn = InvalidInvestmentException.class)
     public void update(final UUID id, final UpdateSecurityDTO payload)
             throws DataNotFoundException {
         final Security security = repository.findSecurity(id);
+        if (payload.getIsin() != null) {
+            validateIsin(payload.getIsin(), security.getId());
+        }
+
+        if (requestExecutionContext.isValidateOnly()) {
+            return;
+        }
+
         if (payload.getName() != null) {
             security.setName(payload.getName());
         }
@@ -87,7 +101,6 @@ public class SecuritiesServiceImpl implements SecuritiesService {
             security.setCountryCode(payload.getCountryCode());
         }
         if (payload.getIsin() != null) {
-            validateIsin(payload.getIsin(), security.getId());
             security.setIsin(emptyToNull(payload.getIsin()));
         }
         if (payload.getAssetClass() != null) {
