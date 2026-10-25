@@ -104,14 +104,14 @@ public class TradesServiceImpl implements TradesService {
         trade.setNotes(payload.getNotes());
         trade.setStatus(TransactionStatus.FINAL);
         if (requestExecutionContext.isValidateOnly()) {
-            return toDTO(trade, accountId);
+            return toDTO(trade, accountId, null);
         }
 
         repository.persist(trade);
         entryTags.addAll(trade, payload.getTagIds());
 
         balanceSync.recalculate(accountId, trade.getDate());
-        return toDTO(trade, accountId);
+        return toDTO(trade, accountId, icons.availability(security.getId()));
     }
 
     private static String name(final TradeType type, final BigDecimal qty,
@@ -159,9 +159,13 @@ public class TradesServiceImpl implements TradesService {
     @Override
     public ListDTO<TradeDTO> read(final UUID accountId) throws DataNotFoundException {
         final Account account = accountsRepository.findById(accountId);
-        final List<TradeDTO> data = repository.findFinalTrades(account.getId())
-                .stream()
-                .map(trade -> toDTO(trade, account.getId()))
+        final List<Trade> trades = repository.findFinalTrades(account.getId());
+        final Map<UUID, Boolean> hasIcons = icons.availability(trades.stream()
+                .map(trade -> trade.getSecurity().getId())
+                .toList());
+        final List<TradeDTO> data = trades.stream()
+                .map(trade -> toDTO(trade, account.getId(),
+                        hasIcons.get(trade.getSecurity().getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
@@ -169,7 +173,8 @@ public class TradesServiceImpl implements TradesService {
     @Override
     public TradeDTO readOne(final UUID id) throws DataNotFoundException {
         final Trade trade = repository.findTrade(id);
-        return toDTO(trade, trade.getAccountId());
+        return toDTO(trade, trade.getAccountId(),
+                icons.availability(trade.getSecurity().getId()));
     }
 
     @Override
@@ -211,6 +216,7 @@ public class TradesServiceImpl implements TradesService {
         repository.findLatestHoldings(accountId, today)
                 .forEach(holding -> holdings.put(holding.getSecurityId(), holding));
 
+        final Map<UUID, Boolean> hasIcons = icons.availability(securities.keySet());
         final List<PositionDTO> positions = new ArrayList<>();
         BigDecimal holdingsValue = BigDecimal.ZERO;
         BigDecimal costBasis = BigDecimal.ZERO;
@@ -228,7 +234,8 @@ public class TradesServiceImpl implements TradesService {
             holdingsValue = holdingsValue.add(marketValue);
             costBasis = costBasis.add(position.costBasis());
             positions.add(toPosition(security, holding, position, marketValue,
-                    dividends.getOrDefault(security.getId(), BigDecimal.ZERO)));
+                    dividends.getOrDefault(security.getId(), BigDecimal.ZERO),
+                    hasIcons.get(security.getId())));
         }
         for (final PositionDTO position : positions) {
             position.setAllocation(holdingsValue.signum() == 0
@@ -254,8 +261,9 @@ public class TradesServiceImpl implements TradesService {
         return portfolio;
     }
 
-    private PositionDTO toPosition(final Security security, final Holding holding,
-            final Position position, final BigDecimal marketValue, final BigDecimal dividends) {
+    private static PositionDTO toPosition(final Security security, final Holding holding,
+            final Position position, final BigDecimal marketValue, final BigDecimal dividends,
+            final Boolean hasIcon) {
         final PositionDTO dto = new PositionDTO();
         dto.setSecurityId(security.getId());
         dto.setTicker(security.getTicker());
@@ -263,7 +271,7 @@ public class TradesServiceImpl implements TradesService {
         dto.setIsin(security.getIsin());
         dto.setAssetClass(security.getAssetClass());
         dto.setAssetSubClass(security.getAssetSubClass());
-        dto.setIconUrl(icons.iconUrl(security));
+        dto.setHasIcon(hasIcon);
         dto.setQty(position.qty());
         dto.setPrice(holding.getPrice());
         dto.setPriceCurrency(holding.getCurrency());
@@ -281,14 +289,15 @@ public class TradesServiceImpl implements TradesService {
         return dto;
     }
 
-    private TradeDTO toDTO(final Trade trade, final UUID accountId) {
+    private static TradeDTO toDTO(final Trade trade, final UUID accountId,
+            final Boolean hasIcon) {
         final TradeDTO dto = new TradeDTO();
         dto.setId(trade.getId());
         dto.setAccountId(accountId);
         dto.setSecurityId(trade.getSecurity().getId());
         dto.setTicker(trade.getSecurity().getTicker());
         dto.setIsin(trade.getSecurity().getIsin());
-        dto.setIconUrl(icons.iconUrl(trade.getSecurity()));
+        dto.setHasIcon(hasIcon);
         dto.setType(trade.getType());
         dto.setDate(trade.getDate());
         dto.setQty(trade.getQty().abs());

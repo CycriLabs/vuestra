@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.accounting.core.securityicons.control;
 
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 
@@ -23,11 +22,5 @@ public record SecurityIdentifiers(String ticker, String exchangeOperatingMic, St
     public static SecurityIdentifiers of(final Security security) {
         return new SecurityIdentifiers(security.getTicker(), security.getExchangeOperatingMic(),
                 security.getIsin(), security.getAssetSubClass());
-    }
-
-    public static SecurityIdentifiers of(final InstrumentDTO instrument) {
-        return new SecurityIdentifiers(instrument.getTicker(),
-                instrument.getExchangeOperatingMic(), instrument.getIsin(),
-                instrument.getAssetSubClass());
     }
 }

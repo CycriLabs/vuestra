@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.enterprise.event.Event;
 import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     private final AccountBalanceSync balanceSync;
     private final SecurityMapper mapper;
     private final SecurityIcons icons;
+    private final Event<SecurityCreated> securityCreated;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
@@ -60,6 +62,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         security.setAssetClass(payload.getAssetClass());
         security.setAssetSubClass(payload.getAssetSubClass());
         repository.persist(security);
+        securityCreated.fire(new SecurityCreated(security.getId()));
         return toDTO(security, null);
     }
 
@@ -122,8 +125,13 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     }
 
     private SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice) {
+        return toDTO(security, latestPrice, icons.availability(security.getId()));
+    }
+
+    private SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice,
+            final Boolean hasIcon) {
         final SecurityDTO dto = mapper.toDTO(security, latestPrice);
-        dto.setIconUrl(icons.iconUrl(security));
+        dto.setHasIcon(hasIcon);
         return dto;
     }
 
@@ -142,10 +150,12 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                         || security.getIsin() != null
                         && security.getIsin().toLowerCase(Locale.ROOT).contains(text))
                 .toList();
-        final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(
-                securities.stream().map(Security::getId).toList());
+        final List<UUID> ids = securities.stream().map(Security::getId).toList();
+        final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(ids);
+        final Map<UUID, Boolean> hasIcons = icons.availability(ids);
         final List<SecurityDTO> data = securities.stream()
-                .map(security -> toDTO(security, latestPrices.get(security.getId())))
+                .map(security -> toDTO(security, latestPrices.get(security.getId()),
+                        hasIcons.get(security.getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
@@ -156,10 +166,14 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         return toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
     }
 
+    /**
+     * Not transactional on purpose: the icon provider may be called over the network and must not
+     * hold a database transaction open.
+     */
     @Override
+    @Transactional(Transactional.TxType.NOT_SUPPORTED)
     public SecurityIconDTO readIcon(final UUID id) throws DataNotFoundException {
-        final Security security = repository.findSecurity(id);
-        return new SecurityIconDTO(security.getId(), icons.iconUrl(security));
+        return icons.read(id);
     }
 
     @Override

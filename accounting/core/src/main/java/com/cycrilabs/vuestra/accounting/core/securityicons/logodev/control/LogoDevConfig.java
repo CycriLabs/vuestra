@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.securityicons.logodev.control;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import io.smallrye.config.ConfigMapping;
@@ -14,9 +15,8 @@ public interface LogoDevConfig {
     String url();
 
     /**
-     * Publishable key ({@code pk_...}) of Logo.dev. It is part of the icon URLs, as Logo.dev
-     * intends; restrict it to the domains of the clients in the Logo.dev dashboard. Never
-     * configure the secret key ({@code sk_...}) here. No icons are resolved without a key.
+     * Publishable key ({@code pk_...}) of Logo.dev; it is only used by the backend and never
+     * reaches clients. No icons are read without a key.
      */
     Optional<String> token();
 
@@ -33,9 +33,15 @@ public interface LogoDevConfig {
     String format();
 
     /**
-     * Whether Logo.dev serves a generated monogram for a security without a logo; otherwise it
-     * answers 404 and the client shows its own fallback icon.
+     * Whether a generated monogram of Logo.dev is stored for a security without a logo;
+     * otherwise the security has no icon and clients show their own fallback.
      */
     @WithDefault("false")
     boolean monogramFallback();
+
+    /**
+     * Timeout of a request to Logo.dev.
+     */
+    @WithDefault("10S")
+    Duration timeout();
 }

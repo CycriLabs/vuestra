@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.securityicons.control;
 
+import java.time.Duration;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
@@ -11,4 +13,11 @@ public interface SecurityIconsConfig {
      */
     @WithDefault("none")
     String provider();
+
+    /**
+     * Age after which a stored icon, or the information that a security has none, is read from
+     * the provider again; the stored one is served until then.
+     */
+    @WithDefault("30D")
+    Duration maxAge();
 }

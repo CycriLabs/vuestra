@@ -15,7 +15,6 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavaila
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
-import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIcons;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -31,25 +30,22 @@ public class MarketDataServiceImpl implements MarketDataService {
     private final MarketDataConfig config;
     private final InvestmentsRepository repository;
     private final SecurityFundamentalsStore fundamentalsStore;
-    private final SecurityIcons icons;
     private final Clock clock;
 
     @Inject
     public MarketDataServiceImpl(final MarketDataProviders providers,
             final MarketDataConfig config, final InvestmentsRepository repository,
-            final SecurityFundamentalsStore fundamentalsStore, final SecurityIcons icons) {
-        this(providers, config, repository, fundamentalsStore, icons, Clock.systemUTC());
+            final SecurityFundamentalsStore fundamentalsStore) {
+        this(providers, config, repository, fundamentalsStore, Clock.systemUTC());
     }
 
     MarketDataServiceImpl(final MarketDataProviders providers, final MarketDataConfig config,
             final InvestmentsRepository repository,
-            final SecurityFundamentalsStore fundamentalsStore, final SecurityIcons icons,
-            final Clock clock) {
+            final SecurityFundamentalsStore fundamentalsStore, final Clock clock) {
         this.providers = providers;
         this.config = config;
         this.repository = repository;
         this.fundamentalsStore = fundamentalsStore;
-        this.icons = icons;
         this.clock = clock;
     }
 
@@ -61,18 +57,15 @@ public class MarketDataServiceImpl implements MarketDataService {
                 : providers.active()
                         .map(provider -> provider.search(text, config.searchLimit()))
                         .orElse(List.of());
-        data.forEach(this::setIconUrl);
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
 
     @Override
     public InstrumentDTO readInstrument(final String symbol) throws DataNotFoundException {
-        final InstrumentDTO instrument = providers.require()
+        return providers.require()
                 .instrument(symbol.trim())
                 .orElseThrow(() -> new DataNotFoundException("No instrument " + symbol
                         + " found"));
-        setIconUrl(instrument);
-        return instrument;
     }
 
     /**
@@ -112,10 +105,6 @@ public class MarketDataServiceImpl implements MarketDataService {
             Log.errorf(e, "The key figures of %s could not be stored", security.getTicker());
         }
         return fundamentals;
-    }
-
-    private void setIconUrl(final InstrumentDTO instrument) {
-        instrument.setIconUrl(icons.iconUrl(instrument));
     }
 
     private boolean isFresh(final SecurityFundamentalsDTO fundamentals, final Instant now) {

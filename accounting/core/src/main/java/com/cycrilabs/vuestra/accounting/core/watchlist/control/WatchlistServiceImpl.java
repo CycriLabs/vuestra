@@ -57,9 +57,11 @@ public class WatchlistServiceImpl implements WatchlistService {
         final Map<UUID, SecurityFundamentals> fundamentals =
                 marketDataRepository.findFundamentals(securityIds);
         final LocalDate today = LocalDate.now();
+        final Map<UUID, Boolean> hasIcons = icons.availability(securityIds);
         final List<WatchlistEntryDTO> data = entries.stream()
                 .map(entry -> toDTO(entry, latestPrices.get(entry.getSecurity().getId()),
-                        fundamentals.get(entry.getSecurity().getId()), today))
+                        fundamentals.get(entry.getSecurity().getId()),
+                        hasIcons.get(entry.getSecurity().getId()), today))
                 .toList();
         final LocalDateTime runLastSuccessAt = synchronizer.current()
                 .map(SecurityPriceSyncDTO::getLastSuccessAt)
@@ -85,7 +87,7 @@ public class WatchlistServiceImpl implements WatchlistService {
                 investmentsRepository.findLatestPrices(List.of(security.getId()))
                         .get(security.getId()),
                 marketDataRepository.findFundamentals(security.getId()).orElse(null),
-                LocalDate.now());
+                icons.availability(security.getId()), LocalDate.now());
     }
 
     @Override
@@ -98,9 +100,10 @@ public class WatchlistServiceImpl implements WatchlistService {
     }
 
     private WatchlistEntryDTO toDTO(final WatchlistEntry entry, final SecurityPrice latestPrice,
-            final SecurityFundamentals fundamentals, final LocalDate today) {
+            final SecurityFundamentals fundamentals, final Boolean hasIcon,
+            final LocalDate today) {
         final SecurityDTO security = securityMapper.toDTO(entry.getSecurity(), latestPrice);
-        security.setIconUrl(icons.iconUrl(entry.getSecurity()));
+        security.setHasIcon(hasIcon);
         return mapper.toDTO(entry, security,
                 mapper.toPriceDTO(latestPrice, latestPrice != null && WatchlistPricePolicy.isStale(
                         latestPrice.getDate(), today, config.priceStaleAfterDays())),

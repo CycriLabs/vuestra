@@ -32,8 +32,10 @@ public interface SecuritiesService {
     SecurityDTO read(UUID id) throws DataNotFoundException;
 
     /**
-     * Reads the icon of the security with the configured icon provider; the URL is {@code null}
-     * if no icon is available.
+     * Reads the stored icon of the security; if none was looked up yet, it is read from the
+     * configured icon provider and stored first.
+     *
+     * @throws DataNotFoundException if the security does not exist or has no icon
      */
     SecurityIconDTO readIcon(UUID id) throws DataNotFoundException;
 

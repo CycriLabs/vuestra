@@ -9,7 +9,6 @@ import jakarta.ws.rs.ServiceUnavailableException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
-import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
@@ -35,15 +34,6 @@ public class SecuritiesQueryResourceImpl implements SecuritiesQueryResource {
     public SecurityDTO read(final UUID id) {
         try {
             return service.read(id);
-        } catch (final DataNotFoundException e) {
-            throw new NotFoundException(e);
-        }
-    }
-
-    @Override
-    public SecurityIconDTO readIcon(final UUID id) {
-        try {
-            return service.readIcon(id);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

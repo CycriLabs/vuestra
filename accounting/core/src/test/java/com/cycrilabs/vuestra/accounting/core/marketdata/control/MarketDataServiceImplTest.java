@@ -23,8 +23,6 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
-import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIconProviders;
-import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIcons;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 class MarketDataServiceImplTest {
@@ -37,7 +35,6 @@ class MarketDataServiceImplTest {
     private final FakeStore store = new FakeStore();
     private final MarketDataServiceImpl service = new MarketDataServiceImpl(providers,
             new FakeConfig(), new FakeRepository(security), store,
-            new SecurityIcons(new SecurityIconProviders(() -> "none", null)),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     private static Security security() {

@@ -30,10 +30,11 @@ public class SecurityDTO extends BaseDTO {
     private AssetClass assetClass;
     private AssetSubClass assetSubClass;
     /**
-     * URL the icon of the security, e.g. the company logo, is loaded from; {@code null} if none
-     * is available. The image itself can still be missing (404), so clients need a fallback.
+     * Whether an icon of the security, e.g. its company logo, is served by
+     * {@code GET securities/{id}/icon}: {@code true} if one is stored, {@code false} if there is
+     * none, {@code null} if it has not been looked up yet (the endpoint then looks it up).
      */
-    private String iconUrl;
+    private Boolean hasIcon;
     /**
      * Latest known price in the currency of the security; {@code null} if no price is known.
      */
