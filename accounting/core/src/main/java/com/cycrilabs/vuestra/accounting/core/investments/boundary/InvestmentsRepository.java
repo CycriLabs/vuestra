@@ -18,6 +18,7 @@ import jakarta.persistence.EntityManager;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.TradeType;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.dividends.entity.DividendSyncState;
 import com.cycrilabs.vuestra.accounting.core.dividends.entity.SecurityDividend;
@@ -182,6 +183,18 @@ public class InvestmentsRepository {
         return entityManager.createNamedQuery(Trade.FIND_FINAL_BY_ACCOUNT, Trade.class)
                 .setParameter("accountId", accountId)
                 .setParameter("status", TransactionStatus.FINAL)
+                .getResultList();
+    }
+
+    /**
+     * The securities held at the end of the day: those with a positive quantity summed over the
+     * final trades of all investment accounts.
+     */
+    public List<UUID> findHeldSecurityIds(final LocalDate date) {
+        return entityManager.createNamedQuery(Trade.FIND_HELD_SECURITY_IDS, UUID.class)
+                .setParameter("status", TransactionStatus.FINAL)
+                .setParameter("dividend", TradeType.DIVIDEND)
+                .setParameter("date", date)
                 .getResultList();
     }
 

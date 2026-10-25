@@ -45,12 +45,18 @@ import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
 @NamedQuery(name = Trade.FIND_BY_TYPE_AND_STATUS_IN_PERIOD, query = """
         SELECT t FROM Trade t JOIN FETCH t.security
         WHERE t.type = :type AND t.status = :status AND t.date >= :start AND t.date <= :end""")
+@NamedQuery(name = Trade.FIND_HELD_SECURITY_IDS, query = """
+        SELECT t.security.id FROM Trade t
+        WHERE t.status = :status AND t.type <> :dividend AND t.date <= :date
+        GROUP BY t.security.id
+        HAVING SUM(t.qty) > 0""")
 @Audited
 public class Trade extends Entry {
     public static final String FIND_FINAL_BY_ACCOUNT = "Trade.findFinalByAccount";
     public static final String FIND_ACCOUNTS_BY_SECURITY = "Trade.findAccountsBySecurity";
     public static final String FIND_BY_TYPE_AND_STATUS_IN_PERIOD =
             "Trade.findByTypeAndStatusInPeriod";
+    public static final String FIND_HELD_SECURITY_IDS = "Trade.findHeldSecurityIds";
 
     @NotNull
     @Enumerated(EnumType.STRING)
