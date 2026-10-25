@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecurityPriceSy
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncInProgressException;
@@ -82,6 +83,15 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
     public SecurityDTO read(final UUID id) {
         try {
             return controller.read(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public SecurityIconDTO readIcon(final UUID id) {
+        try {
+            return controller.readIcon(id);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

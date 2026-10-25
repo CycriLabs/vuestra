@@ -37,6 +37,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.Holding;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.tags.control.EntryTagsServiceImpl;
+import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIcons;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -53,6 +54,7 @@ public class TradesServiceImpl implements TradesService {
     private final AccountBalanceSync balanceSync;
     private final EntryTagsServiceImpl entryTags;
     private final RequestExecutionContext requestExecutionContext;
+    private final SecurityIcons icons;
 
     /**
      * The rules are checked before anything is written, so a violated rule does not need to mark
@@ -252,7 +254,7 @@ public class TradesServiceImpl implements TradesService {
         return portfolio;
     }
 
-    private static PositionDTO toPosition(final Security security, final Holding holding,
+    private PositionDTO toPosition(final Security security, final Holding holding,
             final Position position, final BigDecimal marketValue, final BigDecimal dividends) {
         final PositionDTO dto = new PositionDTO();
         dto.setSecurityId(security.getId());
@@ -261,6 +263,7 @@ public class TradesServiceImpl implements TradesService {
         dto.setIsin(security.getIsin());
         dto.setAssetClass(security.getAssetClass());
         dto.setAssetSubClass(security.getAssetSubClass());
+        dto.setIconUrl(icons.iconUrl(security));
         dto.setQty(position.qty());
         dto.setPrice(holding.getPrice());
         dto.setPriceCurrency(holding.getCurrency());
@@ -278,13 +281,14 @@ public class TradesServiceImpl implements TradesService {
         return dto;
     }
 
-    private static TradeDTO toDTO(final Trade trade, final UUID accountId) {
+    private TradeDTO toDTO(final Trade trade, final UUID accountId) {
         final TradeDTO dto = new TradeDTO();
         dto.setId(trade.getId());
         dto.setAccountId(accountId);
         dto.setSecurityId(trade.getSecurity().getId());
         dto.setTicker(trade.getSecurity().getTicker());
         dto.setIsin(trade.getSecurity().getIsin());
+        dto.setIconUrl(icons.iconUrl(trade.getSecurity()));
         dto.setType(trade.getType());
         dto.setDate(trade.getDate());
         dto.setQty(trade.getQty().abs());

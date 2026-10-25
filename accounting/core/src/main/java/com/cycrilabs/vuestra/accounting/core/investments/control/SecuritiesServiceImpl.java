@@ -17,6 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesServi
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
@@ -25,6 +26,7 @@ import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
+import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIcons;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -36,6 +38,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     private final InvestmentsRepository repository;
     private final AccountBalanceSync balanceSync;
     private final SecurityMapper mapper;
+    private final SecurityIcons icons;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
@@ -57,7 +60,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         security.setAssetClass(payload.getAssetClass());
         security.setAssetSubClass(payload.getAssetSubClass());
         repository.persist(security);
-        return mapper.toDTO(security);
+        return toDTO(security, null);
     }
 
     @Override
@@ -118,6 +121,12 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                 });
     }
 
+    private SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice) {
+        final SecurityDTO dto = mapper.toDTO(security, latestPrice);
+        dto.setIconUrl(icons.iconUrl(security));
+        return dto;
+    }
+
     private static String emptyToNull(final String value) {
         return value == null || value.isEmpty() ? null : value;
     }
@@ -136,7 +145,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(
                 securities.stream().map(Security::getId).toList());
         final List<SecurityDTO> data = securities.stream()
-                .map(security -> mapper.toDTO(security, latestPrices.get(security.getId())))
+                .map(security -> toDTO(security, latestPrices.get(security.getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
@@ -144,7 +153,13 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     @Override
     public SecurityDTO read(final UUID id) throws DataNotFoundException {
         final Security security = repository.findSecurity(id);
-        return mapper.toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
+        return toDTO(security, repository.findLatestPrices(List.of(id)).get(id));
+    }
+
+    @Override
+    public SecurityIconDTO readIcon(final UUID id) throws DataNotFoundException {
+        final Security security = repository.findSecurity(id);
+        return new SecurityIconDTO(security.getId(), icons.iconUrl(security));
     }
 
     @Override

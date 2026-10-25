@@ -24,6 +24,11 @@ public class PositionDTO {
     private String isin;
     private AssetClass assetClass;
     private AssetSubClass assetSubClass;
+    /**
+     * URL the icon of the security, e.g. the company logo, is loaded from; {@code null} if none
+     * is available. The image itself can still be missing (404), so clients need a fallback.
+     */
+    private String iconUrl;
     private BigDecimal qty;
     /**
      * Latest price per unit in the {@link #priceCurrency}.

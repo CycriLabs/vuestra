@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecurityPriceSyncService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.boundary.MarketDataService;
@@ -33,6 +34,11 @@ public class SecuritiesQueryServiceImpl implements SecuritiesQueryService {
     @Override
     public SecurityDTO read(final UUID id) throws DataNotFoundException {
         return service.read(id);
+    }
+
+    @Override
+    public SecurityIconDTO readIcon(final UUID id) throws DataNotFoundException {
+        return service.readIcon(id);
     }
 
     @Override

@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
@@ -55,6 +56,15 @@ public interface SecuritiesResource {
     @GET
     @Path("{id}")
     SecurityDTO read(@PathParam("id") final UUID id);
+
+    /**
+     * Reads the URL of the icon of the security, e.g. its company logo, with the configured icon
+     * provider; the URL is {@code null} if no icon is available. Clients load the image from the
+     * URL directly and need a fallback, since the image itself can be missing.
+     */
+    @GET
+    @Path("{id}/icon")
+    SecurityIconDTO readIcon(@PathParam("id") final UUID id);
 
     /**
      * Starts the synchronization of the prices of the given securities ({@code securityIds}) or,

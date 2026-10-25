@@ -13,6 +13,7 @@ import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
@@ -26,6 +27,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 import com.cycrilabs.vuestra.accounting.core.marketdata.boundary.MarketDataRepository;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityFundamentalsMapper;
 import com.cycrilabs.vuestra.accounting.core.marketdata.entity.SecurityFundamentals;
+import com.cycrilabs.vuestra.accounting.core.securityicons.control.SecurityIcons;
 import com.cycrilabs.vuestra.accounting.core.watchlist.boundary.WatchlistRepository;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -42,6 +44,7 @@ public class WatchlistServiceImpl implements WatchlistService {
     private final WatchlistEntryMapper mapper;
     private final SecurityMapper securityMapper;
     private final SecurityFundamentalsMapper fundamentalsMapper;
+    private final SecurityIcons icons;
 
     @Override
     public WatchlistDTO read() {
@@ -96,7 +99,9 @@ public class WatchlistServiceImpl implements WatchlistService {
 
     private WatchlistEntryDTO toDTO(final WatchlistEntry entry, final SecurityPrice latestPrice,
             final SecurityFundamentals fundamentals, final LocalDate today) {
-        return mapper.toDTO(entry, securityMapper.toDTO(entry.getSecurity(), latestPrice),
+        final SecurityDTO security = securityMapper.toDTO(entry.getSecurity(), latestPrice);
+        security.setIconUrl(icons.iconUrl(entry.getSecurity()));
+        return mapper.toDTO(entry, security,
                 mapper.toPriceDTO(latestPrice, latestPrice != null && WatchlistPricePolicy.isStale(
                         latestPrice.getDate(), today, config.priceStaleAfterDays())),
                 fundamentals == null ? null : fundamentalsMapper.toDTO(fundamentals));
