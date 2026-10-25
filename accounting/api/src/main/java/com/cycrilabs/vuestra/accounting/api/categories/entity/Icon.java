@@ -4,6 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum Icon {
+    // default icon of categories created without choosing one
+    CATEGORY("category"),
     AIRPORT_SHUTTLE("airport_shuttle"),
     ATTACH_MONEY("attach_money"),
     AMBULANCE("ambulance"),
