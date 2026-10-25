@@ -22,6 +22,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityBooki
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -236,17 +237,18 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
-    public ListDTO<DeskBookingDTO> readMyBookings(final LocalDate from) {
-        final List<DeskBookingDTO> data = organizationAccess.currentPersonId()
-                .map(personId -> deskBookingsRepository.findByPersonFrom(personId,
-                        from == null ? LocalDate.now() : from))
-                .orElse(List.of())
-                .stream()
-                .sorted(Comparator.comparing(DeskBooking::getBookingDate)
-                        .thenComparing(DeskBooking::getSlot))
-                .map(deskBookingMapper::toDTO)
-                .toList();
-        return new ListDTO<>(data, (long) data.size());
+    public ListDTO<DeskBookingDTO> readMyBookings(final DeskBookingsRequestDTO request) {
+        final DeskBookingsRequestDTO filter =
+                request == null ? DeskBookingsRequestDTO.builder().build() : request;
+        final LocalDate today = LocalDate.now();
+        return organizationAccess.currentPersonId()
+                .map(personId -> new ListDTO<>(
+                        deskBookingsRepository.findByPerson(personId, filter, today).stream()
+                                .map(deskBookingMapper::toDTO)
+                                .toList(),
+                        Long.valueOf(deskBookingsRepository.countByPerson(personId, filter,
+                                today))))
+                .orElseGet(() -> new ListDTO<>(List.of(), Long.valueOf(0)));
     }
 
     @Override

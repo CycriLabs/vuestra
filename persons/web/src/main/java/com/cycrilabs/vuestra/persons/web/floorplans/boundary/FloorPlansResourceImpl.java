@@ -24,6 +24,8 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanExcep
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.boundary.FloorPlansResource;
+import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamDTO;
+import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -131,8 +133,10 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     }
 
     @Override
-    public ListDTO<DeskBookingDTO> readMyBookings(final LocalDate from) {
-        return floorPlansController.readMyBookings(from);
+    public ListDTO<DeskBookingDTO> readMyBookings(
+            final DeskBookingsRequestParamDTO requestParams) {
+        return floorPlansController.readMyBookings(
+                DeskBookingsRequestParamMapper.toDeskBookingsRequest(requestParams));
     }
 
     @Override
