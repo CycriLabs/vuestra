@@ -64,4 +64,7 @@ public interface AccountingQueryResource {
 
     @Path("watchlist")
     WatchlistQueryResource watchlist();
+
+    @Path("dividends")
+    DividendsQueryResource dividends();
 }

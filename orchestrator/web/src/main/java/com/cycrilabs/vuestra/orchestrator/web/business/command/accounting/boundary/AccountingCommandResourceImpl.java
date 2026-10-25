@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.MerchantsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.TagsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.TransfersCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.DividendsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.WatchlistCommandResource;
 
 @RequiredArgsConstructor
@@ -39,6 +40,7 @@ public class AccountingCommandResourceImpl implements AccountingCommandResource 
     private final TagsCommandResource tagsCommandResource;
     private final EntryTagsCommandResource entryTagsResource;
     private final WatchlistCommandResource watchlistResource;
+    private final DividendsCommandResource dividendsResource;
 
     @Override
     public AccountsCommandResource accounts() {
@@ -113,5 +115,10 @@ public class AccountingCommandResourceImpl implements AccountingCommandResource 
     @Override
     public WatchlistCommandResource watchlist() {
         return watchlistResource;
+    }
+
+    @Override
+    public DividendsCommandResource dividends() {
+        return dividendsResource;
     }
 }

@@ -47,4 +47,7 @@ public interface AccountingCommandResource {
 
     @Path("watchlist")
     WatchlistCommandResource watchlist();
+
+    @Path("dividends")
+    DividendsCommandResource dividends();
 }
