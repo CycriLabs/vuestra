@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.persons.core.floorplans.boundary;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -14,6 +15,13 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 
@@ -21,9 +29,16 @@ import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking_;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan_;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
+import com.cycrilabs.vuestra.persons.core.persons.entity.Person_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -34,6 +49,8 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class DeskBookingsRepository {
+    private static final char LIKE_ESCAPE = '\\';
+
     private final AuthenticatedUser authenticatedUser;
     private final RequestExecutionContext requestExecutionContext;
 
@@ -122,14 +139,118 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Bookings of the person on or after the date, with their desk and floor plan.
+     * Bookings of the person matching the request, with their desk and floor plan, one page in
+     * the order of {@link #range(DeskBookingsRequestDTO, LocalDate)}.
      */
-    public List<DeskBooking> findByPersonFrom(@NotNull final UUID personId,
-            @NotNull final LocalDate from) {
-        return entityManager.createNamedQuery(DeskBooking.FIND_BY_PERSON_FROM, DeskBooking.class)
-                .setParameter("personId", personId)
-                .setParameter("from", from)
-                .getResultList();
+    public List<DeskBooking> findByPerson(@NotNull final UUID personId,
+            @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        final DateRange range = range(request, today);
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<DeskBooking> cq = cb.createQuery(DeskBooking.class);
+        final Root<DeskBooking> root = cq.from(DeskBooking.class);
+        root.fetch(DeskBooking_.person);
+        @SuppressWarnings("unchecked")
+        final Join<DeskBooking, Desk> desk =
+                (Join<DeskBooking, Desk>) root.fetch(DeskBooking_.desk);
+        @SuppressWarnings("unchecked")
+        final Join<Desk, FloorPlan> floorPlan =
+                (Join<Desk, FloorPlan>) desk.fetch(Desk_.floorPlan);
+
+        // slots are persisted by name; sort them in declaration order instead
+        CriteriaBuilder.SimpleCase<DeskBookingSlot, Integer> slotCase =
+                cb.selectCase(root.get(DeskBooking_.slot));
+        for (final DeskBookingSlot slot : DeskBookingSlot.values()) {
+            slotCase = slotCase.when(slot, Integer.valueOf(slot.ordinal()));
+        }
+        final Expression<Integer> slotOrder =
+                slotCase.otherwise(Integer.valueOf(DeskBookingSlot.values().length));
+        final List<Order> order = range.newestFirst()
+                ? List.of(cb.desc(root.get(DeskBooking_.bookingDate)), cb.desc(slotOrder),
+                        cb.desc(root.get(DeskBooking_.id)))
+                : List.of(cb.asc(root.get(DeskBooking_.bookingDate)), cb.asc(slotOrder),
+                        cb.asc(root.get(DeskBooking_.id)));
+        cq.select(root)
+                .where(createPredicates(cb, root, desk, floorPlan, personId, request, range))
+                .orderBy(order);
+
+        final TypedQuery<DeskBooking> query = entityManager.createQuery(cq);
+        query.setFirstResult(request.getSkip().intValue());
+        if (request.getTop().intValue() > 0) {
+            query.setMaxResults(request.getTop().intValue());
+        }
+        return query.getResultList();
+    }
+
+    /**
+     * Number of bookings of the person matching the request, regardless of paging.
+     */
+    public long countByPerson(@NotNull final UUID personId,
+            @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
+        final Root<DeskBooking> root = cq.from(DeskBooking.class);
+        final Join<DeskBooking, Desk> desk = root.join(DeskBooking_.desk);
+        final Join<Desk, FloorPlan> floorPlan = desk.join(Desk_.floorPlan);
+        cq.select(cb.count(root)).where(createPredicates(cb, root, desk, floorPlan, personId,
+                request, range(request, today)));
+        return entityManager.createQuery(cq).getSingleResult().longValue();
+    }
+
+    /**
+     * The date range and order selected by the request: {@code UPCOMING} narrows the range to
+     * today and later, {@code COMPLETED} to the days before today and orders newest first.
+     * Without status and range, the bookings of today and later are selected.
+     */
+    public static DateRange range(@NotNull final DeskBookingsRequestDTO request,
+            @NotNull final LocalDate today) {
+        final LocalDate from = request.getFrom();
+        final LocalDate to = request.getTo();
+        if (request.getStatus() == null) {
+            return new DateRange(from == null && to == null ? today : from, to, false);
+        }
+        return switch (request.getStatus()) {
+            case UPCOMING -> new DateRange(from == null || from.isBefore(today) ? today : from,
+                    to, false);
+            case COMPLETED -> {
+                final LocalDate yesterday = today.minusDays(1);
+                yield new DateRange(from, to == null || to.isAfter(yesterday) ? yesterday : to,
+                        true);
+            }
+        };
+    }
+
+    private static Predicate[] createPredicates(final CriteriaBuilder cb,
+            final Root<DeskBooking> root, final Join<DeskBooking, Desk> desk,
+            final Join<Desk, FloorPlan> floorPlan, final UUID personId,
+            final DeskBookingsRequestDTO request, final DateRange range) {
+        final List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.equal(root.get(DeskBooking_.person).get(Person_.id), personId));
+        if (range.from() != null) {
+            predicates.add(cb.greaterThanOrEqualTo(root.get(DeskBooking_.bookingDate),
+                    range.from()));
+        }
+        if (range.to() != null) {
+            predicates.add(cb.lessThanOrEqualTo(root.get(DeskBooking_.bookingDate), range.to()));
+        }
+        if (request.getOrganizations() != null && !request.getOrganizations().isEmpty()) {
+            predicates.add(floorPlan.get(FloorPlan_.organization).get(Person_.id)
+                    .in(request.getOrganizations()));
+        }
+        if (request.getSlots() != null && !request.getSlots().isEmpty()) {
+            predicates.add(root.get(DeskBooking_.slot).in(request.getSlots()));
+        }
+        if (request.getSearch() != null && !request.getSearch().isBlank()) {
+            final String pattern =
+                    "%" + escapeLike(request.getSearch().strip().toLowerCase()) + "%";
+            predicates.add(cb.or(
+                    cb.like(cb.lower(desk.get(Desk_.deskNumber)), pattern, LIKE_ESCAPE),
+                    cb.like(cb.lower(floorPlan.get(FloorPlan_.name)), pattern, LIKE_ESCAPE)));
+        }
+        return predicates.toArray(Predicate[]::new);
+    }
+
+    private static String escapeLike(final String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     /**
@@ -140,5 +261,11 @@ public class DeskBookingsRepository {
     public void lockForBooking(@NotNull final Person person, @NotNull final Desk desk) {
         entityManager.lock(person, LockModeType.PESSIMISTIC_WRITE);
         entityManager.lock(desk, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    /**
+     * Inclusive date range; {@code null} bounds are open.
+     */
+    public record DateRange(LocalDate from, LocalDate to, boolean newestFirst) {
     }
 }

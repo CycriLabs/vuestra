@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -25,6 +26,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailability
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -80,7 +82,8 @@ public interface FloorPlansResource {
 
     @GET
     @Path("bookings/mine")
-    ListDTO<DeskBookingDTO> readMyBookings(@QueryParam("from") final LocalDate from);
+    ListDTO<DeskBookingDTO> readMyBookings(
+            @BeanParam @Valid final DeskBookingsRequestParamDTO requestParams);
 
     @DELETE
     @Path("bookings/{id}")

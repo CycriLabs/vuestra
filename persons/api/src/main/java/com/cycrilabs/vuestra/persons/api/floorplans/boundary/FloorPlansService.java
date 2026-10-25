@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -80,10 +81,11 @@ public interface FloorPlansService {
     DeskBookingDTO readBooking(UUID id) throws DataNotFoundException;
 
     /**
-     * Bookings of the current person on or after the given date, across organizations, ordered by
-     * date and slot.
+     * Bookings of the current person across organizations, filtered and paged by the request.
+     * Upcoming bookings and bookings without status are ordered by date and slot, completed ones
+     * newest first.
      */
-    ListDTO<DeskBookingDTO> readMyBookings(LocalDate from);
+    ListDTO<DeskBookingDTO> readMyBookings(DeskBookingsRequestDTO request);
 
     /**
      * Cancels a booking of the current person that is not in the past.
