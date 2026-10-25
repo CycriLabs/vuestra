@@ -19,6 +19,8 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.core.dividends.entity.DividendSyncState;
+import com.cycrilabs.vuestra.accounting.core.dividends.entity.SecurityDividend;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Holding;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
@@ -62,10 +64,16 @@ public class InvestmentsRepository {
     }
 
     /**
-     * Removes the security together with its prices, its watchlist entry and its stored key
-     * figures.
+     * Removes the security together with its prices, its watchlist entry, its stored key
+     * figures and its stored dividends.
      */
     public void remove(final Security entity) {
+        entityManager.createNamedQuery(SecurityDividend.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
+        entityManager.createNamedQuery(DividendSyncState.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
         entityManager.createNamedQuery(SecurityFundamentals.DELETE_BY_SECURITY)
                 .setParameter("security", entity)
                 .executeUpdate();
