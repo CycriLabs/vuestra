@@ -45,6 +45,8 @@ import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
 @NamedQuery(name = Trade.FIND_BY_TYPE_AND_STATUS_IN_PERIOD, query = """
         SELECT t FROM Trade t JOIN FETCH t.security
         WHERE t.type = :type AND t.status = :status AND t.date >= :start AND t.date <= :end""")
+@NamedQuery(name = Trade.FIND_EARLIEST_FINAL_DATE,
+        query = "SELECT MIN(t.date) FROM Trade t WHERE t.status = :status")
 @NamedQuery(name = Trade.FIND_HELD_SECURITY_IDS, query = """
         SELECT t.security.id FROM Trade t
         WHERE t.status = :status AND t.type <> :dividend AND t.date <= :date
@@ -57,6 +59,7 @@ public class Trade extends Entry {
     public static final String FIND_BY_TYPE_AND_STATUS_IN_PERIOD =
             "Trade.findByTypeAndStatusInPeriod";
     public static final String FIND_HELD_SECURITY_IDS = "Trade.findHeldSecurityIds";
+    public static final String FIND_EARLIEST_FINAL_DATE = "Trade.findEarliestFinalDate";
 
     @NotNull
     @Enumerated(EnumType.STRING)

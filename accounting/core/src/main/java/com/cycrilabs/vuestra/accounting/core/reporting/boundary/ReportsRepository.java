@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -56,6 +57,17 @@ public class ReportsRepository {
                 .setParameter("start", start)
                 .setParameter("end", end)
                 .getResultList();
+    }
+
+    /**
+     * The date of the first final trade, i.e. the first holding or dividend, of any investment
+     * account; empty without trades.
+     */
+    public Optional<LocalDate> findEarliestFinalTradeDate() {
+        return Optional.ofNullable(entityManager.createNamedQuery(Trade.FIND_EARLIEST_FINAL_DATE,
+                        LocalDate.class)
+                .setParameter("status", TransactionStatus.FINAL)
+                .getSingleResult());
     }
 
     /**

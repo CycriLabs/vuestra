@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.client.rest.reports.entity;
 
+import com.cycrilabs.vuestra.accounting.api.reports.entity.DividendReportFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportFilterDTO;
 
@@ -14,6 +15,14 @@ public final class ReportParamMapper {
         return ReportFilterDTO.builder()
                 .startDate(params.getStartDate())
                 .endDate(params.getEndDate())
+                .currency(params.getCurrency())
+                .build();
+    }
+
+    public static DividendReportFilterDTO toDividendReportFilter(
+            final DividendReportParamDTO params) {
+        return DividendReportFilterDTO.builder()
+                .year(params.getYear())
                 .currency(params.getCurrency())
                 .build();
     }
