@@ -57,6 +57,15 @@ public interface SecuritiesResource {
     SecurityDTO read(@PathParam("id") final UUID id);
 
     /**
+     * Reads the icon of the security, e.g. its company logo, as image; 404 if the security does
+     * not exist or has no icon. Clients load it from the public endpoint of the orchestrator.
+     */
+    @GET
+    @Path("{id}/icon")
+    @Produces("image/*")
+    Response readIcon(@PathParam("id") final UUID id);
+
+    /**
      * Starts the synchronization of the prices of the given securities ({@code securityIds}) or,
      * without a body or ids, of the watched securities with the configured market-data provider
      * in the background and answers 202 with the started run in the status {@code RUNNING}; its

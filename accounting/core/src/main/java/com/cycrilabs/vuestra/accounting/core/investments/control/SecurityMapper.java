@@ -19,6 +19,7 @@ public interface SecurityMapper {
     @Mapping(target = "latestPriceDate", ignore = true)
     @Mapping(target = "latestPriceTime", ignore = true)
     @Mapping(target = "latestPriceSource", ignore = true)
+    @Mapping(target = "hasIcon", ignore = true)
     SecurityDTO toDTO(final Security entity);
 
     /**

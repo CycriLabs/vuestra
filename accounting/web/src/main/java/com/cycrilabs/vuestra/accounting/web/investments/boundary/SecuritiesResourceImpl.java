@@ -2,12 +2,14 @@ package com.cycrilabs.vuestra.accounting.web.investments.boundary;
 
 import static com.cycrilabs.vuestra.jax.rs.ext.MediaType.JSON_UTF8_TYPE;
 
+import java.util.Date;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.ServiceUnavailableException;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
@@ -18,6 +20,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecurityPriceSy
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.InvalidInvestmentException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncInProgressException;
@@ -38,6 +41,11 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 @RequiredArgsConstructor
 @RequestScoped
 public class SecuritiesResourceImpl implements SecuritiesResource {
+    /**
+     * Icons change rarely; browsers may keep them for a day.
+     */
+    private static final String ICON_CACHE_CONTROL = "public, max-age=86400";
+
     private final SecuritiesService controller;
     private final MarketDataService marketData;
     private final SecurityPriceSyncService priceSync;
@@ -82,6 +90,19 @@ public class SecuritiesResourceImpl implements SecuritiesResource {
     public SecurityDTO read(final UUID id) {
         try {
             return controller.read(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public Response readIcon(final UUID id) {
+        try {
+            final SecurityIconDTO icon = controller.readIcon(id);
+            return Response.ok(icon.getContent(), icon.getMediaType())
+                    .header(HttpHeaders.CACHE_CONTROL, ICON_CACHE_CONTROL)
+                    .lastModified(Date.from(icon.getRetrievedAt()))
+                    .build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

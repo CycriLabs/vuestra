@@ -19,6 +19,12 @@ public class TradeDTO extends BaseDTO {
     private UUID securityId;
     private String ticker;
     private String isin;
+    /**
+     * Whether an icon of the security, e.g. its company logo, is served by
+     * {@code GET securities/{id}/icon}: {@code true} if one is stored, {@code false} if there is
+     * none, {@code null} if it has not been looked up yet (the endpoint then looks it up).
+     */
+    private Boolean hasIcon;
     private TradeType type;
     private LocalDate date;
     /**

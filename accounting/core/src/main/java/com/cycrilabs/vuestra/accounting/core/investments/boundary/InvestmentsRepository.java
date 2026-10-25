@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Trade;
 import com.cycrilabs.vuestra.accounting.core.marketdata.entity.SecurityFundamentals;
+import com.cycrilabs.vuestra.accounting.core.securityicons.entity.SecurityIcon;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -66,6 +67,9 @@ public class InvestmentsRepository {
      */
     public void remove(final Security entity) {
         entityManager.createNamedQuery(SecurityFundamentals.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
+        entityManager.createNamedQuery(SecurityIcon.DELETE_BY_SECURITY)
                 .setParameter("security", entity)
                 .executeUpdate();
         entityManager.createNamedQuery(SecurityPrice.DELETE_BY_SECURITY)

@@ -30,6 +30,12 @@ public class SecurityDTO extends BaseDTO {
     private AssetClass assetClass;
     private AssetSubClass assetSubClass;
     /**
+     * Whether an icon of the security, e.g. its company logo, is served by
+     * {@code GET securities/{id}/icon}: {@code true} if one is stored, {@code false} if there is
+     * none, {@code null} if it has not been looked up yet (the endpoint then looks it up).
+     */
+    private Boolean hasIcon;
+    /**
      * Latest known price in the currency of the security; {@code null} if no price is known.
      */
     private BigDecimal latestPrice;

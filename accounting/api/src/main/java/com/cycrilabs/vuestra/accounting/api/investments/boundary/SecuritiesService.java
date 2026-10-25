@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetSecurityPriceDTO;
@@ -29,6 +30,14 @@ public interface SecuritiesService {
     ListDTO<SecurityDTO> read(String search);
 
     SecurityDTO read(UUID id) throws DataNotFoundException;
+
+    /**
+     * Reads the stored icon of the security; if none was looked up yet, it is read from the
+     * configured icon provider and stored first.
+     *
+     * @throws DataNotFoundException if the security does not exist or has no icon
+     */
+    SecurityIconDTO readIcon(UUID id) throws DataNotFoundException;
 
     /**
      * Sets the price of the security on a day and recalculates the investment accounts holding
