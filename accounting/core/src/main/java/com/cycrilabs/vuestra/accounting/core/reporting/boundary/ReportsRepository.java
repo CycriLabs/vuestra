@@ -60,6 +60,16 @@ public class ReportsRepository {
     }
 
     /**
+     * Finds the final buys and sells of all investment accounts in chronological order.
+     */
+    public List<Trade> findFinalPositionTrades() {
+        return entityManager.createNamedQuery(Trade.FIND_FINAL_POSITION_TRADES, Trade.class)
+                .setParameter("status", TransactionStatus.FINAL)
+                .setParameter("dividend", TradeType.DIVIDEND)
+                .getResultList();
+    }
+
+    /**
      * The date of the first final trade, i.e. the first holding or dividend, of any investment
      * account; empty without trades.
      */
