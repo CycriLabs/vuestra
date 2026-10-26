@@ -11,6 +11,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -62,14 +63,42 @@ public class AlphaVantageGateway {
      *         reached, rejects the request or answers with an invalid response
      */
     public JsonObject query(final String function, final String symbol) {
+        return parse(function, send(function + " of " + symbol, function,
+                "&symbol=" + encode(symbol), "application/json"));
+    }
+
+    /**
+     * Calls a function of Alpha Vantage that answers with CSV, e.g. {@code EARNINGS_CALENDAR},
+     * with further query parameters.
+     *
+     * @return the CSV
+     * @throws AlphaVantageException if no API key is configured, Alpha Vantage cannot be
+     *         reached, rejects the request or answers with JSON instead of CSV
+     */
+    public String download(final String function, final Map<String, String> parameters) {
+        final StringBuilder query = new StringBuilder();
+        parameters.forEach((name, value) -> query.append('&')
+                .append(encode(name))
+                .append('=')
+                .append(encode(value)));
+        return parseCsv(function, send(function, function, query.toString(), "text/csv"));
+    }
+
+    /**
+     * Sends a request and returns the body of the response.
+     *
+     * @param subject the requested data for messages, e.g. {@code DIVIDENDS of IBM}
+     */
+    private String send(final String subject, final String function, final String parameters,
+            final String accept) {
         final String apiKey = apiKey().orElseThrow(
                 () -> new AlphaVantageException("No Alpha Vantage API key is configured", false,
                         null));
         final HttpRequest request = HttpRequest.newBuilder(URI.create(config.url()
-                        + "?function=" + encode(function) + "&symbol=" + encode(symbol)
+                        + "?function=" + encode(function) + parameters
                         + "&apikey=" + encode(apiKey)))
                 .timeout(config.timeout())
-                .header("Accept", "application/json")
+                .header("Accept", accept)
                 .GET()
                 .build();
         final HttpResponse<String> response;
@@ -83,10 +112,24 @@ public class AlphaVantageGateway {
                     e);
         }
         if (response.statusCode() != 200) {
-            throw new AlphaVantageException("Alpha Vantage answered " + function + " of " + symbol
+            throw new AlphaVantageException("Alpha Vantage answered " + subject
                     + " with status " + response.statusCode(), false, null);
         }
-        return parse(function, response.body());
+        return response.body();
+    }
+
+    /**
+     * Parses a CSV response of Alpha Vantage, which answers errors with JSON.
+     *
+     * @throws AlphaVantageException if the response is JSON
+     */
+    public static String parseCsv(final String function, final String body) {
+        if (body.stripLeading().startsWith("{")) {
+            parse(function, body);
+            throw new AlphaVantageException("Alpha Vantage answered " + function
+                    + " with JSON instead of CSV", false, null);
+        }
+        return body;
     }
 
     /**
