@@ -7,10 +7,8 @@ import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalLong;
-import java.util.Set;
 import java.util.TreeMap;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -28,6 +26,7 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendStatus;
 import com.cycrilabs.vuestra.accounting.core.dividends.control.DividendDataProvider;
 import com.cycrilabs.vuestra.accounting.core.eulerpool.control.EulerpoolException;
 import com.cycrilabs.vuestra.accounting.core.eulerpool.control.EulerpoolGateway;
+import com.cycrilabs.vuestra.accounting.core.eulerpool.control.EulerpoolIdentifiers;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 
 import io.quarkus.logging.Log;
@@ -57,12 +56,6 @@ public class EulerpoolDividendDataProvider implements DividendDataProvider {
      * missing payment date.
      */
     private static final int GAP_SAMPLES = 4;
-    /**
-     * Operating MICs of the US exchanges whose listings may be looked up by ticker.
-     */
-    private static final Set<String> US_EXCHANGES = Set.of("XNAS", "XNYS", "XASE", "ARCX",
-            "BATS", "OTCM");
-
     private final EulerpoolGateway gateway;
     private final Clock clock;
 
@@ -89,8 +82,8 @@ public class EulerpoolDividendDataProvider implements DividendDataProvider {
     @Override
     public List<DividendEventDTO> dividends(final InstrumentIdentity identity,
             final LocalDate since) {
-        final Optional<String> isin = isin(identity);
-        final Optional<String> ticker = usTicker(identity);
+        final Optional<String> isin = EulerpoolIdentifiers.isin(identity);
+        final Optional<String> ticker = EulerpoolIdentifiers.usTicker(identity);
         if (isin.isPresent()) {
             final Optional<JsonValue> response = read(isin.get());
             if (response.isPresent()
@@ -118,22 +111,6 @@ public class EulerpoolDividendDataProvider implements DividendDataProvider {
             throw unreadable(ticker.get());
         }
         return toEvents(ticker.get(), response.get().asJsonArray(), since, today());
-    }
-
-    static Optional<String> isin(final InstrumentIdentity identity) {
-        return Optional.ofNullable(identity.isin())
-                .map(isin -> isin.trim().toUpperCase(Locale.ROOT))
-                .filter(isin -> !isin.isEmpty());
-    }
-
-    /**
-     * The ticker of a US listing; empty for listings of other or unknown exchanges.
-     */
-    static Optional<String> usTicker(final InstrumentIdentity identity) {
-        return Optional.ofNullable(identity.exchangeOperatingMic())
-                .map(mic -> mic.toUpperCase(Locale.ROOT))
-                .filter(US_EXCHANGES::contains)
-                .map(mic -> identity.ticker().trim().toUpperCase(Locale.ROOT));
     }
 
     /**
