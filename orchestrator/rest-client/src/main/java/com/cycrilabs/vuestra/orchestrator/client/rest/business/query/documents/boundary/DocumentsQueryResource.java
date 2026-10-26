@@ -14,7 +14,9 @@ import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.entity.DocumentsFilterParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -26,6 +28,13 @@ public interface DocumentsQueryResource {
      */
     @GET
     ListDTO<AttachmentDTO> readAll(@BeanParam @Valid final DocumentsFilterParamDTO filter);
+
+    /**
+     * List all folders ordered by name.
+     */
+    @GET
+    @Path("folders")
+    ListDTO<DocumentFolderDTO> readFolders();
 
     /**
      * Count the tags of the documents that are not deleted, most used first.
@@ -52,4 +61,20 @@ public interface DocumentsQueryResource {
     @Path("{id}/download")
     @Produces(MediaType.APPLICATION_OCTET_STREAM)
     Response download(@PathParam("id") final UUID id);
+
+    /**
+     * List the previous versions of the document, newest first.
+     */
+    @GET
+    @Path("{id}/versions")
+    ListDTO<AttachmentVersionDTO> readVersions(@PathParam("id") final UUID id);
+
+    /**
+     * Download the content of a previous version of the document.
+     */
+    @GET
+    @Path("{id}/versions/{version}/download")
+    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    Response downloadVersion(@PathParam("id") final UUID id,
+            @PathParam("version") final int version);
 }

@@ -12,8 +12,11 @@ import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsSer
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.boundary.DocumentFoldersService;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.DocumentConstants;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.documents.boundary.DocumentsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
@@ -24,6 +27,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class DocumentsQueryServiceImpl implements DocumentsQueryService {
     private final AttachmentsService attachmentsService;
+    private final DocumentFoldersService foldersService;
 
     @Override
     public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterRequestDTO filter) {
@@ -46,6 +50,33 @@ public class DocumentsQueryServiceImpl implements DocumentsQueryService {
             throws DataNotFoundException {
         read(id);
         attachmentsService.getAttachmentStream(id, outputStream);
+    }
+
+    @Override
+    public ListDTO<AttachmentVersionDTO> readVersions(final UUID id)
+            throws DataNotFoundException {
+        read(id);
+        final List<AttachmentVersionDTO> versions = attachmentsService.readVersions(id);
+        return new ListDTO<>(versions, Long.valueOf(versions.size()));
+    }
+
+    @Override
+    public AttachmentVersionDTO readVersion(final UUID id, final int version)
+            throws DataNotFoundException {
+        read(id);
+        return attachmentsService.loadVersion(id, version);
+    }
+
+    @Override
+    public void writeVersionContent(final UUID id, final int version,
+            final OutputStream outputStream) throws DataNotFoundException {
+        read(id);
+        attachmentsService.getVersionStream(id, version, outputStream);
+    }
+
+    @Override
+    public ListDTO<DocumentFolderDTO> readFolders() {
+        return foldersService.readAll();
     }
 
     @Override
