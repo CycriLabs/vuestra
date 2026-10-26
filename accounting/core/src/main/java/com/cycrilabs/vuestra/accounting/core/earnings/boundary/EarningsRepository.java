@@ -43,6 +43,19 @@ public class EarningsRepository {
     }
 
     /**
+     * The existing securities of the ids.
+     */
+    public List<Security> findSecurities(final Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return entityManager.createQuery("SELECT s FROM Security s WHERE s.id IN :ids",
+                        Security.class)
+                .setParameter("ids", ids)
+                .getResultList();
+    }
+
+    /**
      * Stores an earnings event read from a provider by the rules of {@link EarningsMerge}: an
      * event of an unknown quarter is created and added to the stored events, the stored event of
      * a known quarter updated.

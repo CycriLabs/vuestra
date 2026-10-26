@@ -3,18 +3,22 @@ package com.cycrilabs.vuestra.accounting.web.earnings.boundary;
 import static com.cycrilabs.vuestra.jax.rs.ext.MediaType.JSON_UTF8_TYPE;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.ServiceUnavailableException;
 import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.earnings.boundary.EarningsService;
 import com.cycrilabs.vuestra.accounting.api.earnings.boundary.EarningsSyncService;
+import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsCalendarDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.earnings.boundary.EarningsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.earnings.entity.EarningsCalendarParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
@@ -22,7 +26,17 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 @RequiredArgsConstructor
 @RequestScoped
 public class EarningsResourceImpl implements EarningsResource {
+    private final EarningsService service;
     private final EarningsSyncService sync;
+
+    @Override
+    public EarningsCalendarDTO calendar(final EarningsCalendarParamDTO params) {
+        try {
+            return service.calendar(params.toFilter());
+        } catch (final IllegalArgumentException e) {
+            throw new BadRequestException(e.getMessage());
+        }
+    }
 
     @Override
     public Response synchronize(final SyncEarningsDTO payload,
