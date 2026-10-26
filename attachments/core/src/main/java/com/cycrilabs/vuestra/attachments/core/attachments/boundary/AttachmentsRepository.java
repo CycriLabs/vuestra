@@ -1,11 +1,13 @@
 package com.cycrilabs.vuestra.attachments.core.attachments.boundary;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -35,6 +37,7 @@ import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink_;
+import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentVersion;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment_;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 
@@ -60,6 +63,51 @@ public class AttachmentsRepository {
 
     public AttachmentBinary findByAttachment(final Attachment attachment) {
         return entityManager.find(AttachmentBinary.class, attachment.getId());
+    }
+
+    /**
+     * Keeps the current content of the attachment as a previous version. The content itself is
+     * not copied: the version takes over the large object of the attachment binary, which must
+     * get new content afterwards.
+     */
+    public void createVersionFromContent(final Attachment attachment) {
+        entityManager.createQuery("""
+                        INSERT INTO AttachmentVersion (id, creator, created, updated, attachment,
+                            version, originalName, fileType, size, contentHash, binaryData)
+                        SELECT :id, a.contentCreator, a.contentCreated, :now, a, a.version,
+                            a.originalName, a.fileType, a.size, a.contentHash, b.binaryData
+                        FROM AttachmentBinary b JOIN b.attachment a
+                        WHERE a.id = :attachmentId
+                        """)
+                .setParameter("id", UUID.randomUUID())
+                .setParameter("now", LocalDateTime.now())
+                .setParameter("attachmentId", attachment.getId())
+                .executeUpdate();
+    }
+
+    /**
+     * @return the previous versions of the attachment, newest first
+     */
+    public List<AttachmentVersion> findVersions(final Attachment attachment) {
+        return entityManager.createQuery("""
+                        SELECT v FROM AttachmentVersion v
+                        WHERE v.attachment = :attachment
+                        ORDER BY v.version DESC
+                        """, AttachmentVersion.class)
+                .setParameter("attachment", attachment)
+                .getResultList();
+    }
+
+    public Optional<AttachmentVersion> findVersion(final Attachment attachment,
+            final int version) {
+        return entityManager.createQuery("""
+                        SELECT v FROM AttachmentVersion v
+                        WHERE v.attachment = :attachment AND v.version = :version
+                        """, AttachmentVersion.class)
+                .setParameter("attachment", attachment)
+                .setParameter("version", Integer.valueOf(version))
+                .getResultStream()
+                .findFirst();
     }
 
     public List<Attachment> findByFilter(final AttachmentsFilterRequestDTO filter) {

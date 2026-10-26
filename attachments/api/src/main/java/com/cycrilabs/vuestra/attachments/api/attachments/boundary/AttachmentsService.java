@@ -7,8 +7,10 @@ import java.util.UUID;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
@@ -34,6 +36,23 @@ public interface AttachmentsService {
      * Deleting an already deleted attachment is a no-op.
      */
     void delete(UUID id) throws DataNotFoundException;
+
+    /**
+     * Replaces the content of the attachment. The current content is kept as a previous version
+     * and the version number is incremented.
+     */
+    AttachmentDTO saveVersion(UUID id, InputStream content, CreateAttachmentVersionDTO payload)
+            throws DataNotFoundException;
+
+    /**
+     * @return the previous versions of the attachment, newest first
+     */
+    List<AttachmentVersionDTO> readVersions(UUID id) throws DataNotFoundException;
+
+    AttachmentVersionDTO loadVersion(UUID id, int version) throws DataNotFoundException;
+
+    void getVersionStream(UUID id, int version, OutputStream outputStream)
+            throws DataNotFoundException;
 
     /**
      * Counts the tags of the attachments of the given business module that are not deleted.
