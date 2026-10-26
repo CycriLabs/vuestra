@@ -22,6 +22,8 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.TradeType;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.dividends.entity.DividendSyncState;
 import com.cycrilabs.vuestra.accounting.core.dividends.entity.SecurityDividend;
+import com.cycrilabs.vuestra.accounting.core.earnings.entity.EarningsEvent;
+import com.cycrilabs.vuestra.accounting.core.earnings.entity.EarningsSyncState;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Holding;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
@@ -66,13 +68,19 @@ public class InvestmentsRepository {
 
     /**
      * Removes the security together with its prices, its watchlist entry, its stored key
-     * figures and its stored dividends.
+     * figures, its stored dividends and its stored earnings.
      */
     public void remove(final Security entity) {
         entityManager.createNamedQuery(SecurityDividend.DELETE_BY_SECURITY)
                 .setParameter("security", entity)
                 .executeUpdate();
         entityManager.createNamedQuery(DividendSyncState.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
+        entityManager.createNamedQuery(EarningsEvent.DELETE_BY_SECURITY)
+                .setParameter("security", entity)
+                .executeUpdate();
+        entityManager.createNamedQuery(EarningsSyncState.DELETE_BY_SECURITY)
                 .setParameter("security", entity)
                 .executeUpdate();
         entityManager.createNamedQuery(SecurityFundamentals.DELETE_BY_SECURITY)
