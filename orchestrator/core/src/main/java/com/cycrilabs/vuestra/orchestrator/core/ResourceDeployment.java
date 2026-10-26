@@ -51,6 +51,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/set-exchange-rate.bpmn")
                 .addClasspathResource("bpmn-7/accounting/set-security-price.bpmn")
                 .addClasspathResource("bpmn-7/accounting/synchronize-dividends.bpmn")
+                .addClasspathResource("bpmn-7/accounting/synchronize-earnings.bpmn")
                 .addClasspathResource("bpmn-7/accounting/synchronize-exchange-rates.bpmn")
                 .addClasspathResource("bpmn-7/accounting/synchronize-security-prices.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-account.bpmn")

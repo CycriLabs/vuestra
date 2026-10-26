@@ -67,4 +67,7 @@ public interface AccountingQueryResource {
 
     @Path("dividends")
     DividendsQueryResource dividends();
+
+    @Path("earnings")
+    EarningsQueryResource earnings();
 }
