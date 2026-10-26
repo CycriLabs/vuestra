@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -44,6 +45,10 @@ public class CreateAttachmentDTO {
      */
     @Size(max = 64)
     private String contentHash;
+    /**
+     * Folder to file the attachment in. Optional.
+     */
+    private UUID folderId;
 
     /**
      * List of entity links to create for this attachment.

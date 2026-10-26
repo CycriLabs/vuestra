@@ -47,6 +47,7 @@ public interface AttachmentMapper {
             @Mapping(target = "documentType", ignore = true),
             @Mapping(target = "contentHash", ignore = true),
             @Mapping(target = "tags", ignore = true),
+            @Mapping(target = "folderId", ignore = true),
     })
     void patchDTO(final UpdateAttachmentDTO dto, @MappingTarget final Attachment entity);
 }

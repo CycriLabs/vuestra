@@ -48,6 +48,8 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
                         .tag(filter.getTag())
                         .fileType(filter.getFileType())
                         .contentHash(filter.getContentHash())
+                        .folderId(filter.getFolderId())
+                        .unfiled(filter.isUnfiled())
                         .build());
     }
 

@@ -144,6 +144,11 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         } else if (payload.getDocumentType() != null) {
             attachment.setDocumentType(payload.getDocumentType());
         }
+        if (payload.isClearFolder()) {
+            attachment.setFolderId(null);
+        } else if (payload.getFolderId() != null) {
+            attachment.setFolderId(payload.getFolderId());
+        }
         if (payload.getTags() != null) {
             attachment.getTags().clear();
             attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));

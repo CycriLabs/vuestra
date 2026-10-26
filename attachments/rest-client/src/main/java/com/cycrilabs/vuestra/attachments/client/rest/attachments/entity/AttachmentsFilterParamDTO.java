@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.attachments.client.rest.attachments.entity;
 
+import java.util.UUID;
+
 import jakarta.ws.rs.QueryParam;
 
 import lombok.Getter;
@@ -49,4 +51,11 @@ public class AttachmentsFilterParamDTO extends ListRequestParamDTO {
     private String fileType;
     @QueryParam("contentHash")
     private String contentHash;
+    @QueryParam("folderId")
+    private UUID folderId;
+    /**
+     * If {@code true}, only attachments without folder are returned.
+     */
+    @QueryParam("unfiled")
+    private boolean unfiled;
 }
