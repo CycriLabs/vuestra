@@ -89,6 +89,24 @@ class EulerpoolDividendDataProviderTest {
     }
 
     @Test
+    void readsDeclaredDividendsAsAnnounced() {
+        gateway.answer("US5949181045", 200, "dividends-microsoft.json");
+
+        final List<DividendEventDTO> result = provider.dividends(
+                new InstrumentIdentity("MSFT", "XNAS", "US5949181045"),
+                LocalDate.of(2026, 8, 1));
+
+        assertThat(result)
+                .extracting(DividendEventDTO::getExDate, DividendEventDTO::getPaymentDate,
+                        DividendEventDTO::getAmountPerShare, DividendEventDTO::getStatus)
+                .containsExactly(
+                        tuple(LocalDate.of(2026, 8, 20), LocalDate.of(2026, 9, 10),
+                                new BigDecimal("0.91"), DividendStatus.PAID),
+                        tuple(LocalDate.of(2026, 11, 19), LocalDate.of(2026, 12, 10),
+                                new BigDecimal("0.98"), DividendStatus.ANNOUNCED));
+    }
+
+    @Test
     void leavesThePaymentDateEmptyWithoutAnyKnownGap() {
         final List<DividendEventDTO> result = EulerpoolDividendDataProvider.toEvents("X",
                 array("""
