@@ -9,13 +9,25 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsCalendarDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
+import com.cycrilabs.vuestra.accounting.client.rest.earnings.entity.EarningsCalendarParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface EarningsResource {
+    /**
+     * Reads the earnings calendar: the stored earnings announcements of the watched and held
+     * securities from {@code from} to {@code to} (default: three months before to three months
+     * after today) for the {@code scope} (default {@code ALL}), with the securities without
+     * any stored announcement and the last successful synchronization; the provider is never
+     * called. Answered with 400 if {@code to} is before {@code from}.
+     */
+    @GET
+    EarningsCalendarDTO calendar(@BeanParam final EarningsCalendarParamDTO params);
+
     /**
      * Starts the synchronization of the earnings of the watched and held securities with the
      * configured earnings data provider in the background and answers 202 with the started run
