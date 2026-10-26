@@ -16,10 +16,12 @@ import org.hibernate.engine.jdbc.proxy.BlobProxy;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.core.attachments.boundary.AttachmentsRepository;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
@@ -52,6 +54,8 @@ public class AttachmentsServiceImpl implements AttachmentsService {
                                    : "which?");
         attachment.setSize(payload.getSize() != null ? payload.getSize().longValue() : 100);
         attachment.setFileType(payload.getMimeType());
+        attachment.setDescription(blankToNull(payload.getDescription()));
+        attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
 
         // Handle entity links
         if (payload.getEntityLinks() != null && !payload.getEntityLinks().isEmpty()) {
@@ -132,6 +136,18 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         }
 
         mapper.patchDTO(payload, attachment);
+        if (payload.getDescription() != null) {
+            attachment.setDescription(blankToNull(payload.getDescription()));
+        }
+        if (payload.isClearDocumentType()) {
+            attachment.setDocumentType(null);
+        } else if (payload.getDocumentType() != null) {
+            attachment.setDocumentType(payload.getDocumentType());
+        }
+        if (payload.getTags() != null) {
+            attachment.getTags().clear();
+            attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
+        }
         return mapper.toDTO(attachment);
     }
 
@@ -170,5 +186,19 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         }
 
         attachment.setStatus(AttachmentStatus.DELETED);
+    }
+
+    @Override
+    public List<TagDTO> readTags(final String businessModule) {
+        return repository.findTags(businessModule);
+    }
+
+    @Override
+    public AttachmentStatisticsDTO readStatistics(final String businessModule) {
+        return AttachmentStatistics.of(repository.findStatisticGroups(businessModule));
+    }
+
+    private static String blankToNull(final String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

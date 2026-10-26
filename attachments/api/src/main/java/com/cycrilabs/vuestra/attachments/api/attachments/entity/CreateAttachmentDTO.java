@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -30,6 +31,19 @@ public class CreateAttachmentDTO {
      * Size of the uploaded file in bytes. Optional; a placeholder is stored if not given.
      */
     private Long size;
+    @Size(max = 10000)
+    private String description;
+    private DocumentType documentType;
+    /**
+     * Tags of the attachment; they are trimmed, lower-cased and stripped of a leading '#'.
+     */
+    private List<String> tags = new ArrayList<>();
+    /**
+     * SHA-256 hash (hex) of the content. Optional; computed by the caller that has the content at
+     * hand.
+     */
+    @Size(max = 64)
+    private String contentHash;
 
     /**
      * List of entity links to create for this attachment.

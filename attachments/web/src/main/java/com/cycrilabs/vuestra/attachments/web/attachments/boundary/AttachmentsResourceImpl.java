@@ -43,6 +43,11 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
                         .businessIdentifier(filter.getBusinessIdentifier())
                         .status(filter.getStatus())
                         .excludeDeleted(filter.isExcludeDeleted())
+                        .search(filter.getSearch())
+                        .documentType(filter.getDocumentType())
+                        .tag(filter.getTag())
+                        .fileType(filter.getFileType())
+                        .contentHash(filter.getContentHash())
                         .build());
     }
 

@@ -1,12 +1,36 @@
 package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
+import java.util.List;
+
+import jakarta.validation.constraints.Size;
+
 import lombok.Getter;
 import lombok.Setter;
 
+/**
+ * Partial update of the meta data of an attachment. Fields that are {@code null} remain
+ * unchanged.
+ */
 @Getter
 @Setter
 public class UpdateAttachmentDTO {
     private String businessType;
     private String businessIdentifier;
     private AttachmentStatus status;
+    @Size(max = 255)
+    private String displayName;
+    /**
+     * New description; a blank description removes it.
+     */
+    @Size(max = 10000)
+    private String description;
+    private DocumentType documentType;
+    /**
+     * If set, the document type is removed.
+     */
+    private boolean clearDocumentType;
+    /**
+     * If given, the tags replace all tags of the attachment.
+     */
+    private List<String> tags;
 }

@@ -8,6 +8,7 @@ import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.DocumentType;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 
 @Getter
@@ -31,4 +32,21 @@ public class AttachmentsFilterParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("excludeDeleted")
     private boolean excludeDeleted;
+    /**
+     * Words that each must be contained in the display name, the original name, the description
+     * or a tag of the attachment.
+     */
+    @QueryParam("search")
+    private String search;
+    @QueryParam("documentType")
+    private DocumentType documentType;
+    @QueryParam("tag")
+    private String tag;
+    /**
+     * Prefix of the MIME type, e.g. {@code image/}.
+     */
+    @QueryParam("fileType")
+    private String fileType;
+    @QueryParam("contentHash")
+    private String contentHash;
 }

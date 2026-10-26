@@ -27,6 +27,17 @@ public class AttachmentDTO extends BaseDTO {
     private String businessType;
     private String businessIdentifier;
     private AttachmentStatus status;
+    private String description;
+    private DocumentType documentType;
+    /**
+     * Normalized tags in alphabetical order.
+     */
+    private List<String> tags = new ArrayList<>();
+    /**
+     * SHA-256 hash (hex) of the content, if known. Attachments with the same hash have the same
+     * content.
+     */
+    private String contentHash;
 
     /**
      * List of entity links associated with this attachment.

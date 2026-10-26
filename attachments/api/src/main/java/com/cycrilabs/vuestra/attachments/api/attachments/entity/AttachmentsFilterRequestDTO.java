@@ -12,6 +12,12 @@ import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 @SuperBuilder
 @NoArgsConstructor
 public class AttachmentsFilterRequestDTO extends PageRequestDTO {
+    /**
+     * Business module the attachments were uploaded for. Unlike {@link #businessModule}, which
+     * matches the entity links, it matches the attachment itself, so attachments without links
+     * (e.g. documents) are found as well.
+     */
+    private String owningModule;
     private String businessModule;
     private String businessType;
     private String businessIdentifier;
@@ -23,4 +29,16 @@ public class AttachmentsFilterRequestDTO extends PageRequestDTO {
      * If true, attachments with status {@link AttachmentStatus#DELETED} are not returned.
      */
     private boolean excludeDeleted;
+    /**
+     * Words that each must be contained in the display name, the original name, the description
+     * or a tag of the attachment.
+     */
+    private String search;
+    private DocumentType documentType;
+    private String tag;
+    /**
+     * Prefix of the MIME type, e.g. {@code image/}.
+     */
+    private String fileType;
+    private String contentHash;
 }
