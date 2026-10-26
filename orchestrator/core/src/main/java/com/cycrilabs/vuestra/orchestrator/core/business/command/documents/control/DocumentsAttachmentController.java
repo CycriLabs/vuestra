@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control;
 
 import java.text.MessageFormat;
+import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
@@ -24,6 +25,7 @@ public class DocumentsAttachmentController {
     private final AuthenticatedUser authenticatedUser;
     private final AttachmentUploadController attachmentUploadController;
     private final DocumentFoldersService foldersService;
+    private final DocumentLookup documentLookup;
 
     /**
      * Stores the document as a draft. All meta data of the payload is optional: display name,
@@ -55,5 +57,21 @@ public class DocumentsAttachmentController {
         }
 
         return attachmentUploadController.save(attachment, metaData);
+    }
+
+    /**
+     * Stores the file as new version of the document.
+     */
+    public AttachmentDTO uploadVersion(final UUID id, final UploadedFile file) {
+        if (documentLookup.find(id).isEmpty()) {
+            throw new BadRequestException(
+                    MessageFormat.format("Document with ID \"{0}\" not found.", id));
+        }
+        try {
+            return attachmentUploadController.saveVersion(id, file,
+                    authenticatedUser.getEmail());
+        } catch (final DataNotFoundException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 }

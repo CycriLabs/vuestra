@@ -8,6 +8,9 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.CreateDocumentFolderDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.UpdateDocumentFolderDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -16,8 +19,12 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.boundary.DocumentsCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.UpdateDocumentDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.UploadDocumentProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.CreateDocumentFolderProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DeleteDocumentFolderProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DeleteDocumentProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DocumentsAttachmentController;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.UpdateDocumentFolderProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.UpdateDocumentProcess;
 
 @RequiredArgsConstructor
@@ -50,6 +57,35 @@ public class DocumentsCommandServiceImpl implements DocumentsCommandService {
                 Map.entry(ProcessConstants.ENTITY_ID, id)
         );
         return processStarter.startProcess(DeleteDocumentProcess.class, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<AttachmentDTO> uploadVersion(final UUID id,
+            final UploadedFile file) {
+        return createResponse(documentsController.uploadVersion(id, file));
+    }
+
+    @Override
+    public ProcessResponseDTO<DocumentFolderDTO> createFolder(
+            final ProcessRequestDTO<CreateDocumentFolderDTO> request) {
+        return processStarter.startProcess(CreateDocumentFolderProcess.class, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<DocumentFolderDTO> updateFolder(final UUID id,
+            final ProcessRequestDTO<UpdateDocumentFolderDTO> request) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(ProcessConstants.ENTITY_ID, id)
+        );
+        return processStarter.startProcess(UpdateDocumentFolderProcess.class, request, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> deleteFolder(final UUID id) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(ProcessConstants.ENTITY_ID, id)
+        );
+        return processStarter.startProcess(DeleteDocumentFolderProcess.class, variables);
     }
 
     private static <T> ProcessResponseDTO<T> createResponse(final T data) {

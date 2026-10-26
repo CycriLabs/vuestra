@@ -13,8 +13,10 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.documents.boundary.DocumentsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
@@ -41,6 +43,11 @@ public class DocumentsQueryResourceImpl implements DocumentsQueryResource {
                 .fileType(filter.getFileType())
                 .contentHash(filter.getContentHash())
                 .build());
+    }
+
+    @Override
+    public ListDTO<DocumentFolderDTO> readFolders() {
+        return service.readFolders();
     }
 
     @Override
@@ -75,6 +82,36 @@ public class DocumentsQueryResourceImpl implements DocumentsQueryResource {
         return Response.ok(streamingOutput, mimeType(document.getFileType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDispositions.inline(document.getOriginalName()))
+                .build();
+    }
+
+    @Override
+    public ListDTO<AttachmentVersionDTO> readVersions(final UUID id) {
+        try {
+            return service.readVersions(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public Response downloadVersion(final UUID id, final int version) {
+        final AttachmentVersionDTO documentVersion;
+        try {
+            documentVersion = service.readVersion(id, version);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+        final StreamingOutput streamingOutput = outputStream -> {
+            try {
+                service.writeVersionContent(id, version, outputStream);
+            } catch (final DataNotFoundException e) {
+                throw new NotFoundException(e);
+            }
+        };
+        return Response.ok(streamingOutput, mimeType(documentVersion.getFileType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDispositions.inline(documentVersion.getOriginalName()))
                 .build();
     }
 

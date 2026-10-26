@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
@@ -15,7 +16,9 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentVersionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
  * Stores uploaded files as attachments. The content is streamed from the uploaded file instead of
@@ -59,6 +62,38 @@ public class AttachmentUploadController {
         // is consumed before it is closed
         try (InputStream content = file.open()) {
             return attachmentsService.saveAttachment(content, metaData);
+        } catch (final IOException e) {
+            throw new InternalServerErrorException(e);
+        }
+    }
+
+    /**
+     * Saves the uploaded file as new content of the attachment; the current content is kept as
+     * a previous version.
+     *
+     * @param creator uploader of the new content, {@code null} for the authenticated user
+     */
+    public AttachmentDTO saveVersion(final UUID id, final UploadedFile file, final String creator)
+            throws DataNotFoundException {
+        if (file == null) {
+            throw new BadRequestException("A file is required");
+        }
+        if (file.size() > MAX_SIZE) {
+            throw new ClientErrorException("The file exceeds the maximum size of 100 MB",
+                    Response.Status.REQUEST_ENTITY_TOO_LARGE);
+        }
+        final CreateAttachmentVersionDTO metaData = new CreateAttachmentVersionDTO();
+        metaData.setCreator(creator);
+        metaData.setOriginalName(firstNonBlank(file.fileName()));
+        if (metaData.getOriginalName() == null) {
+            throw new BadRequestException("A file name is required");
+        }
+        metaData.setMimeType(firstNonBlank(file.mimeType(), MediaType.APPLICATION_OCTET_STREAM));
+        metaData.setSize(file.size());
+        metaData.setContentHash(ContentHashes.sha256(file));
+
+        try (InputStream content = file.open()) {
+            return attachmentsService.saveVersion(id, content, metaData);
         } catch (final IOException e) {
             throw new InternalServerErrorException(e);
         }

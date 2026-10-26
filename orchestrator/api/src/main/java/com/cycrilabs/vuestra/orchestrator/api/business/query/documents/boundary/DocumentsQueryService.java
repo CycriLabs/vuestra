@@ -7,8 +7,10 @@ import jakarta.validation.Valid;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
+import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -26,6 +28,19 @@ public interface DocumentsQueryService {
 
     void writeContent(final UUID id, final OutputStream outputStream)
             throws DataNotFoundException;
+
+    /**
+     * @return the previous versions of the document, newest first
+     */
+    ListDTO<AttachmentVersionDTO> readVersions(final UUID id) throws DataNotFoundException;
+
+    AttachmentVersionDTO readVersion(final UUID id, final int version)
+            throws DataNotFoundException;
+
+    void writeVersionContent(final UUID id, final int version, final OutputStream outputStream)
+            throws DataNotFoundException;
+
+    ListDTO<DocumentFolderDTO> readFolders();
 
     ListDTO<TagDTO> readTags();
 
