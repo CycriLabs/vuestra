@@ -28,6 +28,7 @@ public interface AttachmentMapper {
             @Mapping(target = "fileType", source = "mimeType"),
             @Mapping(target = "size", ignore = true),
             @Mapping(target = "entityLinks", ignore = true),
+            @Mapping(target = "tags", ignore = true),
     })
     Attachment fromDTO(final CreateAttachmentDTO dto);
 
@@ -37,12 +38,15 @@ public interface AttachmentMapper {
             @Mapping(target = "creator", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
-            @Mapping(target = "displayName", ignore = true),
             @Mapping(target = "originalName", ignore = true),
             @Mapping(target = "fileType", ignore = true),
             @Mapping(target = "size", ignore = true),
             @Mapping(target = "businessModule", ignore = true),
             @Mapping(target = "entityLinks", ignore = true),
+            @Mapping(target = "description", ignore = true),
+            @Mapping(target = "documentType", ignore = true),
+            @Mapping(target = "contentHash", ignore = true),
+            @Mapping(target = "tags", ignore = true),
     })
     void patchDTO(final UpdateAttachmentDTO dto, @MappingTarget final Attachment entity);
 }

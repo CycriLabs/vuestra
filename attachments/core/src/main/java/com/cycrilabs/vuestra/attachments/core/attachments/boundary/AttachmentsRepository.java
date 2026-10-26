@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.attachments.core.attachments.boundary;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -10,15 +11,23 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.AbstractQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.DocumentType;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
+import com.cycrilabs.vuestra.attachments.core.attachments.control.AttachmentStatistics;
 import com.cycrilabs.vuestra.attachments.core.attachments.control.AttachmentStatusFilter;
+import com.cycrilabs.vuestra.attachments.core.attachments.control.SearchTerms;
+import com.cycrilabs.vuestra.attachments.core.attachments.control.TagNormalizer;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink;
@@ -56,7 +65,7 @@ public class AttachmentsRepository {
         final CriteriaQuery<Attachment> cq = cb.createQuery(Attachment.class);
         final Root<Attachment> root = cq.from(Attachment.class);
 
-        final Set<Predicate> predicates = createPredicates(cb, root, filter);
+        final Set<Predicate> predicates = createPredicates(cb, cq, root, filter);
         cq.select(root).distinct(true).where(predicates.toArray(Predicate[]::new))
                 .orderBy(createOrderByClauses(cb, root, filter));
 
@@ -74,15 +83,90 @@ public class AttachmentsRepository {
         final CriteriaQuery<Long> query = cb.createQuery(Long.class);
         final Root<Attachment> root = query.from(Attachment.class);
 
-        final Set<Predicate> predicates = createPredicates(cb, root, filter);
+        final Set<Predicate> predicates = createPredicates(cb, query, root, filter);
         query.select(cb.countDistinct(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(query).getSingleResult();
     }
 
-    private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Attachment> root,
-            final AttachmentsFilterRequestDTO filter) {
+    /**
+     * Counts the tags of the attachments of the given business module that are not deleted.
+     *
+     * @return the tags, most used first, then by name
+     */
+    public List<TagDTO> findTags(final String businessModule) {
+        return entityManager.createQuery("""
+                        SELECT new com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO(
+                            t, COUNT(a))
+                        FROM Attachment a JOIN a.tags t
+                        WHERE a.businessModule = :businessModule AND a.status <> :deleted
+                        GROUP BY t
+                        ORDER BY COUNT(a) DESC, t ASC
+                        """, TagDTO.class)
+                .setParameter("businessModule", businessModule)
+                .setParameter("deleted", AttachmentStatus.DELETED)
+                .getResultList();
+    }
+
+    /**
+     * Groups the attachments of the given business module by status and document type.
+     */
+    public List<AttachmentStatistics.Group> findStatisticGroups(final String businessModule) {
+        return entityManager.createQuery("""
+                        SELECT a.status, a.documentType, COUNT(a), COALESCE(SUM(a.size), 0)
+                        FROM Attachment a
+                        WHERE a.businessModule = :businessModule
+                        GROUP BY a.status, a.documentType
+                        """, Object[].class)
+                .setParameter("businessModule", businessModule)
+                .getResultStream()
+                .map(row -> new AttachmentStatistics.Group((AttachmentStatus) row[0],
+                        (DocumentType) row[1], ((Number) row[2]).longValue(),
+                        ((Number) row[3]).longValue()))
+                .toList();
+    }
+
+    private Set<Predicate> createPredicates(final CriteriaBuilder cb, final AbstractQuery<?> cq,
+            final Root<Attachment> root, final AttachmentsFilterRequestDTO filter) {
         final Set<Predicate> predicates = new HashSet<>();
+
+        if (Objects.nonNull(filter.getOwningModule())) {
+            predicates.add(cb.equal(root.get(Attachment_.BUSINESS_MODULE),
+                    filter.getOwningModule()));
+        }
+        if (Objects.nonNull(filter.getDocumentType())) {
+            predicates.add(cb.equal(root.get(Attachment_.DOCUMENT_TYPE),
+                    filter.getDocumentType()));
+        }
+        if (Objects.nonNull(filter.getContentHash())) {
+            predicates.add(cb.equal(root.get(Attachment_.CONTENT_HASH), filter.getContentHash()));
+        }
+        if (Objects.nonNull(filter.getFileType()) && !filter.getFileType().isBlank()) {
+            predicates.add(cb.like(cb.lower(root.get(Attachment_.fileType)),
+                    SearchTerms.prefixPattern(filter.getFileType().trim().toLowerCase(Locale.ROOT)),
+                    SearchTerms.ESCAPE));
+        }
+        final String tag = TagNormalizer.normalize(filter.getTag());
+        if (tag != null) {
+            predicates.add(cb.isMember(tag, root.get(Attachment_.tags)));
+        }
+        for (final String word : SearchTerms.words(filter.getSearch())) {
+            final String pattern = SearchTerms.containsPattern(word);
+            final Subquery<Integer> tagQuery = cq.subquery(Integer.class);
+            final Root<Attachment> tagRoot = tagQuery.correlate(root);
+            final Join<Attachment, String> tags = tagRoot.join(Attachment_.tags);
+            tagQuery.select(cb.literal(Integer.valueOf(1)))
+                    .where(cb.like(tags, pattern, SearchTerms.ESCAPE));
+
+            predicates.add(cb.or(
+                    cb.like(cb.lower(root.get(Attachment_.displayName)), pattern,
+                            SearchTerms.ESCAPE),
+                    cb.like(cb.lower(root.get(Attachment_.originalName)), pattern,
+                            SearchTerms.ESCAPE),
+                    cb.like(cb.lower(root.get(Attachment_.description)), pattern,
+                            SearchTerms.ESCAPE),
+                    cb.exists(tagQuery)));
+        }
 
         // Check if any entity link filter is provided
         final boolean hasEntityLinkFilter = Objects.nonNull(filter.getBusinessModule())

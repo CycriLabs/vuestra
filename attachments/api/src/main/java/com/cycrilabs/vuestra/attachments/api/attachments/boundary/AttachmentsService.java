@@ -2,12 +2,15 @@ package com.cycrilabs.vuestra.attachments.api.attachments.boundary;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -31,4 +34,16 @@ public interface AttachmentsService {
      * Deleting an already deleted attachment is a no-op.
      */
     void delete(UUID id) throws DataNotFoundException;
+
+    /**
+     * Counts the tags of the attachments of the given business module that are not deleted.
+     *
+     * @return the tags, most used first, then by name
+     */
+    List<TagDTO> readTags(String businessModule);
+
+    /**
+     * Computes the figures of the attachments of the given business module.
+     */
+    AttachmentStatisticsDTO readStatistics(String businessModule);
 }
