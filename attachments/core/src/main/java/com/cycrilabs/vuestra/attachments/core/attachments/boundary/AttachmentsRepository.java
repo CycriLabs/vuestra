@@ -1,11 +1,14 @@
 package com.cycrilabs.vuestra.attachments.core.attachments.boundary;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -126,6 +129,40 @@ public class AttachmentsRepository {
                 .toList();
     }
 
+    /**
+     * Counts the attachments that are not deleted per folder.
+     *
+     * @return the counts by folder ID; folders without attachments are missing
+     */
+    public Map<UUID, Long> countByFolder(final Collection<UUID> folderIds) {
+        if (folderIds.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager.createQuery("""
+                        SELECT a.folderId, COUNT(a) FROM Attachment a
+                        WHERE a.folderId IN :folderIds AND a.status <> :deleted
+                        GROUP BY a.folderId
+                        """, Object[].class)
+                .setParameter("folderIds", folderIds)
+                .setParameter("deleted", AttachmentStatus.DELETED)
+                .getResultStream()
+                .collect(Collectors.toMap(row -> (UUID) row[0],
+                        row -> Long.valueOf(((Number) row[1]).longValue())));
+    }
+
+    /**
+     * Moves all attachments of the given folder, deleted ones included, to the new folder.
+     *
+     * @param newFolderId the new folder, {@code null} removes the attachments from any folder
+     */
+    public void moveToFolder(final UUID folderId, final UUID newFolderId) {
+        entityManager.createQuery(
+                        "UPDATE Attachment a SET a.folderId = :newFolderId WHERE a.folderId = :folderId")
+                .setParameter("newFolderId", newFolderId)
+                .setParameter("folderId", folderId)
+                .executeUpdate();
+    }
+
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final AbstractQuery<?> cq,
             final Root<Attachment> root, final AttachmentsFilterRequestDTO filter) {
         final Set<Predicate> predicates = new HashSet<>();
@@ -137,6 +174,11 @@ public class AttachmentsRepository {
         if (Objects.nonNull(filter.getDocumentType())) {
             predicates.add(cb.equal(root.get(Attachment_.DOCUMENT_TYPE),
                     filter.getDocumentType()));
+        }
+        if (filter.isUnfiled()) {
+            predicates.add(cb.isNull(root.get(Attachment_.FOLDER_ID)));
+        } else if (Objects.nonNull(filter.getFolderId())) {
+            predicates.add(cb.equal(root.get(Attachment_.FOLDER_ID), filter.getFolderId()));
         }
         if (Objects.nonNull(filter.getContentHash())) {
             predicates.add(cb.equal(root.get(Attachment_.CONTENT_HASH), filter.getContentHash()));

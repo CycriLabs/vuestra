@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
+import java.util.UUID;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -41,4 +43,9 @@ public class AttachmentsFilterRequestDTO extends PageRequestDTO {
      */
     private String fileType;
     private String contentHash;
+    private UUID folderId;
+    /**
+     * If true, only attachments without folder are returned.
+     */
+    private boolean unfiled;
 }

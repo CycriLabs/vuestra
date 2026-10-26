@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.validation.constraints.Size;
 
@@ -33,4 +34,12 @@ public class UpdateAttachmentDTO {
      * If given, the tags replace all tags of the attachment.
      */
     private List<String> tags;
+    /**
+     * Folder to move the attachment to.
+     */
+    private UUID folderId;
+    /**
+     * If set, the attachment is removed from its folder.
+     */
+    private boolean clearFolder;
 }

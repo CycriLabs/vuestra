@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -49,6 +50,7 @@ public class Attachment extends BaseEntity {
     @Enumerated(EnumType.STRING)
     private DocumentType documentType;
     private String contentHash;
+    private UUID folderId;
 
     @BatchSize(size = 100)
     @ElementCollection

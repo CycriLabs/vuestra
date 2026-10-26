@@ -38,6 +38,10 @@ public class AttachmentDTO extends BaseDTO {
      * content.
      */
     private String contentHash;
+    /**
+     * Folder the attachment is filed in, if any.
+     */
+    private UUID folderId;
 
     /**
      * List of entity links associated with this attachment.
