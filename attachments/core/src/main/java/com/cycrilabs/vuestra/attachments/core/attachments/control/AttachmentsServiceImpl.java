@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.attachments.core.attachments.control;
 import java.io.BufferedOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -18,8 +19,10 @@ import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsSer
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
@@ -27,6 +30,7 @@ import com.cycrilabs.vuestra.attachments.core.attachments.boundary.AttachmentsRe
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink;
+import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentVersion;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -56,6 +60,8 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         attachment.setFileType(payload.getMimeType());
         attachment.setDescription(blankToNull(payload.getDescription()));
         attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
+        attachment.setContentCreator(attachment.getCreator());
+        attachment.setContentCreated(LocalDateTime.now());
 
         // Handle entity links
         if (payload.getEntityLinks() != null && !payload.getEntityLinks().isEmpty()) {
@@ -194,6 +200,55 @@ public class AttachmentsServiceImpl implements AttachmentsService {
     }
 
     @Override
+    public AttachmentDTO saveVersion(final UUID id, final InputStream content,
+            final CreateAttachmentVersionDTO payload) throws DataNotFoundException {
+        final Attachment attachment = findAttachment(id);
+
+        repository.createVersionFromContent(attachment);
+        repository.findByAttachment(attachment)
+                .setBinaryData(BlobProxy.generateProxy(content, payload.getSize()));
+
+        attachment.setVersion(attachment.getVersion() + 1);
+        attachment.setOriginalName(payload.getOriginalName());
+        attachment.setFileType(payload.getMimeType());
+        attachment.setSize(payload.getSize());
+        attachment.setContentHash(payload.getContentHash());
+        attachment.setContentCreator(payload.getCreator() != null
+                                     ? payload.getCreator()
+                                     : authenticatedUser.getCreator());
+        attachment.setContentCreated(LocalDateTime.now());
+        return mapper.toDTO(attachment);
+    }
+
+    @Override
+    public List<AttachmentVersionDTO> readVersions(final UUID id) throws DataNotFoundException {
+        return repository.findVersions(findAttachment(id))
+                .stream()
+                .map(mapper::toDTO)
+                .toList();
+    }
+
+    @Override
+    public AttachmentVersionDTO loadVersion(final UUID id, final int version)
+            throws DataNotFoundException {
+        return mapper.toDTO(findVersion(id, version));
+    }
+
+    @Override
+    public void getVersionStream(final UUID id, final int version,
+            final OutputStream outputStream) throws DataNotFoundException {
+        final AttachmentVersion attachmentVersion = findVersion(id, version);
+        try (final BufferedOutputStream bufferedOutputStream = new BufferedOutputStream(
+                outputStream);
+                final InputStream contentStream = attachmentVersion.getBinaryData()
+                        .getBinaryStream()) {
+            contentStream.transferTo(bufferedOutputStream);
+        } catch (final Exception e) {
+            throw new InternalServerErrorException(e);
+        }
+    }
+
+    @Override
     public List<TagDTO> readTags(final String businessModule) {
         return repository.findTags(businessModule);
     }
@@ -201,6 +256,20 @@ public class AttachmentsServiceImpl implements AttachmentsService {
     @Override
     public AttachmentStatisticsDTO readStatistics(final String businessModule) {
         return AttachmentStatistics.of(repository.findStatisticGroups(businessModule));
+    }
+
+    private Attachment findAttachment(final UUID id) throws DataNotFoundException {
+        final Attachment attachment = repository.findById(id);
+        if (attachment == null) {
+            throw new DataNotFoundException("Attachment not found");
+        }
+        return attachment;
+    }
+
+    private AttachmentVersion findVersion(final UUID id, final int version)
+            throws DataNotFoundException {
+        return repository.findVersion(findAttachment(id), version)
+                .orElseThrow(() -> new DataNotFoundException("Attachment version not found"));
     }
 
     private static String blankToNull(final String value) {

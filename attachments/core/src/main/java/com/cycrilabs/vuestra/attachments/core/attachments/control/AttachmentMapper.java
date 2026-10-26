@@ -10,15 +10,19 @@ import org.mapstruct.NullValuePropertyMappingStrategy;
 import org.mapstruct.ReportingPolicy;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
+import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentVersion;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         unmappedSourcePolicy = ReportingPolicy.IGNORE,
         uses = { AttachmentEntityLinkMapper.class })
 public interface AttachmentMapper {
     AttachmentDTO toDTO(final Attachment entity);
+
+    AttachmentVersionDTO toDTO(final AttachmentVersion entity);
 
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
@@ -29,6 +33,9 @@ public interface AttachmentMapper {
             @Mapping(target = "size", ignore = true),
             @Mapping(target = "entityLinks", ignore = true),
             @Mapping(target = "tags", ignore = true),
+            @Mapping(target = "version", ignore = true),
+            @Mapping(target = "contentCreator", ignore = true),
+            @Mapping(target = "contentCreated", ignore = true),
     })
     Attachment fromDTO(final CreateAttachmentDTO dto);
 
@@ -48,6 +55,9 @@ public interface AttachmentMapper {
             @Mapping(target = "contentHash", ignore = true),
             @Mapping(target = "tags", ignore = true),
             @Mapping(target = "folderId", ignore = true),
+            @Mapping(target = "version", ignore = true),
+            @Mapping(target = "contentCreator", ignore = true),
+            @Mapping(target = "contentCreated", ignore = true),
     })
     void patchDTO(final UpdateAttachmentDTO dto, @MappingTarget final Attachment entity);
 }
