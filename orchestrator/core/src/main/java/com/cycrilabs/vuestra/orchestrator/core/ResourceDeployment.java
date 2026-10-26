@@ -67,6 +67,8 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/update-valuation.bpmn")
                 .addClasspathResource("bpmn-7/blog/create-blog-post.bpmn")
                 .addClasspathResource("bpmn-7/blog/create-blog-post-comment.bpmn")
+                .addClasspathResource("bpmn-7/documents/delete-document.bpmn")
+                .addClasspathResource("bpmn-7/documents/update-document.bpmn")
                 .addClasspathResource("bpmn-7/notes/create-note.bpmn")
                 .addClasspathResource("bpmn-7/notes/update-note.bpmn")
                 .addClasspathResource("bpmn-7/notes/delete-note.bpmn")
