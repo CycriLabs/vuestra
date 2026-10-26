@@ -112,17 +112,6 @@ class AlphaVantageDividendDataProviderTest {
     }
 
     @Test
-    void mapsTheTickerToTheSymbolOfItsExchange() {
-        assertThat(AlphaVantageDividendDataProvider.symbol(IBM)).contains("IBM");
-        assertThat(AlphaVantageDividendDataProvider.symbol(
-                new InstrumentIdentity("TSCO", "XLON", null))).contains("TSCO.LON");
-        assertThat(AlphaVantageDividendDataProvider.symbol(
-                new InstrumentIdentity(" msft ", null, null))).contains("MSFT");
-        assertThat(AlphaVantageDividendDataProvider.symbol(
-                new InstrumentIdentity("ALV", "XFRA", null))).isEmpty();
-    }
-
-    @Test
     void reportsAnExhaustedQuotaAsRateLimit() {
         gateway.response = "rate-limit.json";
 

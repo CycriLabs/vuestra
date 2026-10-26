@@ -1,15 +1,11 @@
 package com.cycrilabs.vuestra.accounting.core.dividends.alphavantage.control;
 
-import static java.util.Map.entry;
-
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -24,6 +20,7 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendRateLimitEx
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendStatus;
 import com.cycrilabs.vuestra.accounting.core.alphavantage.control.AlphaVantageException;
 import com.cycrilabs.vuestra.accounting.core.alphavantage.control.AlphaVantageGateway;
+import com.cycrilabs.vuestra.accounting.core.alphavantage.control.AlphaVantageSymbols;
 import com.cycrilabs.vuestra.accounting.core.dividends.control.DividendDataProvider;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 
@@ -43,18 +40,6 @@ public class AlphaVantageDividendDataProvider implements DividendDataProvider {
     public static final String ID = "alpha-vantage";
     static final String FUNCTION = "DIVIDENDS";
     private static final String NONE = "None";
-
-    /**
-     * Suffix Alpha Vantage expects after the ticker of a listing, by the operating MIC of its
-     * exchange; US listings have none. Securities of other exchanges are not looked up, so a
-     * foreign listing is never mistaken for a US listing of the same ticker.
-     */
-    private static final Map<String, String> TICKER_SUFFIXES = Map.ofEntries(
-            entry("XNAS", ""), entry("XNYS", ""), entry("XASE", ""), entry("ARCX", ""),
-            entry("BATS", ""), entry("OTCM", ""),
-            entry("XETR", ".DEX"), entry("XLON", ".LON"), entry("XTSE", ".TRT"),
-            entry("XTSX", ".TRV"), entry("XBOM", ".BSE"), entry("XSHG", ".SHH"),
-            entry("XSHE", ".SHZ"));
 
     private final AlphaVantageGateway gateway;
     private final Clock clock;
@@ -82,7 +67,7 @@ public class AlphaVantageDividendDataProvider implements DividendDataProvider {
     @Override
     public List<DividendEventDTO> dividends(final InstrumentIdentity identity,
             final LocalDate since) {
-        final Optional<String> symbol = symbol(identity);
+        final Optional<String> symbol = AlphaVantageSymbols.symbol(identity);
         if (symbol.isEmpty()) {
             Log.debugf("Alpha Vantage has no dividends of %s on %s", identity.ticker(),
                     identity.exchangeOperatingMic());
@@ -98,22 +83,6 @@ public class AlphaVantageDividendDataProvider implements DividendDataProvider {
             throw new DividendDataUnavailableException(e.getMessage(), e);
         }
         return toEvents(symbol.get(), response, since, LocalDate.now(clock));
-    }
-
-    /**
-     * The Alpha Vantage symbol of a security, e.g. {@code IBM} for IBM on the NYSE or
-     * {@code TSCO.LON} for Tesco in London; empty for listings of other exchanges. Tickers
-     * without exchange are used as they are, so a security can also be created with the Alpha
-     * Vantage symbol as ticker.
-     */
-    static Optional<String> symbol(final InstrumentIdentity identity) {
-        final String ticker = identity.ticker().trim().toUpperCase(Locale.ROOT);
-        if (identity.exchangeOperatingMic() == null) {
-            return Optional.of(ticker);
-        }
-        return Optional.ofNullable(TICKER_SUFFIXES.get(
-                        identity.exchangeOperatingMic().toUpperCase(Locale.ROOT)))
-                .map(suffix -> ticker + suffix);
     }
 
     /**
