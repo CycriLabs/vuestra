@@ -36,6 +36,11 @@ import io.quarkus.logging.Log;
  * {@code "None"}, an unknown symbol as an empty object. Without an API key, the provider is not
  * available.
  * <p>
+ * The upcoming announcements are added from the {@link AlphaVantageEarningsCalendar earnings
+ * calendar}, which also tells the currency of the estimate. An announcement of the calendar
+ * replaces the quarter of the same last day of {@code EARNINGS} unless that is reported already,
+ * since the calendar has the current date and estimate.
+ * <p>
  * Alpha Vantage covers US listings, including the ADRs of foreign companies, see
  * {@link AlphaVantageSymbols}; the free API key allows 25 requests per day (checked in October
  * 2026).
@@ -47,15 +52,19 @@ public class AlphaVantageEarningsDataProvider implements EarningsDataProvider {
     private static final String NONE = "None";
 
     private final AlphaVantageGateway gateway;
+    private final AlphaVantageEarningsCalendar calendar;
     private final Clock clock;
 
     @Inject
-    public AlphaVantageEarningsDataProvider(final AlphaVantageGateway gateway) {
-        this(gateway, Clock.systemDefaultZone());
+    public AlphaVantageEarningsDataProvider(final AlphaVantageGateway gateway,
+            final AlphaVantageEarningsCalendar calendar) {
+        this(gateway, calendar, Clock.systemDefaultZone());
     }
 
-    AlphaVantageEarningsDataProvider(final AlphaVantageGateway gateway, final Clock clock) {
+    AlphaVantageEarningsDataProvider(final AlphaVantageGateway gateway,
+            final AlphaVantageEarningsCalendar calendar, final Clock clock) {
         this.gateway = gateway;
+        this.calendar = calendar;
         this.clock = clock;
     }
 
@@ -84,7 +93,35 @@ public class AlphaVantageEarningsDataProvider implements EarningsDataProvider {
         } catch (final AlphaVantageException e) {
             throw unavailable(e);
         }
-        return toEvents(symbol.get(), response, since, LocalDate.now(clock));
+        final List<EarningsEventDTO> events = new ArrayList<>(
+                toEvents(symbol.get(), response, since, LocalDate.now(clock)));
+        calendar.upcoming(symbol.get())
+                .stream()
+                .filter(upcoming -> !upcoming.getAnnouncementDate().isBefore(since))
+                .forEach(upcoming -> add(events, upcoming));
+        return events;
+    }
+
+    /**
+     * Adds an announcement of the calendar to the events of {@code EARNINGS}: it replaces the
+     * event of the same quarter unless that is reported, keeping its estimate if the calendar
+     * has none.
+     */
+    static void add(final List<EarningsEventDTO> events, final EarningsEventDTO upcoming) {
+        for (int i = 0; i < events.size(); i++) {
+            final EarningsEventDTO event = events.get(i);
+            if (event.getFiscalPeriodEnd() != null
+                    && event.getFiscalPeriodEnd().equals(upcoming.getFiscalPeriodEnd())) {
+                if (event.getReportedEps() == null) {
+                    if (upcoming.getEstimatedEps() == null) {
+                        upcoming.setEstimatedEps(event.getEstimatedEps());
+                    }
+                    events.set(i, upcoming);
+                }
+                return;
+            }
+        }
+        events.add(upcoming);
     }
 
     static EarningsDataUnavailableException unavailable(final AlphaVantageException e) {
