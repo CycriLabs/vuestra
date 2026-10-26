@@ -50,4 +50,7 @@ public interface AccountingCommandResource {
 
     @Path("dividends")
     DividendsCommandResource dividends();
+
+    @Path("earnings")
+    EarningsCommandResource earnings();
 }
