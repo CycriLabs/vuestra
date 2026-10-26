@@ -19,7 +19,7 @@ import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
 
 /**
  * Stores uploaded files as attachments. The content is streamed from the uploaded file instead of
- * being read into memory.
+ * being read into memory; its SHA-256 hash is stored to find attachments with the same content.
  */
 @RequiredArgsConstructor
 @RequestScoped
@@ -53,6 +53,7 @@ public class AttachmentUploadController {
         metaData.setMimeType(firstNonBlank(file.mimeType(), metaData.getMimeType(),
                 MediaType.APPLICATION_OCTET_STREAM));
         metaData.setSize(Long.valueOf(file.size()));
+        metaData.setContentHash(ContentHashes.sha256(file));
 
         // the attachments service stores the content within its own transaction, so the stream
         // is consumed before it is closed

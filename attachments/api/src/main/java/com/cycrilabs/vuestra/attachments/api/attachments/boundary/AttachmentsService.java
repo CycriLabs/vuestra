@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatisticsDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
@@ -26,6 +27,11 @@ public interface AttachmentsService {
 
     AttachmentDTO updateMetadata(UUID id, UpdateAttachmentDTO payload) throws DataNotFoundException,
             InvalidStatusTransition;
+
+    /**
+     * Checks whether the attachment may change from its current status to the given one.
+     */
+    boolean isValidStatusTransition(UUID id, AttachmentStatus status) throws DataNotFoundException;
 
     void getAttachmentStream(UUID id, OutputStream outputStream) throws DataNotFoundException;
 

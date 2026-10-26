@@ -109,6 +109,12 @@ public class AttachmentsServiceImpl implements AttachmentsService {
     }
 
     @Override
+    public boolean isValidStatusTransition(final UUID id, final AttachmentStatus status)
+            throws DataNotFoundException {
+        return transitionValidator.isValidTransition(findAttachment(id), status);
+    }
+
+    @Override
     public void getAttachmentStream(final UUID id, final OutputStream outputStream)
             throws DataNotFoundException {
         final Attachment attachment = repository.findById(id);
