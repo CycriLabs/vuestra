@@ -7,6 +7,7 @@ import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsRe
 import com.cycrilabs.vuestra.accounting.client.rest.budgets.boundary.BudgetsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.categories.boundary.CategoriesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.dividends.boundary.DividendsResource;
+import com.cycrilabs.vuestra.accounting.client.rest.earnings.boundary.EarningsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.exchangerates.boundary.ExchangeRatesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.institutions.boundary.InstitutionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.investments.boundary.AccountTradesResource;
@@ -73,6 +74,9 @@ public interface Resources {
 
     @Path("dividends")
     DividendsResource dividends();
+
+    @Path("earnings")
+    EarningsResource earnings();
 
     @Path("market-data")
     MarketDataResource marketData();
