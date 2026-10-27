@@ -48,4 +48,8 @@ public class AttachmentsFilterRequestDTO extends PageRequestDTO {
      * If true, only attachments without folder are returned.
      */
     private boolean unfiled;
+    /**
+     * If true, only attachments without document type are returned.
+     */
+    private boolean unclassified;
 }

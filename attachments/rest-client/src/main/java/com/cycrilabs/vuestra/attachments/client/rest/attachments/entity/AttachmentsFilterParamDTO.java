@@ -58,4 +58,9 @@ public class AttachmentsFilterParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("unfiled")
     private boolean unfiled;
+    /**
+     * If {@code true}, only attachments without document type are returned.
+     */
+    @QueryParam("unclassified")
+    private boolean unclassified;
 }

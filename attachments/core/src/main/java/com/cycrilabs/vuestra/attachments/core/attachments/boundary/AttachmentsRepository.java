@@ -219,7 +219,9 @@ public class AttachmentsRepository {
             predicates.add(cb.equal(root.get(Attachment_.BUSINESS_MODULE),
                     filter.getOwningModule()));
         }
-        if (Objects.nonNull(filter.getDocumentType())) {
+        if (filter.isUnclassified()) {
+            predicates.add(cb.isNull(root.get(Attachment_.DOCUMENT_TYPE)));
+        } else if (Objects.nonNull(filter.getDocumentType())) {
             predicates.add(cb.equal(root.get(Attachment_.DOCUMENT_TYPE),
                     filter.getDocumentType()));
         }

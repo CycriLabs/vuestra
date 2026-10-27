@@ -36,6 +36,11 @@ public class DocumentsFilterParamDTO extends ListRequestParamDTO {
     @QueryParam("unfiled")
     private boolean unfiled;
     /**
+     * If {@code true}, only documents without document type are returned.
+     */
+    @QueryParam("unclassified")
+    private boolean unclassified;
+    /**
      * Only documents with this status are returned; deleted documents are only returned with
      * status {@link AttachmentStatus#DELETED}.
      */

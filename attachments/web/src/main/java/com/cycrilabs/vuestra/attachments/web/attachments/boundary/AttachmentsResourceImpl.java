@@ -50,6 +50,7 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
                         .contentHash(filter.getContentHash())
                         .folderId(filter.getFolderId())
                         .unfiled(filter.isUnfiled())
+                        .unclassified(filter.isUnclassified())
                         .build());
     }
 
