@@ -39,6 +39,7 @@ public class DocumentsQueryResourceImpl implements DocumentsQueryResource {
                 .tag(filter.getTag())
                 .folderId(filter.getFolderId())
                 .unfiled(filter.isUnfiled())
+                .unclassified(filter.isUnclassified())
                 .status(filter.getStatus())
                 .fileType(filter.getFileType())
                 .contentHash(filter.getContentHash())
