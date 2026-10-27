@@ -7,7 +7,6 @@ import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
  * Documents are attachments of the business module {@link BusinessModule#DOCUMENTS}.
  */
 public final class DocumentConstants {
-    public static final String BUSINESS_TYPE = "DOCUMENT";
     /**
      * Maximum size of a document in bytes (100 MB).
      */

@@ -12,7 +12,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.folders.boundary.DocumentFoldersService;
-import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.DocumentConstants;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessEntity;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.AttachmentUploadController;
@@ -35,7 +35,7 @@ public class DocumentsAttachmentController {
             final UploadedFile attachment) {
         final CreateAttachmentDTO metaData = new CreateAttachmentDTO();
         metaData.setBusinessModule(BusinessModule.DOCUMENTS.name());
-        metaData.setBusinessType(DocumentConstants.BUSINESS_TYPE);
+        metaData.setBusinessType(BusinessEntity.DOCUMENT.name());
         metaData.setStatus(AttachmentStatus.DRAFT);
         metaData.setCreator(authenticatedUser.getEmail());
         if (requestPayload != null) {
