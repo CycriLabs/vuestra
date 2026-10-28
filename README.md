@@ -27,3 +27,12 @@ migrations and dev seed data, additionally activate the `reset` profile:
 ```bash
 mvn -pl platform-app -am quarkus:dev -Dquarkus.profile=dev,reset
 ```
+
+## License
+
+Vuestra is licensed under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+
+You are free to use, modify, and distribute Vuestra. If you distribute a modified version, or let
+users interact with it over a network, you must make the complete source code of your version
+available under the same license. Improvements are welcome back in this repository, see
+[Contributing](.github/CONTRIBUTING.md).
