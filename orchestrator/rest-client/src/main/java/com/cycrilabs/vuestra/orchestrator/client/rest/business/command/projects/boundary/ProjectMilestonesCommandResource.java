@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -34,7 +35,7 @@ public interface ProjectMilestonesCommandResource {
             @BeanParam final ExecutionParamDTO executionParams
     );
 
-    @POST
+    @DELETE
     @Path("{milestoneId}")
     ProcessResponseDTO<String> delete(@PathParam("milestoneId") final UUID milestoneId);
 }
