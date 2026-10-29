@@ -133,8 +133,11 @@ public class TransactionsRepository {
                 .orderBy(createOrderByClauses(cb, root, filterParams));
 
         final TypedQuery<Transaction> query = entityManager.createQuery(cq);
-        query.setFirstResult(filterParams.getSkip().intValue());
-        if (filterParams.getTop().intValue() > 0) {
+        if (filterParams.getSkip() != null) {
+            query.setFirstResult(filterParams.getSkip().intValue());
+        }
+        // no top means no limit, e.g. for the chart data of an account
+        if (filterParams.getTop() != null && filterParams.getTop().intValue() > 0) {
             query.setMaxResults(filterParams.getTop().intValue());
         }
         return query.getResultList();
