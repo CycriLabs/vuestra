@@ -24,6 +24,10 @@ public interface TransfersService {
 
     void confirm(UUID id, ConfirmTransferDTO payload) throws DataNotFoundException;
 
+    /**
+     * Rejects a pending transfer: removes it, resets both transactions to standard and
+     * remembers the pair so that the matching does not suggest it again.
+     */
     void reject(UUID id) throws DataNotFoundException;
 
     /**

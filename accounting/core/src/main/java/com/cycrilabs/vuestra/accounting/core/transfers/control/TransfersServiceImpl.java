@@ -131,6 +131,9 @@ public class TransfersServiceImpl implements TransfersService {
     @Override
     public void reject(final UUID id) throws DataNotFoundException {
         final Transfer transfer = repository.findById(id);
+        if (transfer.getStatus() != TransferStatus.PENDING) {
+            throw new InvalidTransferException("Only pending transfers can be rejected");
+        }
         repository.persistRejection(transfer);
         transfer.getOutflowTransaction().setKind(TransactionKind.STANDARD);
         transfer.getInflowTransaction().setKind(TransactionKind.STANDARD);
