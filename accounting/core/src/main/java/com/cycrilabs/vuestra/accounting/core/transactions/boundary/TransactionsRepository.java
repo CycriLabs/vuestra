@@ -2,7 +2,9 @@ package com.cycrilabs.vuestra.accounting.core.transactions.boundary;
 
 import static java.util.function.Predicate.not;
 
+import java.math.BigDecimal;
 import java.text.MessageFormat;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -35,6 +38,7 @@ import com.cycrilabs.vuestra.accounting.core.categories.entity.Category_;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry_;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
+import com.cycrilabs.vuestra.accounting.core.transactions.control.TransactionTotalsCalculator.DailySum;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
@@ -154,6 +158,39 @@ public class TransactionsRepository {
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * Sums the negative and positive amounts of all transactions matching the filter per currency
+     * and day; paging and sorting are ignored.
+     */
+    public List<DailySum> sumByFilter(final TransactionsFilterDTO filterParams) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<Tuple> query = cb.createTupleQuery();
+        final Root<Transaction> root = query.from(Transaction.class);
+
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, null);
+        final Expression<BigDecimal> amount = root.get(Entry_.amount);
+        final Expression<BigDecimal> zero = cb.literal(BigDecimal.ZERO);
+        final Expression<String> currency = root.get(Entry_.currency);
+        final Expression<LocalDate> date = root.get(Entry_.date);
+        final Expression<BigDecimal> debit = cb.sum(
+                cb.<BigDecimal>selectCase().when(cb.lessThan(amount, zero), amount)
+                        .otherwise(zero));
+        final Expression<BigDecimal> credit = cb.sum(
+                cb.<BigDecimal>selectCase().when(cb.greaterThan(amount, zero), amount)
+                        .otherwise(zero));
+
+        query.multiselect(currency, date, debit, credit)
+                .where(predicates.toArray(Predicate[]::new))
+                .groupBy(currency, date);
+
+        return entityManager.createQuery(query)
+                .getResultList()
+                .stream()
+                .map(tuple -> new DailySum(tuple.get(currency), tuple.get(date),
+                        tuple.get(debit), tuple.get(credit)))
+                .toList();
     }
 
     public List<Transaction> findByFilter(final TransactionsFilterDTO filterParams) {

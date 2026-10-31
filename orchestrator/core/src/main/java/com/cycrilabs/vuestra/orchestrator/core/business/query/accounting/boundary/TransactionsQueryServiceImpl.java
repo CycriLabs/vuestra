@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.TransactionsQueryService;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -18,5 +19,10 @@ public class TransactionsQueryServiceImpl implements TransactionsQueryService {
     @Override
     public ListDTO<TransactionDTO> read(final TransactionsFilterDTO filterParams) {
         return service.read(filterParams);
+    }
+
+    @Override
+    public TransactionTotalsDTO totals(final TransactionsFilterDTO filterParams) {
+        return service.totals(filterParams);
     }
 }
