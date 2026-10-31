@@ -9,10 +9,12 @@ import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidStatusTransitionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.TransactionsResource;
@@ -29,14 +31,16 @@ public class TransactionsResourceImpl implements TransactionsResource {
 
     @Override
     public ListDTO<TransactionDTO> readAll(final TransactionsFilterParamDTO filterParams) {
-        return controller.read(
-                ListRequestParamMapper.apply(TransactionsFilterDTO.builder(), filterParams)
-                        .startDate(filterParams.getStartDate())
-                        .endDate(filterParams.getEndDate())
-                        .category(filterParams.getCategory())
-                        .description(filterParams.getDescription())
-                        .status(filterParams.getStatus())
-                        .build());
+        return controller.read(toFilter(filterParams));
+    }
+
+    @Override
+    public TransactionTotalsDTO totals(final TransactionsFilterParamDTO filterParams) {
+        try {
+            return controller.totals(toFilter(filterParams));
+        } catch (final MissingExchangeRateException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     @Override
@@ -70,5 +74,15 @@ public class TransactionsResourceImpl implements TransactionsResource {
         } catch (final InvalidStatusTransitionException | InvalidTransactionException e) {
             throw new BadRequestException(e.getMessage());
         }
+    }
+
+    private static TransactionsFilterDTO toFilter(final TransactionsFilterParamDTO filterParams) {
+        return ListRequestParamMapper.apply(TransactionsFilterDTO.builder(), filterParams)
+                .startDate(filterParams.getStartDate())
+                .endDate(filterParams.getEndDate())
+                .category(filterParams.getCategory())
+                .description(filterParams.getDescription())
+                .status(filterParams.getStatus())
+                .build();
     }
 }

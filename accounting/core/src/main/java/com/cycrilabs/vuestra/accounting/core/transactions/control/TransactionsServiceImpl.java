@@ -18,11 +18,14 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactio
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
+import com.cycrilabs.vuestra.accounting.core.exchangerates.boundary.ExchangeRatesRepository;
+import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportingConfig;
 import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEngine;
 import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEvaluator;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
@@ -46,6 +49,8 @@ public class TransactionsServiceImpl implements TransactionsService {
     private final RequestExecutionContext requestExecutionContext;
     private final AccountBalanceSync balanceSync;
     private final RuleEngine ruleEngine;
+    private final ExchangeRatesRepository exchangeRatesRepository;
+    private final ReportingConfig reportingConfig;
 
     @Override
     public TransactionDTO create(final UUID accountId, final CreateTransactionDTO payload)
@@ -107,6 +112,12 @@ public class TransactionsServiceImpl implements TransactionsService {
                 .toList();
         final Long dataCount = repository.countByFilter(filterParams);
         return new ListDTO<>(data, dataCount);
+    }
+
+    @Override
+    public TransactionTotalsDTO totals(final TransactionsFilterDTO filterParams) {
+        return TransactionTotalsCalculator.calculate(repository.sumByFilter(filterParams),
+                exchangeRatesRepository.loadConverter(), reportingConfig.currency());
     }
 
     @Override

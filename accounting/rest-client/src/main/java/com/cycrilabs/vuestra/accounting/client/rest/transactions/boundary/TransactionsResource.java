@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
@@ -27,6 +28,14 @@ public interface TransactionsResource {
     @GET
     ListDTO<TransactionDTO> readAll(
             @BeanParam @Valid final TransactionsFilterParamDTO filterParams);
+
+    /**
+     * Debit and credit of all transactions matching the filter in the reporting currency; paging
+     * and sorting are ignored.
+     */
+    @GET
+    @Path("totals")
+    TransactionTotalsDTO totals(@BeanParam @Valid final TransactionsFilterParamDTO filterParams);
 
     @GET
     @Path("{id}")
