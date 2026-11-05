@@ -56,6 +56,10 @@
         </dependency>
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>notifications-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>persons-core</artifactId>
         </dependency>
         <dependency>

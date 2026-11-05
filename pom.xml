@@ -38,6 +38,7 @@
         <module>business-identifiers</module>
         <module>comments</module>
         <module>notes</module>
+        <module>notifications</module>
         <module>persons</module>
         <module>projects</module>
         <module>time-logs</module>
@@ -386,6 +387,19 @@
                 <version>${vuestra.platform.version}</version>
             </dependency>
             <!-- /Vuestra: Notes -->
+
+            <!-- Vuestra: Notifications -->
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>notifications-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>notifications-core</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <!-- /Vuestra: Notifications -->
 
             <!-- Vuestra: Persons -->
             <dependency>
