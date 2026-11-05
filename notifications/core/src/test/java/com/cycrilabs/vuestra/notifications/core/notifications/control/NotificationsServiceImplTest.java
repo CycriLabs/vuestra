@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class NotificationsServiceImplTest {
     @Test
     void createsADueNotificationPerChannel() {
         final List<Notification> result = NotificationsServiceImpl.notifications(
-                request("alice@example.com"), List.of(email, chat), NOW);
+                request("alice@example.com"), List.of(email, chat), Set.of(), NOW);
 
         assertThat(result).extracting(Notification::getChannel).containsExactly("email", "chat");
         assertThat(result).allSatisfy(notification -> {
@@ -56,8 +57,8 @@ class NotificationsServiceImplTest {
     void skipsChannelsThatCannotReachTheRecipient() {
         email.needsEmail = true;
 
-        final List<Notification> result =
-                NotificationsServiceImpl.notifications(request(null), List.of(email, chat), NOW);
+        final List<Notification> result = NotificationsServiceImpl.notifications(request(null),
+                List.of(email, chat), Set.of(), NOW);
 
         assertThat(result).extracting(Notification::getChannel).containsExactly("chat");
     }
@@ -65,6 +66,14 @@ class NotificationsServiceImplTest {
     @Test
     void createsNoNotificationWithoutChannels() {
         assertThat(NotificationsServiceImpl.notifications(request("alice@example.com"),
-                List.of(), NOW)).isEmpty();
+                List.of(), Set.of(), NOW)).isEmpty();
+    }
+
+    @Test
+    void skipsChannelsTheRecipientOptedOutOf() {
+        final List<Notification> result = NotificationsServiceImpl.notifications(
+                request("alice@example.com"), List.of(email, chat), Set.of("email"), NOW);
+
+        assertThat(result).extracting(Notification::getChannel).containsExactly("chat");
     }
 }

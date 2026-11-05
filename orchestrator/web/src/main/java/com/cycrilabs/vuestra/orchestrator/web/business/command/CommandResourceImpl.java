@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notifications.boundary.NotificationPreferencesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
@@ -28,6 +29,7 @@ public class CommandResourceImpl implements CommandResource {
     private final DocumentsCommandResource documentsResource;
     private final NotebooksCommandResource notebooksResource;
     private final NotesCommandResource notesResource;
+    private final NotificationPreferencesCommandResource notificationPreferencesResource;
     private final OrganizationsCommandResource organizationsResource;
     private final PersonsCommandResource personsResource;
     private final ProjectsCommandResource projectsResource;
@@ -67,6 +69,11 @@ public class CommandResourceImpl implements CommandResource {
     @Override
     public NotesCommandResource notes() {
         return notesResource;
+    }
+
+    @Override
+    public NotificationPreferencesCommandResource notificationPreferences() {
+        return notificationPreferencesResource;
     }
 
     @Override

@@ -80,6 +80,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/notes/create-notebook.bpmn")
                 .addClasspathResource("bpmn-7/notes/update-notebook.bpmn")
                 .addClasspathResource("bpmn-7/notes/delete-notebook.bpmn")
+                .addClasspathResource("bpmn-7/notifications/update-notification-preferences.bpmn")
                 .addClasspathResource("bpmn-7/persons/add-organization-employee.bpmn")
                 .addClasspathResource("bpmn-7/persons/archive-organization.bpmn")
                 .addClasspathResource("bpmn-7/persons/cancel-desk-booking.bpmn")

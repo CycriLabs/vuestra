@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.b
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notifications.boundary.NotificationPreferencesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.persons.boundary.PersonsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.ProfileQueryResource;
@@ -47,6 +48,9 @@ public interface QueryResource {
 
     @Path("notes")
     NotesQueryResource notes();
+
+    @Path("notification-preferences")
+    NotificationPreferencesQueryResource notificationPreferences();
 
     @Path("organizations")
     OrganizationsQueryResource organizations();
