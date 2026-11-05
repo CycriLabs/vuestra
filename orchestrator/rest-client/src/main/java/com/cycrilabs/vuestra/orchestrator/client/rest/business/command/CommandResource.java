@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notes.boundary.NotesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notifications.boundary.NotificationPreferencesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.persons.boundary.PersonsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.profile.boundary.UserDashboardsCommandResource;
@@ -36,6 +37,9 @@ public interface CommandResource {
 
     @Path("notes")
     NotesCommandResource notes();
+
+    @Path("notification-preferences")
+    NotificationPreferencesCommandResource notificationPreferences();
 
     @Path("organizations")
     OrganizationsCommandResource organizations();

@@ -68,6 +68,10 @@
             <artifactId>notes-api</artifactId>
         </dependency>
         <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>notifications-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.cycrilabs.vuestra</groupId>
             <artifactId>persons-api</artifactId>
         </dependency>
