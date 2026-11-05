@@ -8,6 +8,7 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeskBookingNotifications;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -22,6 +23,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskCreateDeskBooking extends ServiceTask {
     private final FloorPlansService floorPlansService;
+    private final DeskBookingNotifications deskBookingNotifications;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
@@ -44,8 +46,15 @@ public class TaskCreateDeskBooking extends ServiceTask {
         // also checked by the service there; the executing task checks them again under a lock
         requestExecutionContext.setValidateOnly(validateOnly);
 
-        final DeskBookingDTO booking = FloorPlanTaskErrors.reportAsValidationError(validateOnly,
-                () -> floorPlansService.createBooking(organizationId, payload));
+        final DeskBookingDTO booking =
+                FloorPlanTaskErrors.reportAsValidationError(validateOnly, () -> {
+                    final DeskBookingDTO created =
+                            floorPlansService.createBooking(organizationId, payload);
+                    if (!validateOnly) {
+                        deskBookingNotifications.bookingCreated(created);
+                    }
+                    return created;
+                });
         if (!validateOnly) {
             generalVariableAccessor.setProcessResult(booking);
         }

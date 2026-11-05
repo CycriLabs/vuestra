@@ -88,6 +88,10 @@
         </dependency>
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>notifications-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>orchestrator-api</artifactId>
         </dependency>
 
