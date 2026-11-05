@@ -8,8 +8,10 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeskBookingNotifications;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
@@ -17,6 +19,7 @@ import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 @Dependent
 public class TaskCancelDeskBooking extends ServiceTask {
     private final FloorPlansService floorPlansService;
+    private final DeskBookingNotifications deskBookingNotifications;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
@@ -29,7 +32,12 @@ public class TaskCancelDeskBooking extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         FloorPlanTaskErrors.reportAsValidationError(validateOnly, () -> {
+            // read before deleting, the notification describes the cancelled booking
+            final DeskBookingDTO booking = validateOnly ? null : floorPlansService.readBooking(id);
             floorPlansService.deleteBooking(id);
+            if (!validateOnly) {
+                deskBookingNotifications.bookingCancelled(booking);
+            }
             return null;
         });
     }
