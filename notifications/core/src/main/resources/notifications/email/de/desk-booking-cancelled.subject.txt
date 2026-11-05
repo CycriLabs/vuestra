@@ -1,0 +1,1 @@
+Buchung storniert: Platz {params.desk} am {params.date}

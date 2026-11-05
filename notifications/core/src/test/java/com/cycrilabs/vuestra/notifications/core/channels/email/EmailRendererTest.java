@@ -1,0 +1,102 @@
+package com.cycrilabs.vuestra.notifications.core.channels.email;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Locale;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationType;
+import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationDeliveryException;
+import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationMessage;
+
+class EmailRendererTest {
+    private final EmailRenderer renderer = new EmailRenderer(EmailTestSupport.engine());
+
+    @ParameterizedTest
+    @EnumSource(NotificationType.class)
+    void rendersEveryTypeInEveryLanguage(final NotificationType type) {
+        for (final Locale locale : new Locale[] { Locale.GERMAN, Locale.ENGLISH }) {
+            final RenderedEmail email = renderer.render(
+                    EmailTestSupport.deskBooking(type, "Alice Doe"), locale);
+
+            assertThat(email.subject()).isNotBlank().doesNotContain("\n");
+            assertThat(email.html()).contains("A-12");
+            assertThat(email.text()).contains("A-12");
+        }
+    }
+
+    @Test
+    void rendersABookingConfirmationInGerman() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe"), Locale.GERMAN);
+
+        assertThat(email.subject()).isEqualTo("Buchung bestätigt: Platz A-12 am 10. November 2026");
+        assertThat(email.text()).startsWith("Hallo Alice Doe,")
+                .contains("Datum: 10. November 2026, vormittags")
+                .contains("Organisation: Cycrilabs <GmbH>");
+    }
+
+    @Test
+    void rendersABookingCancellationInEnglish() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CANCELLED, "Alice Doe"), Locale.ENGLISH);
+
+        assertThat(email.subject()).isEqualTo("Booking cancelled: desk A-12 on November 10, 2026");
+        assertThat(email.text()).contains("November 10, 2026, in the morning");
+    }
+
+    @Test
+    void escapesTheHtmlBodyOnly() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe"), Locale.GERMAN);
+
+        assertThat(email.html()).contains("Cycrilabs &lt;GmbH&gt;").doesNotContain("<GmbH>");
+        assertThat(email.text()).contains("Cycrilabs <GmbH>");
+    }
+
+    @Test
+    void greetsWithoutNameIfTheNameIsUnknown() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, null), Locale.GERMAN);
+
+        assertThat(email.text()).startsWith("Hallo,");
+    }
+
+    @Test
+    void reportsAMissingParamAsDeliveryError() {
+        final NotificationMessage message = EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe");
+        final NotificationMessage withoutDesk = new NotificationMessage(message.id(),
+                message.type(), message.recipient(), message.organizationId(),
+                Map.of("date", "2026-11-10"));
+
+        assertThatThrownBy(() -> renderer.render(withoutDesk, Locale.GERMAN))
+                .isInstanceOf(NotificationDeliveryException.class)
+                .hasMessageStartingWith("Cannot render the email of DESK_BOOKING_CREATED");
+    }
+
+    @Test
+    void reportsAMissingLanguageAsDeliveryError() {
+        assertThatThrownBy(() -> renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe"), Locale.FRENCH))
+                .isInstanceOf(NotificationDeliveryException.class)
+                .hasMessage("The email template notifications/email/fr/desk-booking-created"
+                        + ".subject.txt does not exist");
+    }
+
+    @Test
+    void formatsDateParamsAndKeepsOthers() {
+        assertThat(EmailRenderer.params(Map.of("date", "2026-11-10", "endDate", "2026-11-12",
+                "desk", "2026-11-10", "startDate", "tomorrow"), Locale.GERMAN))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        "date", "10. November 2026",
+                        "endDate", "12. November 2026",
+                        "desk", "2026-11-10",
+                        "startDate", "tomorrow"));
+    }
+}

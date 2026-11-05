@@ -1,0 +1,1 @@
+Booking confirmed: desk {params.desk} on {params.date}
