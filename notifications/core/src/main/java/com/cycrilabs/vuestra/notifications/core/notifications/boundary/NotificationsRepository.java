@@ -25,14 +25,15 @@ public class NotificationsRepository {
     /**
      * Locks the pending notifications that are due, oldest first. Notifications locked by another
      * transaction, e.g. another instance of the application, are skipped, so each notification is
-     * sent by one instance only.
+     * sent by one instance only. Native, because JPQL cannot skip locked rows; {@code {h-schema}}
+     * is the default schema of the persistence unit, which native queries do not apply.
      *
      * @param limit the maximum number of notifications
      */
     @SuppressWarnings("unchecked")
     public List<Notification> lockDue(final Instant now, final int limit) {
         return entityManager.createNativeQuery("""
-                        SELECT * FROM notifications
+                        SELECT * FROM {h-schema}notifications
                         WHERE status = :status AND next_attempt_at <= :now
                         ORDER BY next_attempt_at
                         LIMIT :limit
