@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.organizations.boundary.OrganizationsCommandService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingSettingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.FloorPlansCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.OrganizationDeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationEmployeesCommandResource;
@@ -27,6 +28,7 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
     private final OrganizationEmployeesCommandResource employeesResource;
     private final FloorPlansCommandResource floorPlansResource;
     private final OrganizationDeskBookingsCommandResource deskBookingsResource;
+    private final DeskBookingSettingsCommandResource deskBookingSettingsResource;
     private final OrganizationsCommandService service;
 
     @Override
@@ -86,5 +88,10 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
     @Override
     public OrganizationDeskBookingsCommandResource deskBookings() {
         return deskBookingsResource;
+    }
+
+    @Override
+    public DeskBookingSettingsCommandResource deskBookingSettings() {
+        return deskBookingSettingsResource;
     }
 }

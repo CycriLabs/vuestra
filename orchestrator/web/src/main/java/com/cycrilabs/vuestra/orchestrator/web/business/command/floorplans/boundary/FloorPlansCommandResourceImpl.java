@@ -14,7 +14,9 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.FloorPlansCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.UploadedFiles;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
@@ -61,5 +63,19 @@ public class FloorPlansCommandResourceImpl implements FloorPlansCommandResource 
     @Override
     public void delete(final UUID organizationId, final UUID floorPlanId) {
         FloorPlanErrors.answer(() -> service.delete(organizationId, floorPlanId));
+    }
+
+    @Override
+    public ProcessResponseDTO<FloorPlanClosureDTO> createClosure(final UUID organizationId,
+            final UUID floorPlanId, final ProcessRequestDTO<CreateFloorPlanClosureDTO> request) {
+        return FloorPlanErrors.answer(
+                () -> service.createClosure(organizationId, floorPlanId, request));
+    }
+
+    @Override
+    public void deleteClosure(final UUID organizationId, final UUID floorPlanId,
+            final UUID closureId) {
+        FloorPlanErrors.answer(() -> service.deleteClosure(organizationId, floorPlanId,
+                closureId));
     }
 }

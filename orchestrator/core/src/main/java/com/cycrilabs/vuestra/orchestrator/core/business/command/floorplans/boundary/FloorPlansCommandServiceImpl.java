@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.boundary;
 
 import java.text.MessageFormat;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -18,16 +19,23 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.bounda
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.CreateFloorPlanClosureProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.CreateFloorPlanProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeleteFloorPlanClosureProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeleteFloorPlanProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanImageUploadController;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.SaveFloorPlanLayoutProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.UpdateDeskBookingSettingsProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.UpdateFloorPlanProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.organizations.boundary.OrganizationsCommandServiceImpl;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.boundary.OrganizationsService;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
@@ -96,6 +104,34 @@ public class FloorPlansCommandServiceImpl implements FloorPlansCommandService {
         requireAdmin(organizationId, floorPlanId);
         processStarter.startProcess(DeleteFloorPlanProcess.class,
                 variables(organizationId, floorPlanId));
+    }
+
+    @Override
+    public ProcessResponseDTO<FloorPlanClosureDTO> createClosure(final UUID organizationId,
+            final UUID floorPlanId, final ProcessRequestDTO<CreateFloorPlanClosureDTO> request)
+            throws DataNotFoundException {
+        requireAdmin(organizationId, floorPlanId);
+        return processStarter.startProcess(CreateFloorPlanClosureProcess.class, request,
+                variables(organizationId, floorPlanId));
+    }
+
+    @Override
+    public void deleteClosure(final UUID organizationId, final UUID floorPlanId,
+            final UUID closureId) throws DataNotFoundException {
+        requireAdmin(organizationId, floorPlanId);
+        final Map<String, Object> variables = new HashMap<>(variables(organizationId,
+                floorPlanId));
+        variables.put(FloorPlanProcessConstants.CLOSURE_ID, closureId);
+        processStarter.startProcess(DeleteFloorPlanClosureProcess.class, variables);
+    }
+
+    @Override
+    public ProcessResponseDTO<DeskBookingSettingsDTO> updateSettings(final UUID organizationId,
+            final ProcessRequestDTO<UpdateDeskBookingSettingsDTO> request)
+            throws DataNotFoundException {
+        requireAdmin(organizationId);
+        return processStarter.startProcess(UpdateDeskBookingSettingsProcess.class, request,
+                Map.of(FloorPlanProcessConstants.ORGANIZATION_ID, organizationId));
     }
 
     private OrganizationDTO requireAdmin(final UUID organizationId)
