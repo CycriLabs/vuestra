@@ -17,11 +17,17 @@ class DeskBookingsRequestParamMapperTest {
     @Test
     void shouldMapFilters() {
         final UUID organization = UUID.randomUUID();
+        final UUID floorPlan = UUID.randomUUID();
+        final UUID desk = UUID.randomUUID();
+        final UUID person = UUID.randomUUID();
         final DeskBookingsRequestParamDTO params = new DeskBookingsRequestParamDTO();
         params.setFrom(LocalDate.of(2026, 1, 1));
         params.setTo(LocalDate.of(2026, 3, 31));
         params.setStatus(DeskBookingStatus.COMPLETED);
         params.setOrganizations(Set.of(organization));
+        params.setFloorPlans(Set.of(floorPlan));
+        params.setDesks(Set.of(desk));
+        params.setPersons(Set.of(person));
         params.setSlots(Set.of(DeskBookingSlot.MORNING));
         params.setSearch("A-12");
 
@@ -32,6 +38,9 @@ class DeskBookingsRequestParamMapperTest {
         assertEquals(LocalDate.of(2026, 3, 31), request.getTo());
         assertEquals(DeskBookingStatus.COMPLETED, request.getStatus());
         assertEquals(Set.of(organization), request.getOrganizations());
+        assertEquals(Set.of(floorPlan), request.getFloorPlans());
+        assertEquals(Set.of(desk), request.getDesks());
+        assertEquals(Set.of(person), request.getPersons());
         assertEquals(Set.of(DeskBookingSlot.MORNING), request.getSlots());
         assertEquals("A-12", request.getSearch());
     }
@@ -58,6 +67,9 @@ class DeskBookingsRequestParamMapperTest {
         assertNull(request.getTo());
         assertNull(request.getStatus());
         assertNull(request.getOrganizations());
+        assertNull(request.getFloorPlans());
+        assertNull(request.getDesks());
+        assertNull(request.getPersons());
         assertNull(request.getSlots());
         assertNull(request.getSearch());
         assertEquals(Integer.valueOf(100), request.getTop());

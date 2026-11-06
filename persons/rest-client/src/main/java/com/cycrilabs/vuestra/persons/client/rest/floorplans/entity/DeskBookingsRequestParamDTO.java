@@ -46,12 +46,28 @@ public class DeskBookingsRequestParamDTO extends ListRequestParamDTO {
     @QueryParam("organization")
     private Set<UUID> organizations;
     /**
+     * Only bookings of desks of these floor plans.
+     */
+    @QueryParam("floorPlan")
+    private Set<UUID> floorPlans;
+    /**
+     * Only bookings of these desks.
+     */
+    @QueryParam("desk")
+    private Set<UUID> desks;
+    /**
+     * Only bookings of these persons.
+     */
+    @QueryParam("person")
+    private Set<UUID> persons;
+    /**
      * Only bookings for these slots.
      */
     @QueryParam("slot")
     private Set<DeskBookingSlot> slots;
     /**
-     * Case-insensitive search in the desk number and the floor plan name.
+     * Case-insensitive search in the desk number and the floor plan name, and in the name of the
+     * booking person when listing the bookings of an organization.
      */
     @QueryParam("search")
     private String search;

@@ -113,6 +113,12 @@ public interface FloorPlansResource {
     DeskBookingDTO readBooking(@PathParam("id") @NotNull final UUID id);
 
     @GET
+    @Path("bookings")
+    ListDTO<DeskBookingDTO> readOrganizationBookings(
+            @QueryParam("organizationId") @NotNull final UUID organizationId,
+            @BeanParam @Valid final DeskBookingsRequestParamDTO requestParams);
+
+    @GET
     @Path("bookings/mine")
     ListDTO<DeskBookingDTO> readMyBookings(
             @BeanParam @Valid final DeskBookingsRequestParamDTO requestParams);

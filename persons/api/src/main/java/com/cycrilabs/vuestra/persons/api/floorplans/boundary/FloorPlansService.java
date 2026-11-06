@@ -58,8 +58,10 @@ public interface FloorPlansService {
 
     /**
      * Deletes the floor plan with its desks and their bookings.
+     *
+     * @return the removed bookings from today on, so that their persons can be notified
      */
-    void deleteFloorPlan(UUID id) throws DataNotFoundException;
+    List<DeskBookingDTO> deleteFloorPlan(UUID id) throws DataNotFoundException;
 
     List<DeskDTO> readDesks(UUID floorPlanId) throws DataNotFoundException;
 
@@ -99,8 +101,9 @@ public interface FloorPlansService {
             throws DataNotFoundException;
 
     /**
-     * Books a desk of the organization for the current person; desks of other organizations are
-     * not found.
+     * Books a desk of the organization for the current person, or for the given employee if the
+     * current person is an admin or owner; desks of other organizations are not found. Booking
+     * for someone else is not limited by the booking window and the upcoming-booking limit.
      *
      * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
      *         with the violated booking rules, e.g. {@code DESK_ALREADY_BOOKED}
@@ -109,9 +112,17 @@ public interface FloorPlansService {
             throws DataNotFoundException;
 
     /**
-     * A booking of the current person; bookings of others are not found.
+     * A booking of the current person, or of an organization the current person administrates;
+     * other bookings are not found.
      */
     DeskBookingDTO readBooking(UUID id) throws DataNotFoundException;
+
+    /**
+     * Bookings of desks of the organization, filtered and paged by the request like
+     * {@link #readMyBookings(DeskBookingsRequestDTO)}; for admins and owners only.
+     */
+    ListDTO<DeskBookingDTO> readOrganizationBookings(UUID organizationId,
+            DeskBookingsRequestDTO request) throws DataNotFoundException;
 
     /**
      * Bookings of the current person across organizations, filtered and paged by the request.
@@ -121,7 +132,8 @@ public interface FloorPlansService {
     ListDTO<DeskBookingDTO> readMyBookings(DeskBookingsRequestDTO request);
 
     /**
-     * Cancels a booking of the current person that is not in the past.
+     * Cancels a booking that is not in the past: an own booking until the cancellation cutoff,
+     * or any booking of an organization the current person administrates.
      */
     void deleteBooking(UUID id) throws DataNotFoundException;
 }

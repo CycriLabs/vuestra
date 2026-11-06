@@ -27,6 +27,9 @@ public final class DeskBookingsRequestParamMapper {
                 .to(requestParams.getTo())
                 .status(requestParams.getStatus())
                 .organizations(requestParams.getOrganizations())
+                .floorPlans(requestParams.getFloorPlans())
+                .desks(requestParams.getDesks())
+                .persons(requestParams.getPersons())
                 .slots(requestParams.getSlots())
                 .search(requestParams.getSearch())
                 .build();

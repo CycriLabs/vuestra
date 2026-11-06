@@ -186,6 +186,17 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     }
 
     @Override
+    public ListDTO<DeskBookingDTO> readOrganizationBookings(final UUID organizationId,
+            final DeskBookingsRequestParamDTO requestParams) {
+        try {
+            return floorPlansController.readOrganizationBookings(organizationId,
+                    DeskBookingsRequestParamMapper.toDeskBookingsRequest(requestParams));
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
     public ListDTO<DeskBookingDTO> readMyBookings(
             final DeskBookingsRequestParamDTO requestParams) {
         return floorPlansController.readMyBookings(

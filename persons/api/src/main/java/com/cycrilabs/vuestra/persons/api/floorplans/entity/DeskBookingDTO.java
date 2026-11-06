@@ -24,4 +24,8 @@ public class DeskBookingDTO extends BaseDTO {
     private LocalDate date;
     private DeskBookingSlot slot;
     private BookingPersonDTO person;
+    /**
+     * The person who made the booking: the booker, or an admin booking on their behalf.
+     */
+    private BookingPersonDTO createdBy;
 }
