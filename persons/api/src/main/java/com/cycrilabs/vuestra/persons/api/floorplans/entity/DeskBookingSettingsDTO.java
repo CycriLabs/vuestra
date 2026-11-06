@@ -1,0 +1,28 @@
+package com.cycrilabs.vuestra.persons.api.floorplans.entity;
+
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Desk booking settings of an organization.
+ */
+@Getter
+@Setter
+public class DeskBookingSettingsDTO {
+    private UUID organizationId;
+    /**
+     * How many days ahead of today desks can be booked.
+     */
+    private int windowDays;
+    /**
+     * How many bookings from today on a person may have in the organization; 0 is unlimited.
+     */
+    private int maxUpcomingBookings;
+    /**
+     * How many days before the booking date own bookings can be cancelled at the latest; 0
+     * allows cancelling on the day itself.
+     */
+    private int cancellationCutoffDays;
+}

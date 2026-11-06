@@ -1,8 +1,11 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
 import java.text.MessageFormat;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,28 +20,36 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidOrganizationException;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
+import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingSettingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DesksRepository;
+import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlanClosuresRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingSettings;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlanClosure;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationAccess;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationsServiceImpl;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
@@ -61,13 +72,17 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
         FloorPlanVersionConflictException.class })
 public class FloorPlansServiceImpl implements FloorPlansService {
     public static final String DESK_HAS_UPCOMING_BOOKINGS = "DESK_HAS_UPCOMING_BOOKINGS";
+    public static final String CLOSURE_ENDS_BEFORE_START = "CLOSURE_ENDS_BEFORE_START";
 
     private final FloorPlanMapper floorPlanMapper;
     private final DeskMapper deskMapper;
     private final DeskBookingMapper deskBookingMapper;
+    private final FloorPlanClosureMapper floorPlanClosureMapper;
     private final FloorPlansRepository floorPlansRepository;
     private final DesksRepository desksRepository;
     private final DeskBookingsRepository deskBookingsRepository;
+    private final DeskBookingSettingsRepository deskBookingSettingsRepository;
+    private final FloorPlanClosuresRepository floorPlanClosuresRepository;
     private final PersonsRepository personsRepository;
     private final OrganizationAccess organizationAccess;
     private final RequestExecutionContext requestExecutionContext;
@@ -83,8 +98,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         entity.setOrganization(employment.getOrganization());
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
+        applyBookingRules(entity, dto.getBookableWeekdays(), dto.getCapacityPercent());
         floorPlansRepository.persist(entity);
-        return floorPlanMapper.toDTO(entity);
+        return toDTO(entity);
     }
 
     @Override
@@ -95,16 +111,22 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 organizationId);
         final Map<UUID, Long> deskCounts = floorPlansRepository.countDesks(
                 floorPlans.stream().map(FloorPlan::getId).toList());
+        final Map<UUID, List<FloorPlanClosureDTO>> closures = currentClosures(
+                floorPlans.stream().map(FloorPlan::getId).toList());
         final List<FloorPlanDTO> data = floorPlans.stream()
-                .map(floorPlan -> floorPlanMapper.toSummaryDTO(floorPlan,
-                        deskCounts.getOrDefault(floorPlan.getId(), 0L)))
+                .map(floorPlan -> {
+                    final FloorPlanDTO summary = floorPlanMapper.toSummaryDTO(floorPlan,
+                            deskCounts.getOrDefault(floorPlan.getId(), 0L));
+                    summary.setClosures(closures.getOrDefault(floorPlan.getId(), List.of()));
+                    return summary;
+                })
                 .toList();
         return new ListDTO<>(data, floorPlansRepository.countByOrganizationId(organizationId));
     }
 
     @Override
     public FloorPlanDTO readFloorPlan(final UUID id) throws DataNotFoundException {
-        return floorPlanMapper.toDTO(readAsMember(id));
+        return toDTO(readAsMember(id));
     }
 
     @Override
@@ -113,8 +135,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         final FloorPlan entity = readAsAdmin(id);
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
+        applyBookingRules(entity, dto.getBookableWeekdays(), dto.getCapacityPercent());
         floorPlansRepository.update(entity);
-        return floorPlanMapper.toDTO(entity);
+        return toDTO(entity);
     }
 
     @Override
@@ -136,7 +159,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .toList();
         requireNoUpcomingBookings(removedDesks);
         if (requestExecutionContext.isValidateOnly()) {
-            return floorPlanMapper.toDTO(floorPlan);
+            return toDTO(floorPlan);
         }
 
         for (final Desk desk : removedDesks) {
@@ -156,7 +179,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         floorPlan.setLayout(FloorPlanLayouts.normalize(dto.getLayout()));
         floorPlansRepository.update(floorPlan);
         floorPlan.getDesks().sort(Comparator.comparing(Desk::getDeskNumber));
-        return floorPlanMapper.toDTO(floorPlan);
+        return toDTO(floorPlan);
     }
 
     @Override
@@ -173,11 +196,78 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .toList();
     }
 
+    // Floor Plan Closures
+    @Override
+    public List<FloorPlanClosureDTO> readClosures(final UUID floorPlanId)
+            throws DataNotFoundException {
+        readAsMember(floorPlanId);
+        return floorPlanClosuresRepository.findByFloorPlanId(floorPlanId).stream()
+                .map(floorPlanClosureMapper::toDTO)
+                .toList();
+    }
+
+    @Override
+    public FloorPlanClosureDTO createClosure(final UUID floorPlanId,
+            final CreateFloorPlanClosureDTO dto) throws DataNotFoundException {
+        final FloorPlan floorPlan = readAsAdmin(floorPlanId);
+        if (dto.getUntil().isBefore(dto.getFrom())) {
+            throw new InvalidFloorPlanException(List.of(APIErrorDetailDTO.builder()
+                    .errorCode(CLOSURE_ENDS_BEFORE_START)
+                    .source("until")
+                    .detail("A closure cannot end before it starts.")
+                    .value(dto.getUntil())
+                    .build()));
+        }
+        final FloorPlanClosure entity = new FloorPlanClosure();
+        entity.setFloorPlan(floorPlan);
+        entity.setFrom(dto.getFrom());
+        entity.setUntil(dto.getUntil());
+        entity.setReason(dto.getReason() == null || dto.getReason().isBlank()
+                ? null : dto.getReason().strip());
+        floorPlanClosuresRepository.persist(entity);
+        return floorPlanClosureMapper.toDTO(entity);
+    }
+
+    @Override
+    public void deleteClosure(final UUID floorPlanId, final UUID closureId)
+            throws DataNotFoundException {
+        readAsAdmin(floorPlanId);
+        final FloorPlanClosure closure = floorPlanClosuresRepository.readById(closureId);
+        if (!closure.getFloorPlan().getId().equals(floorPlanId)) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No floor plan closure with given ID \"{0}\" found", closureId));
+        }
+        floorPlanClosuresRepository.delete(closure);
+    }
+
+    // Desk Booking Settings
+    @Override
+    public DeskBookingSettingsDTO readDeskBookingSettings(final UUID organizationId)
+            throws DataNotFoundException {
+        organizationAccess.requireMember(organizationId);
+        return toDTO(organizationId, settingsOf(organizationId));
+    }
+
+    @Override
+    public DeskBookingSettingsDTO updateDeskBookingSettings(final UUID organizationId,
+            final UpdateDeskBookingSettingsDTO dto) throws DataNotFoundException {
+        final Employment employment = organizationAccess.requireAdmin(organizationId);
+        OrganizationsServiceImpl.requireActive(employment.getOrganization());
+        final DeskBookingSettings settings = settingsOf(organizationId);
+        settings.setOrganization(employment.getOrganization());
+        settings.setWindowDays(dto.getWindowDays());
+        settings.setMaxUpcomingBookings(dto.getMaxUpcomingBookings());
+        settings.setCancellationCutoffDays(dto.getCancellationCutoffDays());
+        deskBookingSettingsRepository.save(settings);
+        return toDTO(organizationId, settings);
+    }
+
     // Desk Availability
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
             final LocalDate date) throws DataNotFoundException {
-        readAsMember(floorPlanId);
+        final FloorPlan floorPlan = readAsMember(floorPlanId);
+        final UUID organizationId = floorPlan.getOrganization().getId();
         final UUID currentPersonId = organizationAccess.currentPersonId().orElse(null);
         final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
@@ -188,13 +278,32 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                                         booking.getPerson().getId().equals(currentPersonId),
                                         deskBookingMapper.toPersonDTO(booking.getPerson())),
                                         Collectors.toList())));
-        final List<DeskAvailabilityDTO> desks = desksRepository.findByFloorPlanId(floorPlanId)
-                .stream()
-                .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
-                        desk.getDeskNumber(), desk.isActive(),
-                        bookingsByDesk.getOrDefault(desk.getId(), List.of())))
+        final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId);
+        final DeskBookingSettings settings = settingsOf(organizationId);
+        final LocalDate today = LocalDate.now();
+        final LocalDate windowEnd = today.plusDays(settings.getWindowDays());
+        final List<FloorPlanClosureDTO> closures = floorPlanClosuresRepository.findOverlapping(
+                        List.of(floorPlanId), date.isBefore(today) ? date : today,
+                        date.isAfter(windowEnd) ? date : windowEnd).stream()
+                .map(floorPlanClosureMapper::toDTO)
                 .toList();
-        return new FloorPlanAvailabilityDTO(date, deskBookingConfig.windowDays(), desks);
+        final int capacity = DeskBookingCapacity.capacity(
+                (int) desks.stream().filter(Desk::isActive).count(),
+                floorPlan.getCapacityPercent());
+        return new FloorPlanAvailabilityDTO(date, settings.getWindowDays(),
+                floorPlanMapper.weekdays(floorPlan.getBookableWeekdays()), closures,
+                DeskBookingCapacity.perSlot(capacity,
+                        deskBookingsRepository.countByFloorPlanAndDatePerSlot(floorPlanId, date)),
+                settings.getMaxUpcomingBookings(),
+                currentPersonId == null ? 0
+                        : deskBookingsRepository.countUpcoming(currentPersonId, organizationId,
+                                today),
+                settings.getCancellationCutoffDays(),
+                desks.stream()
+                        .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
+                                desk.getDeskNumber(), desk.isActive(),
+                                bookingsByDesk.getOrDefault(desk.getId(), List.of())))
+                        .toList());
     }
 
     // Desk Booking Management
@@ -216,7 +325,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         }
 
         DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
-                LocalDate.now(), deskBookingConfig.windowDays(), desk.isActive(),
+                LocalDate.now(), settingsOf(organizationId).getWindowDays(), desk.isActive(),
                 organizationAccess.isEmployed(floorPlan.getOrganization().getId(), personId,
                         dto.getDate()),
                 slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
@@ -320,6 +429,60 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         if (!errors.isEmpty()) {
             throw new InvalidFloorPlanException(errors);
         }
+    }
+
+    /**
+     * The floor plan with its closures that end today or later.
+     */
+    private FloorPlanDTO toDTO(final FloorPlan floorPlan) {
+        final FloorPlanDTO dto = floorPlanMapper.toDTO(floorPlan);
+        dto.setClosures(floorPlan.getId() == null ? List.of()
+                : currentClosures(List.of(floorPlan.getId()))
+                        .getOrDefault(floorPlan.getId(), List.of()));
+        return dto;
+    }
+
+    /**
+     * Closures of the floor plans that end today or later, per floor plan.
+     */
+    private Map<UUID, List<FloorPlanClosureDTO>> currentClosures(
+            final Collection<UUID> floorPlanIds) {
+        return floorPlanClosuresRepository.findEndingFrom(floorPlanIds, LocalDate.now())
+                .stream()
+                .map(floorPlanClosureMapper::toDTO)
+                .collect(Collectors.groupingBy(FloorPlanClosureDTO::getFloorPlanId));
+    }
+
+    private static void applyBookingRules(final FloorPlan floorPlan,
+            final Set<DayOfWeek> bookableWeekdays, final Integer capacityPercent) {
+        if (bookableWeekdays != null) {
+            floorPlan.setBookableWeekdays(EnumSet.copyOf(bookableWeekdays));
+        }
+        if (capacityPercent != null) {
+            floorPlan.setCapacityPercent(capacityPercent.intValue());
+        }
+    }
+
+    /**
+     * The stored settings of the organization, or new ones with the defaults.
+     */
+    private DeskBookingSettings settingsOf(final UUID organizationId) {
+        return deskBookingSettingsRepository.findByOrganizationId(organizationId)
+                .orElseGet(() -> {
+                    final DeskBookingSettings settings = new DeskBookingSettings();
+                    settings.setWindowDays(deskBookingConfig.windowDays());
+                    return settings;
+                });
+    }
+
+    private static DeskBookingSettingsDTO toDTO(final UUID organizationId,
+            final DeskBookingSettings settings) {
+        final DeskBookingSettingsDTO dto = new DeskBookingSettingsDTO();
+        dto.setOrganizationId(organizationId);
+        dto.setWindowDays(settings.getWindowDays());
+        dto.setMaxUpcomingBookings(settings.getMaxUpcomingBookings());
+        dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
+        return dto;
     }
 
     /**

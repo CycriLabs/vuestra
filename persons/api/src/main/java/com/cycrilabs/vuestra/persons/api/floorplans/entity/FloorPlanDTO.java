@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
+import java.time.DayOfWeek;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -23,6 +25,18 @@ public class FloorPlanDTO extends BaseDTO {
     private List<FloorDTO> floors;
     private long deskCount;
     private long version;
+    /**
+     * Weekdays on which desks of the plan can be booked.
+     */
+    private Set<DayOfWeek> bookableWeekdays;
+    /**
+     * Share of the active desks that can be booked per half day; 100 is no cap.
+     */
+    private int capacityPercent;
+    /**
+     * Closures of the plan that end today or later, ordered by their start.
+     */
+    private List<FloorPlanClosureDTO> closures;
     /**
      * Full vx-floor-editor {@code FloorPlan} JSON.
      */

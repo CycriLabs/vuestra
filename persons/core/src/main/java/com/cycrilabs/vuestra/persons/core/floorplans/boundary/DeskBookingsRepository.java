@@ -4,8 +4,10 @@ import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -251,6 +253,40 @@ public class DeskBookingsRepository {
 
     private static String escapeLike(final String value) {
         return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    /**
+     * Number of bookings on the floor plan and date per slot; slots without bookings are missing.
+     */
+    public Map<DeskBookingSlot, Long> countByFloorPlanAndDatePerSlot(
+            @NotNull final UUID floorPlanId, @NotNull final LocalDate date) {
+        final Map<DeskBookingSlot, Long> counts = new EnumMap<>(DeskBookingSlot.class);
+        entityManager.createQuery("SELECT db.slot, COUNT(db) FROM DeskBooking db "
+                                + "WHERE db.desk.floorPlan.id = :floorPlanId "
+                                + "AND db.bookingDate = :bookingDate GROUP BY db.slot",
+                        Object[].class)
+                .setParameter("floorPlanId", floorPlanId)
+                .setParameter("bookingDate", date)
+                .getResultList()
+                .forEach(row -> counts.put((DeskBookingSlot) row[0], (Long) row[1]));
+        return counts;
+    }
+
+    /**
+     * Number of bookings of the person in the organization on or after the date.
+     */
+    public long countUpcoming(@NotNull final UUID personId, @NotNull final UUID organizationId,
+            @NotNull final LocalDate from) {
+        return entityManager.createQuery("SELECT COUNT(db) FROM DeskBooking db "
+                                + "WHERE db.person.id = :personId "
+                                + "AND db.desk.floorPlan.organization.id = :organizationId "
+                                + "AND db.bookingDate >= :from",
+                        Long.class)
+                .setParameter("personId", personId)
+                .setParameter("organizationId", organizationId)
+                .setParameter("from", from)
+                .getSingleResult()
+                .longValue();
     }
 
     /**

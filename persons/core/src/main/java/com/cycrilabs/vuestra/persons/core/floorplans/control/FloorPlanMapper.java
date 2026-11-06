@@ -1,5 +1,9 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
+import java.time.DayOfWeek;
+import java.util.EnumSet;
+import java.util.Set;
+
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -17,6 +21,7 @@ public interface FloorPlanMapper {
     @Mapping(target = "organizationId", source = "organization.id")
     @Mapping(target = "deskCount", expression = "java(entity.getDesks().size())")
     @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
+    @Mapping(target = "closures", ignore = true)
     FloorPlanDTO toDTO(FloorPlan entity);
 
     /**
@@ -28,11 +33,24 @@ public interface FloorPlanMapper {
     @Mapping(target = "name", source = "entity.name")
     @Mapping(target = "building", source = "entity.building")
     @Mapping(target = "version", source = "entity.version")
+    @Mapping(target = "bookableWeekdays", source = "entity.bookableWeekdays")
+    @Mapping(target = "capacityPercent", source = "entity.capacityPercent")
     @Mapping(target = "creator", source = "entity.creator")
     @Mapping(target = "created", source = "entity.created")
     @Mapping(target = "updated", source = "entity.updated")
     @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
     @Mapping(target = "layout", ignore = true)
     @Mapping(target = "desks", ignore = true)
+    @Mapping(target = "closures", ignore = true)
     FloorPlanDTO toSummaryDTO(FloorPlan entity, long deskCount);
+
+    /**
+     * Weekdays in the order of the week.
+     */
+    default Set<DayOfWeek> weekdays(final Set<DayOfWeek> days) {
+        if (days == null) {
+            return null;
+        }
+        return days.isEmpty() ? EnumSet.noneOf(DayOfWeek.class) : EnumSet.copyOf(days);
+    }
 }

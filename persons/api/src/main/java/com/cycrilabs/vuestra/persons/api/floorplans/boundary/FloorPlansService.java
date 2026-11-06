@@ -5,13 +5,17 @@ import java.util.List;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -60,7 +64,36 @@ public interface FloorPlansService {
     List<DeskDTO> readDesks(UUID floorPlanId) throws DataNotFoundException;
 
     /**
-     * The desks of the floor plan with their bookings on the given date.
+     * Closures of the floor plan, ordered by their start.
+     */
+    List<FloorPlanClosureDTO> readClosures(UUID floorPlanId) throws DataNotFoundException;
+
+    /**
+     * Closes the floor plan from one day until another; existing bookings on these days are kept.
+     *
+     * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
+     *         if the closure ends before it starts
+     */
+    FloorPlanClosureDTO createClosure(UUID floorPlanId, CreateFloorPlanClosureDTO closure)
+            throws DataNotFoundException;
+
+    void deleteClosure(UUID floorPlanId, UUID closureId) throws DataNotFoundException;
+
+    /**
+     * The desk booking settings of the organization, or the defaults if it has none.
+     */
+    DeskBookingSettingsDTO readDeskBookingSettings(UUID organizationId)
+            throws DataNotFoundException;
+
+    /**
+     * Changes the desk booking settings of the organization; existing bookings are kept.
+     */
+    DeskBookingSettingsDTO updateDeskBookingSettings(UUID organizationId,
+            UpdateDeskBookingSettingsDTO settings) throws DataNotFoundException;
+
+    /**
+     * The desks of the floor plan with their bookings on the given date, and the booking rules
+     * that apply to the current person.
      */
     FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date)
             throws DataNotFoundException;
