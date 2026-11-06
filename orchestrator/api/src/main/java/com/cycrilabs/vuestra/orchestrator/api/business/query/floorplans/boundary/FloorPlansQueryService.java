@@ -2,12 +2,15 @@ package com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundar
 
 import java.io.OutputStream;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -28,7 +31,20 @@ public interface FloorPlansQueryService {
             throws DataNotFoundException;
 
     /**
-     * The desks of the floor plan with their bookings on the date.
+     * The closures of the floor plan, ordered by their start.
+     */
+    List<FloorPlanClosureDTO> readClosures(@NotNull final UUID organizationId,
+            @NotNull final UUID floorPlanId) throws DataNotFoundException;
+
+    /**
+     * The desk booking settings of the organization.
+     */
+    DeskBookingSettingsDTO readSettings(@NotNull final UUID organizationId)
+            throws DataNotFoundException;
+
+    /**
+     * The desks of the floor plan with their bookings on the date, and the booking rules that
+     * apply to the current person.
      */
     FloorPlanAvailabilityDTO readAvailability(@NotNull final UUID organizationId,
             @NotNull final UUID floorPlanId, @NotNull final LocalDate date)

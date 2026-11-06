@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -15,6 +16,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -61,6 +63,18 @@ public interface FloorPlansQueryResource {
     FloorPlanAvailabilityDTO readAvailability(@PathParam("id") final UUID organizationId,
             @PathParam("floorPlanId") final UUID floorPlanId,
             @QueryParam("date") @NotNull final LocalDate date);
+
+    /**
+     * Get the closures of a floor plan, ordered by their start.
+     *
+     * @param organizationId The organization ID
+     * @param floorPlanId The floor plan ID
+     * @return The closures
+     */
+    @GET
+    @Path("{floorPlanId}/closures")
+    List<FloorPlanClosureDTO> readClosures(@PathParam("id") final UUID organizationId,
+            @PathParam("floorPlanId") final UUID floorPlanId);
 
     /**
      * Get a background image of a floor plan; images of other floor plans are reported as HTTP

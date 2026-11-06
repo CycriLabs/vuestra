@@ -9,9 +9,13 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -56,5 +60,23 @@ public interface FloorPlansCommandService {
      * Deletes the floor plan with its desks and their bookings.
      */
     void delete(@NotNull final UUID organizationId, @NotNull final UUID floorPlanId)
+            throws DataNotFoundException;
+
+    /**
+     * Closes the floor plan from one day until another; existing bookings are kept.
+     */
+    ProcessResponseDTO<FloorPlanClosureDTO> createClosure(@NotNull final UUID organizationId,
+            @NotNull final UUID floorPlanId,
+            @NotNull final ProcessRequestDTO<CreateFloorPlanClosureDTO> request)
+            throws DataNotFoundException;
+
+    void deleteClosure(@NotNull final UUID organizationId, @NotNull final UUID floorPlanId,
+            @NotNull final UUID closureId) throws DataNotFoundException;
+
+    /**
+     * Changes the desk booking settings of the organization; existing bookings are kept.
+     */
+    ProcessResponseDTO<DeskBookingSettingsDTO> updateSettings(@NotNull final UUID organizationId,
+            @NotNull final ProcessRequestDTO<UpdateDeskBookingSettingsDTO> request)
             throws DataNotFoundException;
 }

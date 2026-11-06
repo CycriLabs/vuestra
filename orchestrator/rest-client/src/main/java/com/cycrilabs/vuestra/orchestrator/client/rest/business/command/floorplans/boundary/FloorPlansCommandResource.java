@@ -17,7 +17,9 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.entity.UploadFloorPlanImageProcessRequestDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
@@ -95,4 +97,33 @@ public interface FloorPlansCommandResource {
     @Path("{floorPlanId}")
     void delete(@PathParam("id") final UUID organizationId,
             @PathParam("floorPlanId") final UUID floorPlanId);
+
+    /**
+     * Close the floor plan from one day until another, both inclusive; desks cannot be booked on
+     * these days. Existing bookings are kept.
+     *
+     * @param organizationId The organization ID
+     * @param floorPlanId The floor plan ID
+     * @param request Start, end and optional reason of the closure
+     * @return The created closure
+     */
+    @POST
+    @Path("{floorPlanId}/closures")
+    ProcessResponseDTO<FloorPlanClosureDTO> createClosure(
+            @PathParam("id") final UUID organizationId,
+            @PathParam("floorPlanId") final UUID floorPlanId,
+            @NotNull @Valid final ProcessRequestDTO<CreateFloorPlanClosureDTO> request);
+
+    /**
+     * Delete a closure of the floor plan.
+     *
+     * @param organizationId The organization ID
+     * @param floorPlanId The floor plan ID
+     * @param closureId The closure ID
+     */
+    @DELETE
+    @Path("{floorPlanId}/closures/{closureId}")
+    void deleteClosure(@PathParam("id") final UUID organizationId,
+            @PathParam("floorPlanId") final UUID floorPlanId,
+            @PathParam("closureId") final UUID closureId);
 }
