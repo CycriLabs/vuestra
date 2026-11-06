@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.notifications.core.channels.email;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -98,5 +99,32 @@ class EmailRendererTest {
                         "endDate", "12. November 2026",
                         "desk", "2026-11-10",
                         "startDate", "tomorrow"));
+    }
+
+    @Test
+    void namesThePersonWhoBookedForTheRecipient() {
+        final NotificationMessage message = EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED_BY_OTHER, "Alice Doe");
+        final Map<String, String> params = new HashMap<>(message.params());
+        params.put("actor", "Bob Admin");
+        final RenderedEmail email = renderer.render(new NotificationMessage(message.id(),
+                message.type(), message.recipient(), message.organizationId(), params),
+                Locale.GERMAN);
+
+        assertThat(email.subject()).isEqualTo("Platz A-12 am 10. November 2026 für Sie gebucht");
+        assertThat(email.text()).contains("Bob Admin hat den folgenden Arbeitsplatz für Sie gebucht.");
+        assertThat(email.html()).contains("Bob Admin hat den folgenden Arbeitsplatz");
+    }
+
+    @Test
+    void explainsARemovalWithTheFloorPlan() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_REMOVED_WITH_FLOOR_PLAN, "Alice Doe"),
+                Locale.ENGLISH);
+
+        assertThat(email.subject())
+                .isEqualTo("Booking removed: floor plan HQ 2nd floor was deleted");
+        assertThat(email.text()).contains("The floor plan HQ 2nd floor has been deleted. Your "
+                + "booking of the following desk no longer exists.");
     }
 }

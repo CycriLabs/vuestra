@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.contr
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
@@ -21,6 +22,7 @@ public class TaskCancelDeskBooking extends ServiceTask {
     private final FloorPlansService floorPlansService;
     private final DeskBookingNotifications deskBookingNotifications;
     private final RequestExecutionContext requestExecutionContext;
+    private final AuthenticatedUser authenticatedUser;
 
     @Override
     protected void execute() {
@@ -36,7 +38,8 @@ public class TaskCancelDeskBooking extends ServiceTask {
             final DeskBookingDTO booking = validateOnly ? null : floorPlansService.readBooking(id);
             floorPlansService.deleteBooking(id);
             if (!validateOnly) {
-                deskBookingNotifications.bookingCancelled(booking);
+                deskBookingNotifications.bookingCancelled(booking,
+                        DeskBookingNotifications.personId(authenticatedUser));
             }
             return null;
         });

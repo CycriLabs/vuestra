@@ -1,0 +1,8 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+The floor plan {params.floorPlan} has been deleted{#if params.actor??} by {params.actor}{/if}. Your booking of the following desk no longer exists.
+
+Desk: {params.desk}
+Floor plan: {params.floorPlan}
+Organization: {params.organization}
+Date: {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}

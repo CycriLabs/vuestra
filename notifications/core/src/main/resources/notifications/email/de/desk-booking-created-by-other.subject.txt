@@ -1,0 +1,1 @@
+Platz {params.desk} am {params.date} für Sie gebucht

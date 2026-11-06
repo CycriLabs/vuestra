@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 class DeskBookingNotificationsTest {
     private static final UUID PERSON = UUID.randomUUID();
     private static final UUID ORGANIZATION = UUID.randomUUID();
+    private static final UUID ADMIN = UUID.randomUUID();
 
     private static DeskBookingDTO booking() {
         final DeskBookingDTO booking = new DeskBookingDTO();
@@ -75,5 +76,51 @@ class DeskBookingNotificationsTest {
         assertThat(DeskBookingNotifications.notification(NotificationType.DESK_BOOKING_CREATED,
                 booking(), person("Alice", "Doe", null), "Cycrilabs").getRecipient().getEmail())
                 .isNull();
+    }
+
+    @Test
+    void announcesOwnBookingsAsCreated() {
+        final DeskBookingDTO booking = booking();
+        assertThat(DeskBookingNotifications.createdType(booking))
+                .isEqualTo(NotificationType.DESK_BOOKING_CREATED);
+        booking.setCreatedBy(new BookingPersonDTO(PERSON, "Alice", "Doe"));
+        assertThat(DeskBookingNotifications.createdType(booking))
+                .isEqualTo(NotificationType.DESK_BOOKING_CREATED);
+    }
+
+    @Test
+    void announcesBookingsOnBehalfAsCreatedByOther() {
+        final DeskBookingDTO booking = booking();
+        booking.setCreatedBy(new BookingPersonDTO(ADMIN, "Bob", "Admin"));
+
+        assertThat(DeskBookingNotifications.createdType(booking))
+                .isEqualTo(NotificationType.DESK_BOOKING_CREATED_BY_OTHER);
+    }
+
+    @Test
+    void announcesCancellationsByOthersAsCancelledByOther() {
+        assertThat(DeskBookingNotifications.cancelledType(booking(), PERSON))
+                .isEqualTo(NotificationType.DESK_BOOKING_CANCELLED);
+        assertThat(DeskBookingNotifications.cancelledType(booking(), null))
+                .isEqualTo(NotificationType.DESK_BOOKING_CANCELLED);
+        assertThat(DeskBookingNotifications.cancelledType(booking(), ADMIN))
+                .isEqualTo(NotificationType.DESK_BOOKING_CANCELLED_BY_OTHER);
+    }
+
+    @Test
+    void announcesRemovalsUnlessTheBookerDeletedTheFloorPlan() {
+        assertThat(DeskBookingNotifications.notifiesRemoval(booking(), ADMIN)).isTrue();
+        assertThat(DeskBookingNotifications.notifiesRemoval(booking(), null)).isTrue();
+        assertThat(DeskBookingNotifications.notifiesRemoval(booking(), PERSON)).isFalse();
+    }
+
+    @Test
+    void namesThePersonWhoMadeTheChange() {
+        final CreateNotificationDTO notification = DeskBookingNotifications.notification(
+                NotificationType.DESK_BOOKING_CANCELLED_BY_OTHER, booking(),
+                person("Alice", "Doe", "alice@example.com"), "Cycrilabs", "Bob Admin");
+
+        assertThat(notification.getParams()).containsEntry("actor", "Bob Admin")
+                .containsEntry("desk", "A-12");
     }
 }
