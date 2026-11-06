@@ -65,6 +65,14 @@ public class DeskBooking extends BaseEntity {
     @JoinColumn(name = COLUMN_PERSON_ID,
             foreignKey = @ForeignKey(name = "fk_desk_booking_person"))
     private Person person;
+    /**
+     * The person who made the booking: the booker, or an admin booking on their behalf.
+     */
+    @NotNull
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by_id",
+            foreignKey = @ForeignKey(name = "fk_desk_booking_created_by"))
+    private Person createdBy;
     @NotNull
     private LocalDate bookingDate;
     @NotNull

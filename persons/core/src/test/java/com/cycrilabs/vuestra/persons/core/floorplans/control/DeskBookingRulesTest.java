@@ -30,11 +30,11 @@ class DeskBookingRulesTest {
 
     private static Context context(final List<DeskBookingSlot> deskSlots,
             final List<DeskBookingSlot> personSlots) {
-        return new Context(TODAY, 14, true, true, deskSlots, personSlots, Policy.NONE);
+        return new Context(TODAY, 14, true, true, deskSlots, personSlots, Policy.NONE, false);
     }
 
     private static Context context(final Policy policy) {
-        return new Context(TODAY, 14, true, true, List.of(), List.of(), policy);
+        return new Context(TODAY, 14, true, true, List.of(), List.of(), policy, false);
     }
 
     private static List<String> errorCodes(final LocalDate date, final DeskBookingSlot slot,
@@ -97,7 +97,7 @@ class DeskBookingRulesTest {
     @Test
     void rejectsInactiveDesksAndPersonsNotEmployed() {
         final Context context =
-                new Context(TODAY, 14, false, false, List.of(), List.of(), Policy.NONE);
+                new Context(TODAY, 14, false, false, List.of(), List.of(), Policy.NONE, false);
 
         assertThat(errorCodes(TODAY, MORNING, context)).containsExactly(
                 DeskBookingRules.DESK_BOOKING_NOT_EMPLOYED, DeskBookingRules.DESK_INACTIVE);
@@ -156,6 +156,32 @@ class DeskBookingRulesTest {
         assertThat(errorCodes(TODAY, MORNING, context(reached)))
                 .containsExactly(DeskBookingRules.MAX_UPCOMING_BOOKINGS_REACHED);
         assertThat(errorCodes(TODAY, MORNING, context(unlimited))).isEmpty();
+    }
+
+    @Test
+    void bookingOnBehalfIgnoresTheWindowAndTheUpcomingLimitButNotThePast() {
+        final Policy reached = new Policy(EnumSet.allOf(DayOfWeek.class), List.of(), null,
+                Map.of(), 3, 3);
+        final Context onBehalf =
+                new Context(TODAY, 14, true, true, List.of(), List.of(), reached, true);
+
+        assertThat(errorCodes(TODAY.plusDays(30), MORNING, onBehalf)).isEmpty();
+        assertThat(errorCodes(TODAY.minusDays(1), MORNING, onBehalf))
+                .containsExactly(DeskBookingRules.DATE_IN_PAST);
+    }
+
+    @Test
+    void bookingOnBehalfKeepsTheOtherRules() {
+        final Policy closedAndFull = new Policy(EnumSet.allOf(DayOfWeek.class),
+                List.of(new Closure(TODAY, TODAY, null)), Integer.valueOf(1),
+                Map.of(MORNING, 1L), 0, 0);
+        final Context onBehalf = new Context(TODAY, 14, false, false, List.of(MORNING),
+                List.of(MORNING), closedAndFull, true);
+
+        assertThat(errorCodes(TODAY, MORNING, onBehalf)).containsExactly(
+                DeskBookingRules.FLOOR_PLAN_CLOSED, DeskBookingRules.DESK_BOOKING_NOT_EMPLOYED,
+                DeskBookingRules.DESK_INACTIVE, DeskBookingRules.DESK_ALREADY_BOOKED,
+                DeskBookingRules.PERSON_ALREADY_BOOKED, DeskBookingRules.CAPACITY_REACHED);
     }
 
     @Test

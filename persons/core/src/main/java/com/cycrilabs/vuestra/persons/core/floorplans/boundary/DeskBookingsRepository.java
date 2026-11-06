@@ -22,6 +22,7 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.Transactional;
@@ -146,11 +147,52 @@ public class DeskBookingsRepository {
      */
     public List<DeskBooking> findByPerson(@NotNull final UUID personId,
             @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        return find(new Owner(personId, null), request, today);
+    }
+
+    /**
+     * Bookings of desks of the organization matching the request, like
+     * {@link #findByPerson(UUID, DeskBookingsRequestDTO, LocalDate)}; the search also matches the
+     * name of the booking person.
+     */
+    public List<DeskBooking> findByOrganization(@NotNull final UUID organizationId,
+            @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        return find(new Owner(null, organizationId), request, today);
+    }
+
+    /**
+     * Number of bookings of desks of the organization matching the request, regardless of
+     * paging.
+     */
+    public long countByOrganization(@NotNull final UUID organizationId,
+            @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        return count(new Owner(null, organizationId), request, today);
+    }
+
+    /**
+     * Bookings of desks of the floor plan on or after the date, with their person, desk and
+     * floor plan, ordered by date.
+     */
+    public List<DeskBooking> findByFloorPlanFrom(@NotNull final UUID floorPlanId,
+            @NotNull final LocalDate from) {
+        return entityManager.createQuery("SELECT db FROM DeskBooking db JOIN FETCH db.person "
+                                + "JOIN FETCH db.createdBy JOIN FETCH db.desk d "
+                                + "JOIN FETCH d.floorPlan fp WHERE fp.id = :floorPlanId "
+                                + "AND db.bookingDate >= :from ORDER BY db.bookingDate",
+                        DeskBooking.class)
+                .setParameter("floorPlanId", floorPlanId)
+                .setParameter("from", from)
+                .getResultList();
+    }
+
+    private List<DeskBooking> find(final Owner owner, final DeskBookingsRequestDTO request,
+            final LocalDate today) {
         final DateRange range = range(request, today);
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<DeskBooking> cq = cb.createQuery(DeskBooking.class);
         final Root<DeskBooking> root = cq.from(DeskBooking.class);
         root.fetch(DeskBooking_.person);
+        root.fetch(DeskBooking_.createdBy);
         @SuppressWarnings("unchecked")
         final Join<DeskBooking, Desk> desk =
                 (Join<DeskBooking, Desk>) root.fetch(DeskBooking_.desk);
@@ -172,7 +214,7 @@ public class DeskBookingsRepository {
                 : List.of(cb.asc(root.get(DeskBooking_.bookingDate)), cb.asc(slotOrder),
                         cb.asc(root.get(DeskBooking_.id)));
         cq.select(root)
-                .where(createPredicates(cb, root, desk, floorPlan, personId, request, range))
+                .where(createPredicates(cb, root, desk, floorPlan, owner, request, range))
                 .orderBy(order);
 
         final TypedQuery<DeskBooking> query = entityManager.createQuery(cq);
@@ -188,12 +230,17 @@ public class DeskBookingsRepository {
      */
     public long countByPerson(@NotNull final UUID personId,
             @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
+        return count(new Owner(personId, null), request, today);
+    }
+
+    private long count(final Owner owner, final DeskBookingsRequestDTO request,
+            final LocalDate today) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
         final Root<DeskBooking> root = cq.from(DeskBooking.class);
         final Join<DeskBooking, Desk> desk = root.join(DeskBooking_.desk);
         final Join<Desk, FloorPlan> floorPlan = desk.join(Desk_.floorPlan);
-        cq.select(cb.count(root)).where(createPredicates(cb, root, desk, floorPlan, personId,
+        cq.select(cb.count(root)).where(createPredicates(cb, root, desk, floorPlan, owner,
                 request, range(request, today)));
         return entityManager.createQuery(cq).getSingleResult().longValue();
     }
@@ -223,10 +270,17 @@ public class DeskBookingsRepository {
 
     private static Predicate[] createPredicates(final CriteriaBuilder cb,
             final Root<DeskBooking> root, final Join<DeskBooking, Desk> desk,
-            final Join<Desk, FloorPlan> floorPlan, final UUID personId,
+            final Join<Desk, FloorPlan> floorPlan, final Owner owner,
             final DeskBookingsRequestDTO request, final DateRange range) {
         final List<Predicate> predicates = new ArrayList<>();
-        predicates.add(cb.equal(root.get(DeskBooking_.person).get(Person_.id), personId));
+        if (owner.personId() != null) {
+            predicates.add(cb.equal(root.get(DeskBooking_.person).get(Person_.id),
+                    owner.personId()));
+        }
+        if (owner.organizationId() != null) {
+            predicates.add(cb.equal(floorPlan.get(FloorPlan_.organization).get(Person_.id),
+                    owner.organizationId()));
+        }
         if (range.from() != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get(DeskBooking_.bookingDate),
                     range.from()));
@@ -238,15 +292,35 @@ public class DeskBookingsRepository {
             predicates.add(floorPlan.get(FloorPlan_.organization).get(Person_.id)
                     .in(request.getOrganizations()));
         }
+        if (request.getFloorPlans() != null && !request.getFloorPlans().isEmpty()) {
+            predicates.add(floorPlan.get(FloorPlan_.id).in(request.getFloorPlans()));
+        }
+        if (request.getDesks() != null && !request.getDesks().isEmpty()) {
+            predicates.add(desk.get(Desk_.id).in(request.getDesks()));
+        }
+        if (request.getPersons() != null && !request.getPersons().isEmpty()) {
+            predicates.add(root.get(DeskBooking_.person).get(Person_.id)
+                    .in(request.getPersons()));
+        }
         if (request.getSlots() != null && !request.getSlots().isEmpty()) {
             predicates.add(root.get(DeskBooking_.slot).in(request.getSlots()));
         }
         if (request.getSearch() != null && !request.getSearch().isBlank()) {
             final String pattern =
                     "%" + escapeLike(request.getSearch().strip().toLowerCase()) + "%";
-            predicates.add(cb.or(
+            final List<Predicate> matches = new ArrayList<>(List.of(
                     cb.like(cb.lower(desk.get(Desk_.deskNumber)), pattern, LIKE_ESCAPE),
                     cb.like(cb.lower(floorPlan.get(FloorPlan_.name)), pattern, LIKE_ESCAPE)));
+            if (owner.personId() == null) {
+                final Path<Person> person = root.get(DeskBooking_.person);
+                matches.add(cb.like(cb.lower(person.get(Person_.firstName)), pattern,
+                        LIKE_ESCAPE));
+                matches.add(cb.like(cb.lower(person.get(Person_.lastName)), pattern,
+                        LIKE_ESCAPE));
+                matches.add(cb.like(cb.lower(cb.concat(cb.concat(person.get(Person_.firstName),
+                        " "), person.get(Person_.lastName))), pattern, LIKE_ESCAPE));
+            }
+            predicates.add(cb.or(matches.toArray(Predicate[]::new)));
         }
         return predicates.toArray(Predicate[]::new);
     }
@@ -300,6 +374,12 @@ public class DeskBookingsRepository {
         entityManager.lock(person, LockModeType.PESSIMISTIC_WRITE);
         entityManager.lock(desk, LockModeType.PESSIMISTIC_WRITE);
         entityManager.lock(floorPlan, LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    /**
+     * Whose bookings are selected: those of a person, or those of desks of an organization.
+     */
+    private record Owner(UUID personId, UUID organizationId) {
     }
 
     /**

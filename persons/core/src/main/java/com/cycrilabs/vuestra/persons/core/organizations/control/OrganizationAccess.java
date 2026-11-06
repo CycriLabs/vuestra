@@ -102,6 +102,13 @@ public class OrganizationAccess {
     }
 
     /**
+     * Whether the current person is an admin or owner of the organization.
+     */
+    public boolean isAdmin(@NotNull final UUID organizationId) {
+        return roleOf(organizationId).filter(ADMIN_ROLES::contains).isPresent();
+    }
+
+    /**
      * Whether the person is employed by the organization on the given date, i.e. the employment
      * has started and not yet ended.
      */

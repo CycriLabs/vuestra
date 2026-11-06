@@ -183,8 +183,14 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
-    public void deleteFloorPlan(final UUID id) throws DataNotFoundException {
-        floorPlansRepository.delete(readAsAdmin(id));
+    public List<DeskBookingDTO> deleteFloorPlan(final UUID id) throws DataNotFoundException {
+        final FloorPlan floorPlan = readAsAdmin(id);
+        final List<DeskBookingDTO> upcoming =
+                deskBookingsRepository.findByFloorPlanFrom(id, LocalDate.now()).stream()
+                        .map(deskBookingMapper::toDTO)
+                        .toList();
+        floorPlansRepository.delete(floorPlan);
+        return upcoming;
     }
 
     // Desks
@@ -310,7 +316,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     @Override
     public DeskBookingDTO createBooking(final UUID organizationId,
             final CreateDeskBookingDTO dto) throws DataNotFoundException {
-        final UUID personId = organizationAccess.requireCurrentPersonId();
+        final UUID currentPersonId = organizationAccess.requireCurrentPersonId();
+        final UUID personId = dto.getPersonId() == null ? currentPersonId : dto.getPersonId();
+        final boolean onBehalf = !personId.equals(currentPersonId);
         final Desk desk = desksRepository.readById(dto.getDeskId());
         final FloorPlan floorPlan = readAsMember(desk.getFloorPlan().getId());
         if (!floorPlan.getOrganization().getId().equals(organizationId)) {
@@ -318,6 +326,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                     "No desk with given ID \"{0}\" found", dto.getDeskId()));
         }
         OrganizationsServiceImpl.requireActive(floorPlan.getOrganization());
+        if (onBehalf) {
+            organizationAccess.requireAdmin(organizationId);
+        }
         final Person person = personsRepository.readById(personId);
         if (!requestExecutionContext.isValidateOnly()) {
             // the rules are checked under the locks, so parallel bookings see each other
@@ -332,11 +343,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
                 slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate())),
                 policy(floorPlan, dto.getDate(), settings,
-                        deskBookingsRepository.countUpcoming(personId, organizationId, today))));
+                        deskBookingsRepository.countUpcoming(personId, organizationId, today)),
+                onBehalf));
 
         final DeskBooking entity = new DeskBooking();
         entity.setDesk(desk);
         entity.setPerson(person);
+        entity.setCreatedBy(onBehalf ? personsRepository.readById(currentPersonId) : person);
         entity.setBookingDate(dto.getDate());
         entity.setSlot(dto.getSlot());
         try {
@@ -364,25 +377,50 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
+    public ListDTO<DeskBookingDTO> readOrganizationBookings(final UUID organizationId,
+            final DeskBookingsRequestDTO request) throws DataNotFoundException {
+        organizationAccess.requireAdmin(organizationId);
+        final DeskBookingsRequestDTO filter =
+                request == null ? DeskBookingsRequestDTO.builder().build() : request;
+        final LocalDate today = LocalDate.now();
+        return new ListDTO<>(
+                deskBookingsRepository.findByOrganization(organizationId, filter, today).stream()
+                        .map(deskBookingMapper::toDTO)
+                        .toList(),
+                Long.valueOf(deskBookingsRepository.countByOrganization(organizationId, filter,
+                        today)));
+    }
+
+    @Override
     public DeskBookingDTO readBooking(final UUID id) throws DataNotFoundException {
-        return deskBookingMapper.toDTO(readOwnBooking(id));
+        return deskBookingMapper.toDTO(readAccessibleBooking(id));
     }
 
     @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
-        final DeskBooking booking = readOwnBooking(id);
-        OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
+        final DeskBooking booking = readAccessibleBooking(id);
+        final Person organization = booking.getDesk().getFloorPlan().getOrganization();
+        OrganizationsServiceImpl.requireActive(organization);
+        final boolean own = booking.getPerson().getId()
+                .equals(organizationAccess.requireCurrentPersonId());
+        // admins cancelling the bookings of others are not limited by the cutoff
         DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now(),
-                settingsOf(booking.getDesk().getFloorPlan().getOrganization().getId())
-                        .getCancellationCutoffDays());
+                own ? settingsOf(organization.getId()).getCancellationCutoffDays() : 0);
         deskBookingsRepository.delete(booking);
     }
 
-    private DeskBooking readOwnBooking(final UUID id) throws DataNotFoundException {
+    /**
+     * A booking of the current person, or of the organization of which the current person is an
+     * admin or owner. Other bookings are not revealed.
+     */
+    private DeskBooking readAccessibleBooking(final UUID id) throws DataNotFoundException {
         final DeskBooking booking = deskBookingsRepository.readById(id);
         final UUID personId = organizationAccess.requireCurrentPersonId();
-        if (!booking.getPerson().getId().equals(personId)) {
-            // bookings of others are not revealed
+        if (booking.getPerson().getId().equals(personId)) {
+            return booking;
+        }
+        final UUID organizationId = booking.getDesk().getFloorPlan().getOrganization().getId();
+        if (!organizationAccess.isAdmin(organizationId)) {
             throw new DataNotFoundException(MessageFormat.format(
                     "No desk booking with given ID \"{0}\" found", id));
         }

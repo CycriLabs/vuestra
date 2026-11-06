@@ -54,10 +54,14 @@ public final class DeskBookingRules {
      *         slots the person has booked any desk for on the booking date
      * @param policy
      *         policies of the floor plan and the organization
+     * @param onBehalf
+     *         whether an admin books for someone else, which is not limited by the booking window
+     *         and the upcoming-booking limit
      */
     public record Context(LocalDate today, int windowDays, boolean deskActive, boolean employed,
                           Collection<DeskBookingSlot> deskSlots,
-                          Collection<DeskBookingSlot> personSlots, Policy policy) {
+                          Collection<DeskBookingSlot> personSlots, Policy policy,
+                          boolean onBehalf) {
     }
 
     /**
@@ -106,7 +110,8 @@ public final class DeskBookingRules {
         final Policy policy = context.policy();
         if (date.isBefore(context.today())) {
             errors.add(error(DATE_IN_PAST, "date", "Desks cannot be booked in the past.", date));
-        } else if (date.isAfter(context.today().plusDays(context.windowDays()))) {
+        } else if (!context.onBehalf()
+                && date.isAfter(context.today().plusDays(context.windowDays()))) {
             errors.add(error(OUTSIDE_BOOKING_WINDOW, "date", MessageFormat.format(
                     "Desks can be booked at most {0} days ahead.", context.windowDays()), date));
         }
@@ -122,7 +127,9 @@ public final class DeskBookingRules {
                                 closure.reason()), date)));
         if (!context.employed()) {
             errors.add(error(DESK_BOOKING_NOT_EMPLOYED, "date",
-                    "You are not employed by the organization on this date.", date));
+                    context.onBehalf()
+                            ? "The person is not employed by the organization on this date."
+                            : "You are not employed by the organization on this date.", date));
         }
         if (!context.deskActive()) {
             errors.add(error(DESK_INACTIVE, "deskId", "The desk cannot be booked currently.",
@@ -134,7 +141,10 @@ public final class DeskBookingRules {
         }
         if (context.personSlots().stream().anyMatch(slot::overlaps)) {
             errors.add(error(PERSON_ALREADY_BOOKED, "slot", MessageFormat.format(
-                    "You have already booked a desk on {0} for this time.", date), slot));
+                    context.onBehalf()
+                            ? "The person has already booked a desk on {0} for this time."
+                            : "You have already booked a desk on {0} for this time.", date),
+                    slot));
         }
         if (policy.capacity() != null && !DeskBookingCapacity.hasRoom(slot,
                 policy.capacity().intValue(), policy.planBookings())) {
@@ -142,7 +152,7 @@ public final class DeskBookingRules {
                     "At most {0} desks of this floor plan can be booked at the same time.",
                     policy.capacity()), slot));
         }
-        if (policy.maxUpcomingBookings() > 0
+        if (!context.onBehalf() && policy.maxUpcomingBookings() > 0
                 && policy.upcomingBookings() >= policy.maxUpcomingBookings()) {
             errors.add(error(MAX_UPCOMING_BOOKINGS_REACHED, "date", MessageFormat.format(
                     "At most {0} upcoming bookings are allowed.",
