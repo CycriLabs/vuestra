@@ -14,14 +14,18 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.boundary.FloorPlansResource;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamDTO;
@@ -96,6 +100,55 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
     public List<DeskDTO> readDesks(final UUID floorPlanId) {
         try {
             return floorPlansController.readDesks(floorPlanId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public List<FloorPlanClosureDTO> readClosures(final UUID floorPlanId) {
+        try {
+            return floorPlansController.readClosures(floorPlanId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public FloorPlanClosureDTO createClosure(final UUID floorPlanId,
+            final CreateFloorPlanClosureDTO closure) {
+        try {
+            return floorPlansController.createClosure(floorPlanId, closure);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (final InvalidFloorPlanException e) {
+            throw new BadRequestException(e);
+        }
+    }
+
+    @Override
+    public void deleteClosure(final UUID floorPlanId, final UUID closureId) {
+        try {
+            floorPlansController.deleteClosure(floorPlanId, closureId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public DeskBookingSettingsDTO readDeskBookingSettings(final UUID organizationId) {
+        try {
+            return floorPlansController.readDeskBookingSettings(organizationId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+    }
+
+    @Override
+    public DeskBookingSettingsDTO updateDeskBookingSettings(final UUID organizationId,
+            final UpdateDeskBookingSettingsDTO settings) {
+        try {
+            return floorPlansController.updateDeskBookingSettings(organizationId, settings);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

@@ -19,12 +19,16 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -61,6 +65,34 @@ public interface FloorPlansResource {
     @GET
     @Path("{floorPlanId}/desks")
     List<DeskDTO> readDesks(@PathParam("floorPlanId") @NotNull final UUID floorPlanId);
+
+    // Floor Plan Closures
+    @GET
+    @Path("{floorPlanId}/closures")
+    List<FloorPlanClosureDTO> readClosures(
+            @PathParam("floorPlanId") @NotNull final UUID floorPlanId);
+
+    @POST
+    @Path("{floorPlanId}/closures")
+    FloorPlanClosureDTO createClosure(@PathParam("floorPlanId") @NotNull final UUID floorPlanId,
+            @NotNull @Valid final CreateFloorPlanClosureDTO closure);
+
+    @DELETE
+    @Path("{floorPlanId}/closures/{closureId}")
+    void deleteClosure(@PathParam("floorPlanId") @NotNull final UUID floorPlanId,
+            @PathParam("closureId") @NotNull final UUID closureId);
+
+    // Desk Booking Settings
+    @GET
+    @Path("settings")
+    DeskBookingSettingsDTO readDeskBookingSettings(
+            @QueryParam("organizationId") @NotNull final UUID organizationId);
+
+    @PUT
+    @Path("settings")
+    DeskBookingSettingsDTO updateDeskBookingSettings(
+            @QueryParam("organizationId") @NotNull final UUID organizationId,
+            @NotNull @Valid final UpdateDeskBookingSettingsDTO settings);
 
     // Desk Availability
     @GET

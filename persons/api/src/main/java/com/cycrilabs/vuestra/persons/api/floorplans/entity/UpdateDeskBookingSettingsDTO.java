@@ -1,0 +1,27 @@
+package com.cycrilabs.vuestra.persons.api.floorplans.entity;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+
+import lombok.Getter;
+import lombok.Setter;
+
+/**
+ * Desk booking settings of an organization, see {@link DeskBookingSettingsDTO}.
+ */
+@Getter
+@Setter
+public class UpdateDeskBookingSettingsDTO {
+    public static final int MAX_DAYS = 365;
+    public static final int MAX_UPCOMING_BOOKINGS = 999;
+
+    @Min(0)
+    @Max(MAX_DAYS)
+    private int windowDays;
+    @Min(0)
+    @Max(MAX_UPCOMING_BOOKINGS)
+    private int maxUpcomingBookings;
+    @Min(0)
+    @Max(MAX_DAYS)
+    private int cancellationCutoffDays;
+}

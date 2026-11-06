@@ -6,7 +6,8 @@ import io.smallrye.config.WithDefault;
 @ConfigMapping(prefix = "vuestra.persons.desk-booking")
 public interface DeskBookingConfig {
     /**
-     * How many days ahead of today desks can be booked.
+     * How many days ahead of today desks can be booked in organizations that have not changed
+     * their desk booking settings.
      */
     @WithDefault("14")
     int windowDays();

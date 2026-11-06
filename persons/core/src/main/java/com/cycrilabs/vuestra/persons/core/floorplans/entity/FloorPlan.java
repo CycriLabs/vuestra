@@ -1,11 +1,15 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
+import java.time.DayOfWeek;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -14,7 +18,10 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Version;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.Getter;
@@ -52,6 +59,18 @@ public class FloorPlan extends BaseEntity {
     private Map<String, Object> layout = emptyLayout();
     @Version
     private long version;
+    /**
+     * Weekdays on which desks of the plan can be booked.
+     */
+    @NotEmpty
+    @Convert(converter = DayOfWeekSetConverter.class)
+    private Set<DayOfWeek> bookableWeekdays = EnumSet.allOf(DayOfWeek.class);
+    /**
+     * Share of the active desks that can be booked per half day; 100 is no cap.
+     */
+    @Min(1)
+    @Max(100)
+    private int capacityPercent = 100;
     @OneToMany(mappedBy = "floorPlan")
     @OrderBy("deskNumber")
     private List<Desk> desks = new ArrayList<>();
