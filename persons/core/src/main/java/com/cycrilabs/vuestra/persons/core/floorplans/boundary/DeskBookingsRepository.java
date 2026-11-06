@@ -290,13 +290,16 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Locks the rows of the person and the desk until the end of the transaction, so that
-     * overlapping bookings of the person or the desk cannot be created in parallel. The person is
-     * locked first; as every booking locks its own person, no deadlock can arise.
+     * Locks the rows of the person, the desk and the floor plan until the end of the transaction,
+     * so that overlapping bookings of the person or the desk, and bookings beyond the capacity of
+     * the floor plan, cannot be created in parallel. Every booking locks in this order, and saving
+     * a layout changes desks before their floor plan, so no deadlock can arise.
      */
-    public void lockForBooking(@NotNull final Person person, @NotNull final Desk desk) {
+    public void lockForBooking(@NotNull final Person person, @NotNull final Desk desk,
+            @NotNull final FloorPlan floorPlan) {
         entityManager.lock(person, LockModeType.PESSIMISTIC_WRITE);
         entityManager.lock(desk, LockModeType.PESSIMISTIC_WRITE);
+        entityManager.lock(floorPlan, LockModeType.PESSIMISTIC_WRITE);
     }
 
     /**

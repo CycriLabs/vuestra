@@ -321,15 +321,18 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         final Person person = personsRepository.readById(personId);
         if (!requestExecutionContext.isValidateOnly()) {
             // the rules are checked under the locks, so parallel bookings see each other
-            deskBookingsRepository.lockForBooking(person, desk);
+            deskBookingsRepository.lockForBooking(person, desk, floorPlan);
         }
 
+        final LocalDate today = LocalDate.now();
+        final DeskBookingSettings settings = settingsOf(organizationId);
         DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
-                LocalDate.now(), settingsOf(organizationId).getWindowDays(), desk.isActive(),
-                organizationAccess.isEmployed(floorPlan.getOrganization().getId(), personId,
-                        dto.getDate()),
+                today, settings.getWindowDays(), desk.isActive(),
+                organizationAccess.isEmployed(organizationId, personId, dto.getDate()),
                 slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
-                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate()))));
+                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate())),
+                policy(floorPlan, dto.getDate(), settings,
+                        deskBookingsRepository.countUpcoming(personId, organizationId, today))));
 
         final DeskBooking entity = new DeskBooking();
         entity.setDesk(desk);
@@ -369,7 +372,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public void deleteBooking(final UUID id) throws DataNotFoundException {
         final DeskBooking booking = readOwnBooking(id);
         OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
-        DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now());
+        DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now(),
+                settingsOf(booking.getDesk().getFloorPlan().getOrganization().getId())
+                        .getCancellationCutoffDays());
         deskBookingsRepository.delete(booking);
     }
 
@@ -382,6 +387,31 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                     "No desk booking with given ID \"{0}\" found", id));
         }
         return booking;
+    }
+
+    /**
+     * The policies of the floor plan and the organization for a booking on the date.
+     *
+     * @param upcomingBookings
+     *         how many bookings from today on the person has in the organization
+     */
+    private DeskBookingRules.Policy policy(final FloorPlan floorPlan, final LocalDate date,
+            final DeskBookingSettings settings, final long upcomingBookings) {
+        final List<DeskBookingRules.Closure> closures = floorPlanClosuresRepository
+                .findOverlapping(List.of(floorPlan.getId()), date, date).stream()
+                .map(closure -> new DeskBookingRules.Closure(closure.getFrom(), closure.getUntil(),
+                        closure.getReason()))
+                .toList();
+        final Integer capacity = floorPlan.getCapacityPercent() >= DeskBookingCapacity.NO_CAP
+                ? null
+                : Integer.valueOf(DeskBookingCapacity.capacity(
+                        (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
+                        floorPlan.getCapacityPercent()));
+        return new DeskBookingRules.Policy(floorPlan.getBookableWeekdays(), closures, capacity,
+                capacity == null ? Map.of()
+                        : deskBookingsRepository.countByFloorPlanAndDatePerSlot(
+                                floorPlan.getId(), date),
+                settings.getMaxUpcomingBookings(), upcomingBookings);
     }
 
     private static List<DeskBookingSlot> slots(final List<DeskBooking> bookings) {
