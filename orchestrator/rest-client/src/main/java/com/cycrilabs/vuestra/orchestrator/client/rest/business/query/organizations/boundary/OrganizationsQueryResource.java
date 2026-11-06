@@ -12,6 +12,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSettingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OrganizationDeskBookingsQueryResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -47,4 +48,7 @@ public interface OrganizationsQueryResource {
 
     @Path("{id}/desk-booking-settings")
     DeskBookingSettingsQueryResource deskBookingSettings();
+
+    @Path("{id}/desk-bookings")
+    OrganizationDeskBookingsQueryResource deskBookings();
 }
