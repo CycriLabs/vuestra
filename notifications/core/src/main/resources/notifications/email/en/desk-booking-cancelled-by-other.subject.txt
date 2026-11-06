@@ -1,0 +1,1 @@
+Your booking of desk {params.desk} on {params.date} was cancelled

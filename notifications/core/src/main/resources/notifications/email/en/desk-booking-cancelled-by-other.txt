@@ -1,0 +1,8 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+{#if params.actor??}{params.actor} has cancelled your booking of the following desk.{#else}Your booking of the following desk has been cancelled.{/if}
+
+Desk: {params.desk}
+Floor plan: {params.floorPlan}
+Organization: {params.organization}
+Date: {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}

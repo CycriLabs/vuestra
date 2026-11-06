@@ -1,0 +1,1 @@
+Buchung entfernt: Grundriss {params.floorPlan} wurde gelöscht

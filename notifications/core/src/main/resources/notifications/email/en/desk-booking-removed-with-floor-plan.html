@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
+<p>{#if name}Hello {name},{#else}Hello,{/if}</p>
+<p>The floor plan {params.floorPlan} has been deleted{#if params.actor??} by {params.actor}{/if}. Your booking of the following desk no longer exists.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
+    <tr><td><strong>Desk</strong></td><td>{params.desk}</td></tr>
+    <tr><td><strong>Floor plan</strong></td><td>{params.floorPlan}</td></tr>
+    <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
+    <tr><td><strong>Date</strong></td><td>{params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}</td></tr>
+</table>
+</body>
+</html>

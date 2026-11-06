@@ -43,7 +43,13 @@ class NotificationPreferencesServiceImplTest {
                         "DESK_BOOKING_CREATED/chat=true",
                         "DESK_BOOKING_CREATED/email=true",
                         "DESK_BOOKING_CANCELLED/chat=true",
-                        "DESK_BOOKING_CANCELLED/email=false");
+                        "DESK_BOOKING_CANCELLED/email=false",
+                        "DESK_BOOKING_CREATED_BY_OTHER/chat=true",
+                        "DESK_BOOKING_CREATED_BY_OTHER/email=true",
+                        "DESK_BOOKING_CANCELLED_BY_OTHER/chat=true",
+                        "DESK_BOOKING_CANCELLED_BY_OTHER/email=true",
+                        "DESK_BOOKING_REMOVED_WITH_FLOOR_PLAN/chat=true",
+                        "DESK_BOOKING_REMOVED_WITH_FLOOR_PLAN/email=true");
     }
 
     @Test

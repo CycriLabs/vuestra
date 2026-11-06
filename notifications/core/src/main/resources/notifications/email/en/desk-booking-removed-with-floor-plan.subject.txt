@@ -1,0 +1,1 @@
+Booking removed: floor plan {params.floorPlan} was deleted
