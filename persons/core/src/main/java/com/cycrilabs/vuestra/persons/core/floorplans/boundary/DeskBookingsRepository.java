@@ -80,6 +80,28 @@ public class DeskBookingsRepository {
         }
     }
 
+    /**
+     * Flushes the changes of the booking.
+     *
+     * @throws DuplicateEntityKeyException
+     *         if the desk is already booked for the new date and slot
+     */
+    @Transactional
+    public void update(@NotNull final DeskBooking entity) throws DuplicateEntityKeyException {
+        try {
+            if (!requestExecutionContext.isValidateOnly()) {
+                entityManager.flush();
+            }
+        } catch (final PersistenceException e) {
+            if (e instanceof ConstraintViolationException) {
+                throw new DuplicateEntityKeyException(MessageFormat.format(
+                        "Desk is already booked on \"{0}\" ({1}).",
+                        entity.getBookingDate(), entity.getSlot()));
+            }
+            throw e;
+        }
+    }
+
     public DeskBooking readById(@NotNull final UUID id) throws DataNotFoundException {
         final DeskBooking entity = entityManager.find(DeskBooking.class, id);
         if (entity == null) {

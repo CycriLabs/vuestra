@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
@@ -25,6 +26,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosur
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskAvailabilityDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingChangeDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
@@ -37,6 +39,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConfl
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidOrganizationException;
@@ -451,6 +454,87 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     @Override
+    public DeskBookingChangeDTO updateBooking(final UUID id, final UpdateDeskBookingDTO dto)
+            throws DataNotFoundException {
+        final DeskBooking booking = readAccessibleBooking(id);
+        final UUID organizationId = booking.getDesk().getFloorPlan().getOrganization().getId();
+        OrganizationsServiceImpl.requireActive(booking.getDesk().getFloorPlan().getOrganization());
+        final LocalDate today = LocalDate.now();
+        final boolean own = booking.getPerson().getId()
+                .equals(organizationAccess.requireCurrentPersonId());
+        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
+        if (booking.getBookingDate().isBefore(today)) {
+            throw new InvalidFloorPlanException(DeskBookingRules.DESK_BOOKING_NOT_UPCOMING,
+                    "Past bookings cannot be changed.");
+        }
+        if (own) {
+            // moving an own booking frees its original date like cancelling it
+            DeskBookingRules.validateCancellation(booking.getBookingDate(), today,
+                    settings.getCancellationCutoffDays());
+        }
+        final Desk desk = desksRepository.readById(dto.getDeskId());
+        final FloorPlan floorPlan = own ? readAsMember(desk.getFloorPlan().getId())
+                : desk.getFloorPlan();
+        if (!floorPlan.getOrganization().getId().equals(organizationId)) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No desk with given ID \"{0}\" found", dto.getDeskId()));
+        }
+        final Person person = booking.getPerson();
+        if (!requestExecutionContext.isValidateOnly()) {
+            deskBookingsRepository.lockForBooking(person, desk, floorPlan);
+        }
+
+        // the booking itself does not count against the new desk, date and slot
+        final DeskBookingRules.Policy policy = deskBookingPolicies.policy(floorPlan,
+                dto.getDate(), settings,
+                deskBookingsRepository.countUpcoming(person.getId(), organizationId, today) - 1);
+        final Map<DeskBookingSlot, Long> planBookings = new EnumMap<>(DeskBookingSlot.class);
+        planBookings.putAll(policy.planBookings());
+        if (booking.getDesk().getFloorPlan().getId().equals(floorPlan.getId())
+                && booking.getBookingDate().equals(dto.getDate())) {
+            planBookings.computeIfPresent(booking.getSlot(), (slot, count) -> count - 1);
+        }
+        DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
+                today, settings.getWindowDays(), desk.isActive(),
+                organizationAccess.isEmployed(organizationId, person.getId(), dto.getDate()),
+                slotsWithout(deskBookingsRepository.findByDeskAndDate(desk.getId(),
+                        dto.getDate()), booking),
+                slotsWithout(deskBookingsRepository.findByPersonAndDate(person.getId(),
+                        dto.getDate()), booking),
+                new DeskBookingRules.Policy(policy.bookableWeekdays(), policy.closures(),
+                        policy.capacity(), planBookings, policy.maxUpcomingBookings(),
+                        policy.upcomingBookings()),
+                !own));
+        if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
+                person.getId())), teamIds(floorPlan), desk.getTeams().stream().map(Team::getId)
+                .toList())) {
+            throw new InvalidFloorPlanException(DeskAccess.DESK_RESTRICTED, MessageFormat.format(
+                    "Desk \"{0}\" is reserved for other teams.", desk.getDeskNumber()));
+        }
+
+        final DeskBookingDTO before = deskBookingMapper.toDTO(booking);
+        if (requestExecutionContext.isValidateOnly()) {
+            return new DeskBookingChangeDTO(before, before);
+        }
+        if (booking.getSeries() != null) {
+            // the series keeps its recurrence; the moved date becomes a single booking
+            booking.getSeries().incrementSequence();
+            booking.setSeries(null);
+        }
+        booking.setDesk(desk);
+        booking.setBookingDate(dto.getDate());
+        booking.setSlot(dto.getSlot());
+        booking.incrementSequence();
+        try {
+            deskBookingsRepository.update(booking);
+        } catch (final DuplicateEntityKeyException e) {
+            throw new InvalidFloorPlanException(DeskBookingRules.DESK_ALREADY_BOOKED,
+                    e.getMessage());
+        }
+        return new DeskBookingChangeDTO(before, deskBookingMapper.toDTO(booking));
+    }
+
+    @Override
     public void deleteBooking(final UUID id) throws DataNotFoundException {
         final DeskBooking booking = readAccessibleBooking(id);
         final Person organization = booking.getDesk().getFloorPlan().getOrganization();
@@ -488,6 +572,14 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     private static List<DeskBookingSlot> slots(final List<DeskBooking> bookings) {
         return bookings.stream().map(DeskBooking::getSlot).toList();
+    }
+
+    private static List<DeskBookingSlot> slotsWithout(final List<DeskBooking> bookings,
+            final DeskBooking excluded) {
+        return bookings.stream()
+                .filter(booking -> !booking.getId().equals(excluded.getId()))
+                .map(DeskBooking::getSlot)
+                .toList();
     }
 
     private void createDesk(final FloorPlan floorPlan, final DeskMarker marker,

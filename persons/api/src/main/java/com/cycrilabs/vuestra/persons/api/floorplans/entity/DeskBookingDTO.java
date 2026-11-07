@@ -32,4 +32,9 @@ public class DeskBookingDTO extends BaseDTO {
      * The series the booking is an occurrence of, if any.
      */
     private UUID seriesId;
+    /**
+     * Revision of the booking, incremented on every change; used as the sequence of calendar
+     * events.
+     */
+    private int sequence;
 }

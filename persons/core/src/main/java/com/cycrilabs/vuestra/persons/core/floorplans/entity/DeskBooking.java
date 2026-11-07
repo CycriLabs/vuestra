@@ -85,4 +85,12 @@ public class DeskBooking extends BaseEntity {
     @JoinColumn(name = "series_id", foreignKey = @ForeignKey(name = "fk_desk_booking_series"))
     @OnDelete(action = OnDeleteAction.SET_NULL)
     private DeskBookingSeries series;
+    /**
+     * Revision of the booking, incremented whenever it is changed.
+     */
+    private int sequence;
+
+    public void incrementSequence() {
+        sequence++;
+    }
 }

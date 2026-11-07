@@ -37,6 +37,7 @@ public final class DeskBookingRules {
     public static final String CAPACITY_REACHED = "CAPACITY_REACHED";
     public static final String MAX_UPCOMING_BOOKINGS_REACHED = "MAX_UPCOMING_BOOKINGS_REACHED";
     public static final String CANCELLATION_CUTOFF_PASSED = "CANCELLATION_CUTOFF_PASSED";
+    public static final String DESK_BOOKING_NOT_UPCOMING = "DESK_BOOKING_NOT_UPCOMING";
 
     private DeskBookingRules() {
     }
