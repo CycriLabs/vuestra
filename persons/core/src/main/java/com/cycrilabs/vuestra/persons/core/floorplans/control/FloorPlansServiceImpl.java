@@ -521,6 +521,10 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             booking.getSeries().incrementSequence();
             booking.setSeries(null);
         }
+        if (!booking.getBookingDate().equals(dto.getDate())) {
+            // the reminder belongs to the new date
+            booking.setRemindedAt(null);
+        }
         booking.setDesk(desk);
         booking.setBookingDate(dto.getDate());
         booking.setSlot(dto.getSlot());
