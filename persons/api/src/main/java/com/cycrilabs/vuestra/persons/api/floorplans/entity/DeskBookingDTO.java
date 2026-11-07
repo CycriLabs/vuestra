@@ -28,4 +28,8 @@ public class DeskBookingDTO extends BaseDTO {
      * The person who made the booking: the booker, or an admin booking on their behalf.
      */
     private BookingPersonDTO createdBy;
+    /**
+     * The series the booking is an occurrence of, if any.
+     */
+    private UUID seriesId;
 }

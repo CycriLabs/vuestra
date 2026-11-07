@@ -45,4 +45,12 @@ public class DeskBookingSettings extends BaseEntity {
      * allows cancelling on the day itself.
      */
     private int cancellationCutoffDays;
+    /**
+     * Whether desks can be booked as a recurring series.
+     */
+    private boolean recurringBookingsEnabled = true;
+    /**
+     * How many days ahead of today a series may reach; replaces the booking window for series.
+     */
+    private int seriesHorizonDays;
 }

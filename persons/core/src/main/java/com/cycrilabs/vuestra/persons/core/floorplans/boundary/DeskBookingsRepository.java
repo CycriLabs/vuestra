@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -344,6 +345,77 @@ public class DeskBookingsRepository {
                 .getResultList()
                 .forEach(row -> counts.put((DeskBookingSlot) row[0], (Long) row[1]));
         return counts;
+    }
+
+    /**
+     * Bookings of the desk from one date until another, both inclusive.
+     */
+    public List<DeskBooking> findByDeskBetween(@NotNull final UUID deskId,
+            @NotNull final LocalDate from, @NotNull final LocalDate until) {
+        return entityManager.createQuery("SELECT db FROM DeskBooking db "
+                                + "WHERE db.desk.id = :deskId "
+                                + "AND db.bookingDate BETWEEN :from AND :until",
+                        DeskBooking.class)
+                .setParameter("deskId", deskId)
+                .setParameter("from", from)
+                .setParameter("until", until)
+                .getResultList();
+    }
+
+    /**
+     * Bookings of the person from one date until another, both inclusive, across organizations.
+     */
+    public List<DeskBooking> findByPersonBetween(@NotNull final UUID personId,
+            @NotNull final LocalDate from, @NotNull final LocalDate until) {
+        return entityManager.createQuery("SELECT db FROM DeskBooking db "
+                                + "WHERE db.person.id = :personId "
+                                + "AND db.bookingDate BETWEEN :from AND :until",
+                        DeskBooking.class)
+                .setParameter("personId", personId)
+                .setParameter("from", from)
+                .setParameter("until", until)
+                .getResultList();
+    }
+
+    /**
+     * Number of bookings on the floor plan per date and slot from one date until another, both
+     * inclusive; dates and slots without bookings are missing.
+     */
+    public Map<LocalDate, Map<DeskBookingSlot, Long>> countByFloorPlanPerDateAndSlot(
+            @NotNull final UUID floorPlanId, @NotNull final LocalDate from,
+            @NotNull final LocalDate until) {
+        final Map<LocalDate, Map<DeskBookingSlot, Long>> counts = new HashMap<>();
+        entityManager.createQuery("SELECT db.bookingDate, db.slot, COUNT(db) FROM DeskBooking db "
+                                + "WHERE db.desk.floorPlan.id = :floorPlanId "
+                                + "AND db.bookingDate BETWEEN :from AND :until "
+                                + "GROUP BY db.bookingDate, db.slot",
+                        Object[].class)
+                .setParameter("floorPlanId", floorPlanId)
+                .setParameter("from", from)
+                .setParameter("until", until)
+                .getResultList()
+                .forEach(row -> counts.computeIfAbsent((LocalDate) row[0],
+                                date -> new EnumMap<>(DeskBookingSlot.class))
+                        .put((DeskBookingSlot) row[1], (Long) row[2]));
+        return counts;
+    }
+
+    /**
+     * Occurrences of the series, with their person, desk and floor plan, ordered by date;
+     * from the date on if given.
+     */
+    public List<DeskBooking> findBySeries(@NotNull final UUID seriesId, final LocalDate from) {
+        final TypedQuery<DeskBooking> query = entityManager.createQuery(
+                "SELECT db FROM DeskBooking db JOIN FETCH db.person JOIN FETCH db.createdBy "
+                        + "JOIN FETCH db.desk d JOIN FETCH d.floorPlan fp "
+                        + "WHERE db.series.id = :seriesId"
+                        + (from == null ? "" : " AND db.bookingDate >= :from")
+                        + " ORDER BY db.bookingDate", DeskBooking.class);
+        query.setParameter("seriesId", seriesId);
+        if (from != null) {
+            query.setParameter("from", from);
+        }
+        return query.getResultList();
     }
 
     /**

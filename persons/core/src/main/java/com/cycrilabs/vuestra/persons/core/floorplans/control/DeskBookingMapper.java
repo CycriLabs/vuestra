@@ -18,6 +18,7 @@ public interface DeskBookingMapper {
     @Mapping(target = "deskId", source = "desk.id")
     @Mapping(target = "deskNumber", source = "desk.deskNumber")
     @Mapping(target = "date", source = "bookingDate")
+    @Mapping(target = "seriesId", source = "series.id")
     DeskBookingDTO toDTO(DeskBooking entity);
 
     default BookingPersonDTO toPersonDTO(final Person person) {

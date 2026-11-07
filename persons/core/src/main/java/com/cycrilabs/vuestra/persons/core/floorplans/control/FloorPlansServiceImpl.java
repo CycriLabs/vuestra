@@ -97,7 +97,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final PersonsRepository personsRepository;
     private final OrganizationAccess organizationAccess;
     private final RequestExecutionContext requestExecutionContext;
-    private final DeskBookingConfig deskBookingConfig;
+    private final DeskBookingPolicies deskBookingPolicies;
 
     // Floor Plan Management
     @Override
@@ -283,7 +283,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public DeskBookingSettingsDTO readDeskBookingSettings(final UUID organizationId)
             throws DataNotFoundException {
         organizationAccess.requireMember(organizationId);
-        return toDTO(organizationId, settingsOf(organizationId));
+        return toDTO(organizationId, deskBookingPolicies.settingsOf(organizationId));
     }
 
     @Override
@@ -291,11 +291,17 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             final UpdateDeskBookingSettingsDTO dto) throws DataNotFoundException {
         final Employment employment = organizationAccess.requireAdmin(organizationId);
         OrganizationsServiceImpl.requireActive(employment.getOrganization());
-        final DeskBookingSettings settings = settingsOf(organizationId);
+        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         settings.setOrganization(employment.getOrganization());
         settings.setWindowDays(dto.getWindowDays());
         settings.setMaxUpcomingBookings(dto.getMaxUpcomingBookings());
         settings.setCancellationCutoffDays(dto.getCancellationCutoffDays());
+        if (dto.getRecurringBookingsEnabled() != null) {
+            settings.setRecurringBookingsEnabled(dto.getRecurringBookingsEnabled().booleanValue());
+        }
+        if (dto.getSeriesHorizonDays() != null) {
+            settings.setSeriesHorizonDays(dto.getSeriesHorizonDays().intValue());
+        }
         deskBookingSettingsRepository.save(settings);
         return toDTO(organizationId, settings);
     }
@@ -325,7 +331,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                                         deskBookingMapper.toPersonDTO(booking.getPerson())),
                                         Collectors.toList())));
         final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId);
-        final DeskBookingSettings settings = settingsOf(organizationId);
+        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         final LocalDate today = LocalDate.now();
         final LocalDate windowEnd = today.plusDays(settings.getWindowDays());
         final List<FloorPlanClosureDTO> closures = floorPlanClosuresRepository.findOverlapping(
@@ -378,13 +384,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         }
 
         final LocalDate today = LocalDate.now();
-        final DeskBookingSettings settings = settingsOf(organizationId);
+        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
                 today, settings.getWindowDays(), desk.isActive(),
                 organizationAccess.isEmployed(organizationId, personId, dto.getDate()),
                 slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
                 slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate())),
-                policy(floorPlan, dto.getDate(), settings,
+                deskBookingPolicies.policy(floorPlan, dto.getDate(), settings,
                         deskBookingsRepository.countUpcoming(personId, organizationId, today)),
                 onBehalf));
         if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
@@ -453,7 +459,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .equals(organizationAccess.requireCurrentPersonId());
         // admins cancelling the bookings of others are not limited by the cutoff
         DeskBookingRules.validateCancellation(booking.getBookingDate(), LocalDate.now(),
-                own ? settingsOf(organization.getId()).getCancellationCutoffDays() : 0);
+                own ? deskBookingPolicies.settingsOf(organization.getId())
+                        .getCancellationCutoffDays() : 0);
+        if (booking.getSeries() != null && !requestExecutionContext.isValidateOnly()) {
+            // the calendar event of the series loses this date
+            booking.getSeries().incrementSequence();
+        }
         deskBookingsRepository.delete(booking);
     }
 
@@ -473,31 +484,6 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                     "No desk booking with given ID \"{0}\" found", id));
         }
         return booking;
-    }
-
-    /**
-     * The policies of the floor plan and the organization for a booking on the date.
-     *
-     * @param upcomingBookings
-     *         how many bookings from today on the person has in the organization
-     */
-    private DeskBookingRules.Policy policy(final FloorPlan floorPlan, final LocalDate date,
-            final DeskBookingSettings settings, final long upcomingBookings) {
-        final List<DeskBookingRules.Closure> closures = floorPlanClosuresRepository
-                .findOverlapping(List.of(floorPlan.getId()), date, date).stream()
-                .map(closure -> new DeskBookingRules.Closure(closure.getFrom(), closure.getUntil(),
-                        closure.getReason()))
-                .toList();
-        final Integer capacity = floorPlan.getCapacityPercent() >= DeskBookingCapacity.NO_CAP
-                ? null
-                : Integer.valueOf(DeskBookingCapacity.capacity(
-                        (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
-                        floorPlan.getCapacityPercent()));
-        return new DeskBookingRules.Policy(floorPlan.getBookableWeekdays(), closures, capacity,
-                capacity == null ? Map.of()
-                        : deskBookingsRepository.countByFloorPlanAndDatePerSlot(
-                                floorPlan.getId(), date),
-                settings.getMaxUpcomingBookings(), upcomingBookings);
     }
 
     private static List<DeskBookingSlot> slots(final List<DeskBooking> bookings) {
@@ -590,18 +576,6 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         }
     }
 
-    /**
-     * The stored settings of the organization, or new ones with the defaults.
-     */
-    private DeskBookingSettings settingsOf(final UUID organizationId) {
-        return deskBookingSettingsRepository.findByOrganizationId(organizationId)
-                .orElseGet(() -> {
-                    final DeskBookingSettings settings = new DeskBookingSettings();
-                    settings.setWindowDays(deskBookingConfig.windowDays());
-                    return settings;
-                });
-    }
-
     private static DeskBookingSettingsDTO toDTO(final UUID organizationId,
             final DeskBookingSettings settings) {
         final DeskBookingSettingsDTO dto = new DeskBookingSettingsDTO();
@@ -609,6 +583,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         dto.setWindowDays(settings.getWindowDays());
         dto.setMaxUpcomingBookings(settings.getMaxUpcomingBookings());
         dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
+        dto.setRecurringBookingsEnabled(settings.isRecurringBookingsEnabled());
+        dto.setSeriesHorizonDays(settings.getSeriesHorizonDays());
         return dto;
     }
 

@@ -24,4 +24,14 @@ public class UpdateDeskBookingSettingsDTO {
     @Min(0)
     @Max(MAX_DAYS)
     private int cancellationCutoffDays;
+    /**
+     * {@code null} keeps the current value.
+     */
+    private Boolean recurringBookingsEnabled;
+    /**
+     * {@code null} keeps the current value.
+     */
+    @Min(1)
+    @Max(MAX_DAYS)
+    private Integer seriesHorizonDays;
 }
