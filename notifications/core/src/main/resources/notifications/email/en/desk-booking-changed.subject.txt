@@ -1,0 +1,1 @@
+Booking changed: desk {params.desk} on {params.date}

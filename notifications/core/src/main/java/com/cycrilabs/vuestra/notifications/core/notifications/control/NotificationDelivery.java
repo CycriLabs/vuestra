@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -89,6 +90,8 @@ public class NotificationDelivery {
                 new NotificationRecipientDTO(notification.getRecipientPersonId(),
                         notification.getRecipientEmail(), notification.getRecipientName()),
                 notification.getOrganizationId(),
-                Collections.unmodifiableMap(new HashMap<>(notification.getParams())));
+                Collections.unmodifiableMap(new HashMap<>(notification.getParams())),
+                notification.getAttachments() == null ? List.of()
+                        : List.copyOf(notification.getAttachments()));
     }
 }

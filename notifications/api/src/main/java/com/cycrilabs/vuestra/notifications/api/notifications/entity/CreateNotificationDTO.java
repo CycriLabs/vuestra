@@ -1,6 +1,8 @@
 package com.cycrilabs.vuestra.notifications.api.notifications.entity;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -33,4 +35,10 @@ public class CreateNotificationDTO {
      */
     @NotNull
     private Map<String, String> params = new HashMap<>();
+    /**
+     * Files sent along with the notification by channels that support them.
+     */
+    @Valid
+    @NotNull
+    private List<NotificationAttachmentDTO> attachments = new ArrayList<>();
 }

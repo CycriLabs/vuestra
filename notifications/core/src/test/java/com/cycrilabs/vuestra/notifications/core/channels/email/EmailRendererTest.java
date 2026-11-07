@@ -117,6 +117,58 @@ class EmailRendererTest {
     }
 
     @Test
+    void formatsDateListsAndWeekdays() {
+        assertThat(EmailRenderer.params(Map.of("skippedDates", "2026-11-12, 2026-11-24",
+                "weekdays", "TUESDAY,THURSDAY"), Locale.GERMAN))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        "skippedDates", "12. November 2026, 24. November 2026",
+                        "weekdays", "Dienstag, Donnerstag"));
+    }
+
+    @Test
+    void describesASeriesWithItsRecurrenceAndSkippedDates() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_SERIES_CREATED, "Alice Doe"), Locale.ENGLISH);
+
+        assertThat(email.subject())
+                .isEqualTo("Recurring booking confirmed: desk A-12 from November 10, 2026");
+        assertThat(email.text())
+                .contains("Period: November 10, 2026 until December 15, 2026\n")
+                .contains("Repeats: every 2 weeks on Tuesday, Thursday\n")
+                .contains("Time: in the morning\n")
+                .contains("Booked: 10 dates\n")
+                .contains("Not booked: November 12, 2026, November 24, 2026");
+    }
+
+    @Test
+    void leavesOutSkippedDatesIfAllDatesWereBooked() {
+        final NotificationMessage message = EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_SERIES_CREATED, "Alice Doe");
+        final Map<String, String> params = new HashMap<>(message.params());
+        params.put("skippedDates", "");
+        params.put("frequency", "DAILY");
+        params.put("interval", "1");
+        final RenderedEmail email = renderer.render(new NotificationMessage(message.id(),
+                message.type(), message.recipient(), message.organizationId(), params),
+                Locale.GERMAN);
+
+        assertThat(email.text()).contains("Wiederholung: täglich\n")
+                .doesNotContain("Nicht gebucht");
+        assertThat(email.html()).doesNotContain("Nicht gebucht");
+    }
+
+    @Test
+    void showsAChangeBeforeAndAfter() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CHANGED, "Alice Doe"), Locale.GERMAN);
+
+        assertThat(email.subject()).isEqualTo("Buchung geändert: Platz A-12 am 10. November 2026");
+        assertThat(email.text())
+                .contains("Bisher: Platz B-3 (HQ 1st floor), 9. November 2026, ganztägig")
+                .contains("Neu: Platz A-12 (HQ 2nd floor), 10. November 2026, vormittags");
+    }
+
+    @Test
     void explainsARemovalWithTheFloorPlan() {
         final RenderedEmail email = renderer.render(EmailTestSupport.deskBooking(
                 NotificationType.DESK_BOOKING_REMOVED_WITH_FLOOR_PLAN, "Alice Doe"),

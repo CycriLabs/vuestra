@@ -1,0 +1,1 @@
+Serienbuchung für Sie: Platz {params.desk} ab {params.startDate}

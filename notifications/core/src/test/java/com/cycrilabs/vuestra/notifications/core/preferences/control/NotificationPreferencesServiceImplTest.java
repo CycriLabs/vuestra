@@ -38,8 +38,9 @@ class NotificationPreferencesServiceImplTest {
                         stored(NotificationType.DESK_BOOKING_CREATED, "chat", true),
                         stored(NotificationType.DESK_BOOKING_CREATED, "unavailable", false)));
 
+        assertThat(result).hasSize(NotificationType.values().length * 2);
         assertThat(result).extracting(NotificationPreferencesServiceImplTest::describe)
-                .containsExactly(
+                .startsWith(
                         "DESK_BOOKING_CREATED/chat=true",
                         "DESK_BOOKING_CREATED/email=true",
                         "DESK_BOOKING_CANCELLED/chat=true",

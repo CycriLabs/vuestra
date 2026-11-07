@@ -11,9 +11,11 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationAttachmentDTO;
 import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationRecipientDTO;
 import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationType;
 import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationDeliveryException;
+import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationMessage;
 
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.Mailer;
@@ -59,6 +61,23 @@ class EmailChannelTest {
             assertThat(mail.getHtml()).contains("<html lang=\"de\">");
             assertThat(mail.getText()).startsWith("Hallo Alice Doe,");
         });
+    }
+
+    @Test
+    void attachesTheFilesOfTheNotification() {
+        final NotificationMessage message = EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe");
+        channel(true, FROM).send(new NotificationMessage(message.id(), message.type(),
+                message.recipient(), message.organizationId(), message.params(),
+                List.of(new NotificationAttachmentDTO("booking.ics",
+                        "text/calendar; method=REQUEST; charset=UTF-8", "BEGIN:VCALENDAR"))));
+
+        assertThat(mailer.sent).singleElement().satisfies(mail ->
+                assertThat(mail.getAttachments()).singleElement().satisfies(attachment -> {
+                    assertThat(attachment.getName()).isEqualTo("booking.ics");
+                    assertThat(attachment.getContentType())
+                            .isEqualTo("text/calendar; method=REQUEST; charset=UTF-8");
+                }));
     }
 
     @Test

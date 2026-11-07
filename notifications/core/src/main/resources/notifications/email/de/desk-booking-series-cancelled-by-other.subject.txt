@@ -1,0 +1,1 @@
+Ihre Serienbuchung wurde storniert: Platz {params.desk}

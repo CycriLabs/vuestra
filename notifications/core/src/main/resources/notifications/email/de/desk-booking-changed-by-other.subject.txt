@@ -1,0 +1,1 @@
+Ihre Buchung wurde geändert: Platz {params.desk} am {params.date}

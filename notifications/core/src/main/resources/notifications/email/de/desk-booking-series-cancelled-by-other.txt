@@ -1,0 +1,11 @@
+{#if name}Hallo {name},{#else}Hallo,{/if}
+
+{#if params.actor??}{params.actor} hat die kommenden Termine Ihrer Serienbuchung des folgenden Arbeitsplatzes storniert.{#else}Die kommenden Termine Ihrer Serienbuchung des folgenden Arbeitsplatzes wurden storniert.{/if}
+
+Platz: {params.desk}
+Grundriss: {params.floorPlan}
+Organisation: {params.organization}
+Zeitraum: {params.startDate} bis {params.endDate}
+Wiederholung: {#if params.frequency is 'DAILY'}{#if params.interval is '1'}täglich{#else}alle {params.interval} Tage{/if}{#else}{#if params.interval is '1'}wöchentlich{#else}alle {params.interval} Wochen{/if} am {params.weekdays}{/if}
+Zeit: {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
+Storniert: {params.cancelledCount} Termine

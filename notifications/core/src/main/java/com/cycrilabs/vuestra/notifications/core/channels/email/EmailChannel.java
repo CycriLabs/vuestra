@@ -1,9 +1,12 @@
 package com.cycrilabs.vuestra.notifications.core.channels.email;
 
+import java.nio.charset.StandardCharsets;
+
 import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationAttachmentDTO;
 import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationRecipientDTO;
 import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationChannel;
 import com.cycrilabs.vuestra.notifications.core.channels.control.NotificationDeliveryException;
@@ -46,6 +49,11 @@ public class EmailChannel implements NotificationChannel {
                         email.html())
                 .setText(email.text())
                 .setFrom(config.from().orElseThrow());
+        for (final NotificationAttachmentDTO attachment : message.attachments()) {
+            mail.addAttachment(attachment.getFilename(),
+                    attachment.getContent().getBytes(StandardCharsets.UTF_8),
+                    attachment.getContentType());
+        }
         try {
             mailer.send(mail);
         } catch (final RuntimeException e) {
