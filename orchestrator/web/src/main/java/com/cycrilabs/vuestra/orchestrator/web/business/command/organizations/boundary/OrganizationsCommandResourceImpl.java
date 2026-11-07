@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.command.organizations.bou
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingSettingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskPropertiesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.FloorPlansCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.OrganizationDeskBookingSeriesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.OrganizationDeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationEmployeesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationTeamsCommandResource;
@@ -32,6 +33,7 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
     private final DeskPropertiesCommandResource deskPropertiesResource;
     private final FloorPlansCommandResource floorPlansResource;
     private final OrganizationDeskBookingsCommandResource deskBookingsResource;
+    private final OrganizationDeskBookingSeriesCommandResource deskBookingSeriesResource;
     private final DeskBookingSettingsCommandResource deskBookingSettingsResource;
     private final OrganizationsCommandService service;
 
@@ -102,6 +104,11 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
     @Override
     public OrganizationDeskBookingsCommandResource deskBookings() {
         return deskBookingsResource;
+    }
+
+    @Override
+    public OrganizationDeskBookingSeriesCommandResource deskBookingSeries() {
+        return deskBookingSeriesResource;
     }
 
     @Override
