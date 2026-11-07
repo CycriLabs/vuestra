@@ -179,6 +179,11 @@
             </dependency>
             <dependency>
                 <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>properties-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
                 <artifactId>security-ext</artifactId>
                 <version>${project.version}</version>
             </dependency>

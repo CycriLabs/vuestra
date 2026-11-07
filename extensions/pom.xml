@@ -22,6 +22,7 @@
         <module>jax-rs-ext</module>
         <module>quarkus-jax-rs-ext-parent</module>
         <module>jpa-ext</module>
+        <module>properties-ext</module>
         <module>security-ext</module>
         <module>service-api</module>
         <module>service-registry-ext</module>
