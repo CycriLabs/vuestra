@@ -38,9 +38,9 @@ public class FloorPlansQueryResourceImpl implements FloorPlansQueryResource {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
-            final UUID floorPlanId, final LocalDate date) {
+            final UUID floorPlanId, final LocalDate date, final UUID personId) {
         return FloorPlanErrors.answer(
-                () -> service.readAvailability(organizationId, floorPlanId, date));
+                () -> service.readAvailability(organizationId, floorPlanId, date, personId));
     }
 
     @Override

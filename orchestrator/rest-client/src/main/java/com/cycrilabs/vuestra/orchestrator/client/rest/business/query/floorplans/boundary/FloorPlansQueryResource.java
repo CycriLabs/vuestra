@@ -51,18 +51,23 @@ public interface FloorPlansQueryResource {
 
     /**
      * Get the desks of a floor plan with their bookings on a date, the booking persons and
-     * whether a booking is mine, plus the booking window.
+     * whether a booking is mine, plus the booking window. Desks restricted to teams the person
+     * is no member of are marked as restricted.
      *
      * @param organizationId The organization ID
      * @param floorPlanId The floor plan ID
      * @param date The date
+     * @param personId The person the restrictions apply to, e.g. an employee an admin books
+     *         for; the current person if missing. Other persons require the role admin or owner
+     *         (HTTP 403 otherwise).
      * @return The availability
      */
     @GET
     @Path("{floorPlanId}/availability")
     FloorPlanAvailabilityDTO readAvailability(@PathParam("id") final UUID organizationId,
             @PathParam("floorPlanId") final UUID floorPlanId,
-            @QueryParam("date") @NotNull final LocalDate date);
+            @QueryParam("date") @NotNull final LocalDate date,
+            @QueryParam("personId") final UUID personId);
 
     /**
      * Get the closures of a floor plan, ordered by their start.

@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
@@ -12,6 +13,9 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDT
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -44,11 +48,25 @@ public interface FloorPlansQueryService {
 
     /**
      * The desks of the floor plan with their bookings on the date, and the booking rules that
-     * apply to the current person.
+     * apply to the person, the current person if {@code null}; other persons require the role
+     * admin or owner.
      */
     FloorPlanAvailabilityDTO readAvailability(@NotNull final UUID organizationId,
-            @NotNull final UUID floorPlanId, @NotNull final LocalDate date)
+            @NotNull final UUID floorPlanId, @NotNull final LocalDate date, final UUID personId)
             throws DataNotFoundException;
+
+    /**
+     * The desk properties of the organization, ordered by their position.
+     */
+    List<PropertyDefinitionDTO> readDeskProperties(@NotNull final UUID organizationId)
+            throws DataNotFoundException;
+
+    /**
+     * The desks of all floor plans of the organization that are free for the slot on the date
+     * and match the property filters.
+     */
+    List<FreeDeskDTO> searchFreeDesks(@NotNull final UUID organizationId,
+            @NotNull @Valid final FreeDesksRequestDTO request) throws DataNotFoundException;
 
     /**
      * A background image of the floor plan; images of other floor plans are not found.
