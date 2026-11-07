@@ -156,9 +156,9 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
-            final LocalDate date) {
+            final LocalDate date, final UUID personId) {
         try {
-            return floorPlansController.readAvailability(floorPlanId, date);
+            return floorPlansController.readAvailability(floorPlanId, date, personId);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

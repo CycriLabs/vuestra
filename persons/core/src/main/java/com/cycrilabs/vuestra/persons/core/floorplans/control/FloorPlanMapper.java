@@ -22,6 +22,7 @@ public interface FloorPlanMapper {
     @Mapping(target = "deskCount", expression = "java(entity.getDesks().size())")
     @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
     @Mapping(target = "closures", ignore = true)
+    @Mapping(target = "teamIds", source = "teams")
     FloorPlanDTO toDTO(FloorPlan entity);
 
     /**
@@ -35,6 +36,8 @@ public interface FloorPlanMapper {
     @Mapping(target = "version", source = "entity.version")
     @Mapping(target = "bookableWeekdays", source = "entity.bookableWeekdays")
     @Mapping(target = "capacityPercent", source = "entity.capacityPercent")
+    @Mapping(target = "teamIds", source = "entity.teams")
+    @Mapping(target = "hiddenFromOthers", source = "entity.hiddenFromOthers")
     @Mapping(target = "creator", source = "entity.creator")
     @Mapping(target = "created", source = "entity.created")
     @Mapping(target = "updated", source = "entity.updated")

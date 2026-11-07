@@ -34,6 +34,14 @@ public class FloorPlanDTO extends BaseDTO {
      */
     private int capacityPercent;
     /**
+     * Teams whose members may book desks of the plan; everyone if empty.
+     */
+    private List<UUID> teamIds = List.of();
+    /**
+     * Whether employees outside the teams don't see the plan.
+     */
+    private boolean hiddenFromOthers;
+    /**
      * Closures of the plan that end today or later, ordered by their start.
      */
     private List<FloorPlanClosureDTO> closures;

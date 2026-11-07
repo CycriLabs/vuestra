@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.DayOfWeek;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -31,4 +32,14 @@ public class UpdateFloorPlanDTO {
     @Min(1)
     @Max(100)
     private Integer capacityPercent;
+    /**
+     * Teams of the organization whose members may book desks of the plan, empty for everyone;
+     * {@code null} keeps the current ones.
+     */
+    private Set<UUID> teamIds;
+    /**
+     * Whether employees outside the teams don't see the plan; {@code null} keeps the current
+     * setting.
+     */
+    private Boolean hiddenFromOthers;
 }

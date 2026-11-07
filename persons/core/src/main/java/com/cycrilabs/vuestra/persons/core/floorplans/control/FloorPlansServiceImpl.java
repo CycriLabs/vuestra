@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -52,9 +53,11 @@ import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingSettings;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlanClosure;
+import com.cycrilabs.vuestra.persons.core.organizations.boundary.TeamsRepository;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationAccess;
 import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationsServiceImpl;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Team;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.properties.ext.control.PropertyDefinitions;
@@ -78,6 +81,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 public class FloorPlansServiceImpl implements FloorPlansService {
     public static final String DESK_HAS_UPCOMING_BOOKINGS = "DESK_HAS_UPCOMING_BOOKINGS";
     public static final String CLOSURE_ENDS_BEFORE_START = "CLOSURE_ENDS_BEFORE_START";
+    public static final String FLOOR_PLAN_TEAM_INVALID = "FLOOR_PLAN_TEAM_INVALID";
 
     private final FloorPlanMapper floorPlanMapper;
     private final DeskMapper deskMapper;
@@ -89,6 +93,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final DeskBookingSettingsRepository deskBookingSettingsRepository;
     private final FloorPlanClosuresRepository floorPlanClosuresRepository;
     private final PropertyDefinitionsRepository propertyDefinitionsRepository;
+    private final TeamsRepository teamsRepository;
     private final PersonsRepository personsRepository;
     private final OrganizationAccess organizationAccess;
     private final RequestExecutionContext requestExecutionContext;
@@ -113,8 +118,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public ListDTO<FloorPlanDTO> readFloorPlans(final UUID organizationId)
             throws DataNotFoundException {
         organizationAccess.requireMember(organizationId);
+        final boolean admin = organizationAccess.isAdmin(organizationId);
+        final Set<UUID> teams = admin ? Set.of() : currentTeams(organizationId);
         final List<FloorPlan> floorPlans = floorPlansRepository.findByOrganizationId(
-                organizationId);
+                        organizationId).stream()
+                .filter(floorPlan -> admin || DeskAccess.maySee(teams, teamIds(floorPlan),
+                        floorPlan.isHiddenFromOthers()))
+                .toList();
         final Map<UUID, Long> deskCounts = floorPlansRepository.countDesks(
                 floorPlans.stream().map(FloorPlan::getId).toList());
         final Map<UUID, List<FloorPlanClosureDTO>> closures = currentClosures(
@@ -127,7 +137,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                     return summary;
                 })
                 .toList();
-        return new ListDTO<>(data, floorPlansRepository.countByOrganizationId(organizationId));
+        return new ListDTO<>(data, (long) data.size());
     }
 
     @Override
@@ -142,6 +152,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
         applyBookingRules(entity, dto.getBookableWeekdays(), dto.getCapacityPercent());
+        if (dto.getTeamIds() != null) {
+            entity.setTeams(teamsOf(entity.getOrganization().getId(), dto.getTeamIds()));
+        }
+        if (dto.getHiddenFromOthers() != null) {
+            entity.setHiddenFromOthers(dto.getHiddenFromOthers());
+        }
         floorPlansRepository.update(entity);
         return toDTO(entity);
     }
@@ -156,11 +172,14 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                             + "{2}).", id, floorPlan.getVersion(), dto.getVersion()));
         }
 
+        final UUID organizationId = floorPlan.getOrganization().getId();
+        final Map<UUID, Team> teams = teamsRepository.findByOrganization(organizationId).stream()
+                .collect(Collectors.toMap(Team::getId, Function.identity()));
         final List<PropertyDefinitionDTO> properties = PropertyDefinitions.toDTOs(
-                propertyDefinitionsRepository.findByOrganization(
-                        floorPlan.getOrganization().getId(), PropertyEntityType.DESK));
+                propertyDefinitionsRepository.findByOrganization(organizationId,
+                        PropertyEntityType.DESK));
         final List<DeskMarker> markers = FloorPlanLayouts.deskMarkers(dto.getLayout(),
-                properties);
+                properties, teams.keySet());
         final Set<String> markerIds = markers.stream()
                 .map(DeskMarker::markerId)
                 .collect(Collectors.toSet());
@@ -181,9 +200,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         for (final DeskMarker marker : markers) {
             final Desk desk = desksByMarker.get(marker.markerId());
             if (desk == null) {
-                createDesk(floorPlan, marker);
+                createDesk(floorPlan, marker, teams);
             } else {
-                applyMarker(desk, marker);
+                applyMarker(desk, marker, teams);
             }
         }
         // the layout keeps only the values of defined properties, like the desks
@@ -284,10 +303,18 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     // Desk Availability
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
-            final LocalDate date) throws DataNotFoundException {
+            final LocalDate date, final UUID personId) throws DataNotFoundException {
         final FloorPlan floorPlan = readAsMember(floorPlanId);
         final UUID organizationId = floorPlan.getOrganization().getId();
         final UUID currentPersonId = organizationAccess.currentPersonId().orElse(null);
+        final UUID viewedPersonId = personId == null ? currentPersonId : personId;
+        if (viewedPersonId != null && !viewedPersonId.equals(currentPersonId)) {
+            organizationAccess.requireAdmin(organizationId);
+        }
+        final Set<UUID> viewedTeams = viewedPersonId == null ? Set.of()
+                : Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
+                        viewedPersonId));
+        final List<UUID> floorPlanTeams = teamIds(floorPlan);
         final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
                         .sorted(Comparator.comparing(DeskBooking::getSlot))
@@ -321,6 +348,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 desks.stream()
                         .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
                                 desk.getDeskNumber(), desk.isActive(), desk.getProperties(),
+                                !DeskAccess.mayBook(viewedTeams, floorPlanTeams,
+                                        desk.getTeams().stream().map(Team::getId).toList()),
                                 bookingsByDesk.getOrDefault(desk.getId(), List.of())))
                         .toList());
     }
@@ -358,6 +387,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 policy(floorPlan, dto.getDate(), settings,
                         deskBookingsRepository.countUpcoming(personId, organizationId, today)),
                 onBehalf));
+        if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
+                personId)), teamIds(floorPlan), desk.getTeams().stream().map(Team::getId)
+                .toList())) {
+            throw new InvalidFloorPlanException(DeskAccess.DESK_RESTRICTED, MessageFormat.format(
+                    "Desk \"{0}\" is reserved for other teams.", desk.getDeskNumber()));
+        }
 
         final DeskBooking entity = new DeskBooking();
         entity.setDesk(desk);
@@ -469,11 +504,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         return bookings.stream().map(DeskBooking::getSlot).toList();
     }
 
-    private void createDesk(final FloorPlan floorPlan, final DeskMarker marker) {
+    private void createDesk(final FloorPlan floorPlan, final DeskMarker marker,
+            final Map<UUID, Team> teams) {
         final Desk desk = new Desk();
         desk.setFloorPlan(floorPlan);
         desk.setMarkerId(marker.markerId());
-        applyMarker(desk, marker);
+        applyMarker(desk, marker, teams);
         try {
             desksRepository.persist(desk);
         } catch (final DuplicateEntityKeyException e) {
@@ -483,13 +519,20 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         floorPlan.getDesks().add(desk);
     }
 
-    private static void applyMarker(final Desk desk, final DeskMarker marker) {
+    private static void applyMarker(final Desk desk, final DeskMarker marker,
+            final Map<UUID, Team> teams) {
         desk.setFloorId(marker.floorId());
         desk.setDeskNumber(marker.number());
         desk.setDescription(marker.description());
         desk.setActive(marker.active());
         if (!marker.properties().equals(desk.getProperties())) {
             desk.setProperties(marker.properties());
+        }
+        final Set<UUID> current = desk.getTeams().stream().map(Team::getId)
+                .collect(Collectors.toSet());
+        if (!marker.teams().equals(current)) {
+            desk.setTeams(marker.teams().stream().map(teams::get)
+                    .collect(Collectors.toCollection(HashSet::new)));
         }
     }
 
@@ -574,8 +617,50 @@ public class FloorPlansServiceImpl implements FloorPlansService {
      */
     private FloorPlan readAsMember(final UUID id) throws DataNotFoundException {
         final FloorPlan floorPlan = floorPlansRepository.readById(id);
-        organizationAccess.requireMember(floorPlan.getOrganization().getId());
+        final UUID organizationId = floorPlan.getOrganization().getId();
+        organizationAccess.requireMember(organizationId);
+        if (floorPlan.isHiddenFromOthers() && !organizationAccess.isAdmin(organizationId)
+                && !DeskAccess.maySee(currentTeams(organizationId), teamIds(floorPlan), true)) {
+            throw new DataNotFoundException(MessageFormat.format(
+                    "No floor plan with given ID \"{0}\" found", id));
+        }
         return floorPlan;
+    }
+
+    /**
+     * The teams of the current person within the organization.
+     */
+    private Set<UUID> currentTeams(final UUID organizationId) {
+        return organizationAccess.currentPersonId()
+                .map(personId -> Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
+                        personId)))
+                .orElse(Set.of());
+    }
+
+    private static List<UUID> teamIds(final FloorPlan floorPlan) {
+        return floorPlan.getTeams().stream().map(Team::getId).toList();
+    }
+
+    /**
+     * The teams of the organization with the given IDs.
+     */
+    private Set<Team> teamsOf(final UUID organizationId, final Set<UUID> teamIds) {
+        final Map<UUID, Team> teams = teamsRepository.findByOrganization(organizationId).stream()
+                .collect(Collectors.toMap(Team::getId, Function.identity()));
+        final List<APIErrorDetailDTO> errors = teamIds.stream()
+                .filter(teamId -> !teams.containsKey(teamId))
+                .map(teamId -> APIErrorDetailDTO.builder()
+                        .errorCode(FLOOR_PLAN_TEAM_INVALID)
+                        .source("teamIds")
+                        .detail(MessageFormat.format("Team \"{0}\" is no team of the "
+                                + "organization.", teamId))
+                        .value(teamId)
+                        .build())
+                .toList();
+        if (!errors.isEmpty()) {
+            throw new InvalidFloorPlanException(errors);
+        }
+        return teamIds.stream().map(teams::get).collect(Collectors.toCollection(HashSet::new));
     }
 
     /**

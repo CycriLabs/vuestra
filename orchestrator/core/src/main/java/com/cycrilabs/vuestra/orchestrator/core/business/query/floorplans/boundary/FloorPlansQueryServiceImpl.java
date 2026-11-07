@@ -64,7 +64,7 @@ public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
     public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
             final UUID floorPlanId, final LocalDate date) throws DataNotFoundException {
         read(organizationId, floorPlanId);
-        return service.readAvailability(floorPlanId, date);
+        return service.readAvailability(floorPlanId, date, null);
     }
 
     @Override

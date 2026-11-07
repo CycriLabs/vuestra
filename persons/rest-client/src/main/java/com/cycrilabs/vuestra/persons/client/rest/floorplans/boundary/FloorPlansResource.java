@@ -99,7 +99,8 @@ public interface FloorPlansResource {
     @Path("{floorPlanId}/availability")
     FloorPlanAvailabilityDTO readAvailability(
             @PathParam("floorPlanId") @NotNull final UUID floorPlanId,
-            @QueryParam("date") @NotNull final LocalDate date);
+            @QueryParam("date") @NotNull final LocalDate date,
+            @QueryParam("personId") final UUID personId);
 
     // Desk Booking Management
     @POST

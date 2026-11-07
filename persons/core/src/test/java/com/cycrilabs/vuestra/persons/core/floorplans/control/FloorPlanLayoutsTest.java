@@ -8,6 +8,8 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +22,8 @@ import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 class FloorPlanLayoutsTest {
+    private static final UUID TEAM = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final Set<UUID> TEAMS = Set.of(TEAM);
     private static final List<PropertyDefinitionDTO> PROPERTIES = List.of(
             property("monitor", PropertyType.CHECKBOX), property("size", PropertyType.NUMBER));
 
@@ -46,7 +50,7 @@ class FloorPlanLayoutsTest {
 
     private static List<String> errorCodes(final Map<String, Object> layout) {
         try {
-            FloorPlanLayouts.deskMarkers(layout, PROPERTIES);
+            FloorPlanLayouts.deskMarkers(layout, PROPERTIES, TEAMS);
         } catch (final InvalidFloorPlanException e) {
             return e.getDetails().stream().map(APIErrorDetailDTO::getErrorCode).toList();
         }
@@ -63,19 +67,19 @@ class FloorPlanLayoutsTest {
                 floor("floor-1", marker("m1", desk), Map.of("id", "plant", "icon", "eco")),
                 floor("floor-2", marker("m2", inactive)));
 
-        assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES)).containsExactly(
-                new DeskMarker("m1", "floor-1", "A-12", "Window seat", true, Map.of()),
-                new DeskMarker("m2", "floor-2", "B-1", null, false, Map.of()));
+        assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES, TEAMS)).containsExactly(
+                new DeskMarker("m1", "floor-1", "A-12", "Window seat", true, Map.of(), Set.of()),
+                new DeskMarker("m2", "floor-2", "B-1", null, false, Map.of(), Set.of()));
     }
 
     @Test
     void acceptsFloorsWithoutMarkers() {
-        assertThat(FloorPlanLayouts.deskMarkers(layout(Map.of("id", "floor-1")), PROPERTIES)).isEmpty();
+        assertThat(FloorPlanLayouts.deskMarkers(layout(Map.of("id", "floor-1")), PROPERTIES, TEAMS)).isEmpty();
     }
 
     @Test
     void rejectsALayoutWithoutFloors() {
-        assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(Map.of("width", 1000), PROPERTIES))
+        assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(Map.of("width", 1000), PROPERTIES, TEAMS))
                 .isInstanceOf(InvalidFloorPlanException.class)
                 .hasMessageContaining("no list of floors");
     }
@@ -123,7 +127,7 @@ class FloorPlanLayoutsTest {
     @Test
     void pointsToTheInvalidValue() {
         assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(
-                layout(floor("floor-1", marker("m1", desk("")))), PROPERTIES))
+                layout(floor("floor-1", marker("m1", desk("")))), PROPERTIES, TEAMS))
                 .isInstanceOfSatisfying(InvalidFloorPlanException.class, e ->
                         assertThat(e.getDetails()).singleElement().satisfies(detail -> {
                             assertThat(detail.getSource())
@@ -173,7 +177,7 @@ class FloorPlanLayoutsTest {
                 "deleted", "x"));
 
         assertThat(FloorPlanLayouts.deskMarkers(layout(floor("floor-1", marker("m1", desk))),
-                PROPERTIES)).singleElement()
+                PROPERTIES, TEAMS)).singleElement()
                 .extracting(DeskMarker::properties)
                 .isEqualTo(Map.of("monitor", true, "size", 27));
     }
@@ -186,7 +190,7 @@ class FloorPlanLayoutsTest {
         malformed.put("properties", List.of());
 
         assertThatThrownBy(() -> FloorPlanLayouts.deskMarkers(layout(floor("floor-1",
-                marker("m1", invalid), marker("m2", malformed))), PROPERTIES))
+                marker("m1", invalid), marker("m2", malformed))), PROPERTIES, TEAMS))
                 .isInstanceOfSatisfying(InvalidFloorPlanException.class, e ->
                         assertThat(e.getDetails())
                                 .extracting(APIErrorDetailDTO::getErrorCode,
@@ -212,12 +216,35 @@ class FloorPlanLayoutsTest {
         final Map<String, Object> copy = FloorPlanLayouts.replaceDeskProperties(layout,
                 values -> values.containsKey("size") ? Map.of("size", 27) : values).orElseThrow();
 
-        assertThat(FloorPlanLayouts.deskMarkers(copy, PROPERTIES))
+        assertThat(FloorPlanLayouts.deskMarkers(copy, PROPERTIES, TEAMS))
                 .extracting(DeskMarker::properties)
                 .containsExactly(Map.of("monitor", true), Map.of("size", 27));
-        assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES))
+        assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES, TEAMS))
                 .extracting(DeskMarker::properties)
                 .containsExactly(Map.of("monitor", true), Map.of("monitor", true, "size", 27));
         assertThat(FloorPlanLayouts.replaceDeskProperties(layout, values -> values)).isEmpty();
+    }
+
+    @Test
+    void readsTeamsOfTheOrganization() {
+        final Map<String, Object> desk = desk("A-1");
+        desk.put("teams", List.of(TEAM.toString()));
+
+        assertThat(FloorPlanLayouts.deskMarkers(layout(floor("floor-1", marker("m1", desk))),
+                PROPERTIES, TEAMS)).singleElement()
+                .extracting(DeskMarker::teams)
+                .isEqualTo(Set.of(TEAM));
+    }
+
+    @Test
+    void rejectsUnknownAndMalformedTeams() {
+        final Map<String, Object> unknown = desk("A-1");
+        unknown.put("teams", List.of(UUID.randomUUID().toString(), "x"));
+        final Map<String, Object> malformed = desk("A-2");
+        malformed.put("teams", TEAM.toString());
+
+        assertThat(errorCodes(layout(floor("floor-1", marker("m1", unknown),
+                marker("m2", malformed))))).containsExactly(FloorPlanLayouts.DESK_TEAM_INVALID,
+                FloorPlanLayouts.DESK_TEAM_INVALID, FloorPlanLayouts.LAYOUT_INVALID);
     }
 }
