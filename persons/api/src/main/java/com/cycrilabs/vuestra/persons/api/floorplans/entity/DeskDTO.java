@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
+import java.util.Map;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -20,4 +21,8 @@ public class DeskDTO extends BaseDTO {
     private String number;
     private String description;
     private boolean active;
+    /**
+     * Values of the desk properties by key.
+     */
+    private Map<String, Object> properties = Map.of();
 }

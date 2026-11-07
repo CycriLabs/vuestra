@@ -10,17 +10,22 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
+import com.cycrilabs.vuestra.properties.ext.control.PropertyValues;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 /**
  * Reads floors and desk markers of a floor plan layout, i.e. the vx-floor-editor
  * {@code FloorPlan} JSON. Bookable desks are the markers with a {@code data.desk} payload:
- * {@code { "desk": { "number": "A-12", "description": "Window seat", "active": true } }}.
+ * {@code { "desk": { "number": "A-12", "description": "Window seat", "active": true,
+ * "properties": { "monitor": true } } }}. The properties are the values of the desk properties of
+ * the organization by key.
  */
 public final class FloorPlanLayouts {
     public static final String LAYOUT_INVALID = "FLOOR_PLAN_LAYOUT_INVALID";
@@ -42,7 +47,7 @@ public final class FloorPlanLayouts {
      * A marker of the layout that is a bookable desk.
      */
     public record DeskMarker(String markerId, String floorId, String number, String description,
-                             boolean active) {
+                             boolean active, Map<String, Object> properties) {
     }
 
     /**
@@ -107,14 +112,17 @@ public final class FloorPlanLayouts {
     }
 
     /**
-     * The desk markers of the layout, in the order of the layout.
+     * The desk markers of the layout, in the order of the layout, with the values of the defined
+     * properties; values of other keys are dropped and {@code required} is not checked, so that
+     * adding a required property never blocks saving an existing layout.
      *
      * @throws InvalidFloorPlanException
      *         with all violations, if the layout has no floors, floors or desk markers are
-     *         malformed, or desk numbers or markers are not unique
+     *         malformed, desk numbers or markers are not unique, or property values are invalid
      */
     @NotNull
-    public static List<DeskMarker> deskMarkers(@NotNull final Map<String, Object> layout) {
+    public static List<DeskMarker> deskMarkers(@NotNull final Map<String, Object> layout,
+            @NotNull final List<PropertyDefinitionDTO> properties) {
         final List<APIErrorDetailDTO> errors = new ArrayList<>();
         final List<DeskMarker> desks = new ArrayList<>();
         if (!(layout.get("floors") instanceof final List<?> floors)) {
@@ -158,7 +166,7 @@ public final class FloorPlanLayouts {
                         && marker.get("data") instanceof final Map<?, ?> data
                         && data.containsKey("desk")) {
                     readDesk(marker, data.get("desk"), floorId, markerPath, markerIds, numbers,
-                            errors).ifPresent(desks::add);
+                            properties, errors).ifPresent(desks::add);
                 }
             }
         }
@@ -172,7 +180,7 @@ public final class FloorPlanLayouts {
     private static Optional<DeskMarker> readDesk(final Map<?, ?> marker,
             final Object deskData, final String floorId, final String markerPath,
             final Set<String> markerIds, final Set<String> numbers,
-            final List<APIErrorDetailDTO> errors) {
+            final List<PropertyDefinitionDTO> properties, final List<APIErrorDetailDTO> errors) {
         final String deskPath = markerPath + ".data.desk";
         final String markerId = id(marker.get("id"));
         if (markerId == null) {
@@ -231,11 +239,64 @@ public final class FloorPlanLayouts {
                     rawActive));
         }
 
+        final Object rawProperties = desk.get("properties");
+        Map<String, Object> values = Map.of();
+        if (rawProperties instanceof final Map<?, ?> map) {
+            final Map<String, Object> raw = new LinkedHashMap<>();
+            map.forEach((key, value) -> raw.put(String.valueOf(key), value));
+            errors.addAll(PropertyValues.validate(properties, raw, deskPath + ".properties",
+                    false));
+            values = PropertyValues.normalize(properties, raw);
+        } else if (rawProperties != null) {
+            errors.add(error(LAYOUT_INVALID, deskPath + ".properties", MessageFormat.format(
+                    "The properties of the desk of marker \"{0}\" are not an object.", markerId),
+                    null));
+        }
+
         if (errors.size() > errorCount) {
             return Optional.empty();
         }
         return Optional.of(new DeskMarker(markerId, floorId, number, description,
-                !Boolean.FALSE.equals(rawActive)));
+                !Boolean.FALSE.equals(rawActive), values));
+    }
+
+    /**
+     * A copy of the layout in which the property values of each desk marker are replaced by
+     * {@code clean(values)}; markers whose values don't change are kept as they are.
+     *
+     * @return the copy, or empty if no values changed
+     */
+    @NotNull
+    public static Optional<Map<String, Object>> replaceDeskProperties(
+            @NotNull final Map<String, Object> layout,
+            @NotNull final UnaryOperator<Map<String, Object>> clean) {
+        final Map<String, Object> copy = normalize(layout);
+        boolean changed = false;
+        if (copy.get("floors") instanceof final List<?> floors) {
+            for (final Object floor : floors) {
+                if (!(floor instanceof final Map<?, ?> floorMap)
+                        || !(floorMap.get("markers") instanceof final List<?> markers)) {
+                    continue;
+                }
+                for (final Object marker : markers) {
+                    if (marker instanceof final Map<?, ?> markerMap
+                            && markerMap.get("data") instanceof final Map<?, ?> data
+                            && data.get("desk") instanceof final Map<?, ?> desk
+                            && desk.get("properties") instanceof final Map<?, ?> values) {
+                        final Map<String, Object> current = new LinkedHashMap<>();
+                        values.forEach((key, value) -> current.put(String.valueOf(key), value));
+                        final Map<String, Object> cleaned = clean.apply(current);
+                        if (!cleaned.equals(current)) {
+                            @SuppressWarnings("unchecked")
+                            final Map<String, Object> deskMap = (Map<String, Object>) desk;
+                            deskMap.put("properties", cleaned);
+                            changed = true;
+                        }
+                    }
+                }
+            }
+        }
+        return changed ? Optional.of(copy) : Optional.empty();
     }
 
     /**

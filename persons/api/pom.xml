@@ -26,5 +26,9 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>validation-ext</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>properties-ext</artifactId>
+        </dependency>
     </dependencies>
 </project>

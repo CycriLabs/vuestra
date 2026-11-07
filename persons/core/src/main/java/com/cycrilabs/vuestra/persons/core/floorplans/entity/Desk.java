@@ -1,5 +1,9 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -13,8 +17,10 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
@@ -50,4 +56,12 @@ public class Desk extends BaseEntity {
     private String deskNumber;
     private String description;
     private boolean active = true;
+    /**
+     * Values of the desk properties of the organization by key, see
+     * {@link PropertyDefinition}.
+     */
+    @NotNull
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    private Map<String, Object> properties = new LinkedHashMap<>();
 }
