@@ -13,11 +13,16 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.FloorPlanImageDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.FloorPlansQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.FloorPlanImagesController;
+import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskPropertiesService;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
+import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FreeDesksService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -25,6 +30,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
     private final FloorPlansService service;
+    private final DeskPropertiesService deskPropertiesService;
+    private final FreeDesksService freeDesksService;
     private final FloorPlanImagesController imagesController;
 
     @Override
@@ -62,9 +69,22 @@ public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
-            final UUID floorPlanId, final LocalDate date) throws DataNotFoundException {
+            final UUID floorPlanId, final LocalDate date, final UUID personId)
+            throws DataNotFoundException {
         read(organizationId, floorPlanId);
-        return service.readAvailability(floorPlanId, date, null);
+        return service.readAvailability(floorPlanId, date, personId);
+    }
+
+    @Override
+    public List<PropertyDefinitionDTO> readDeskProperties(final UUID organizationId)
+            throws DataNotFoundException {
+        return deskPropertiesService.list(organizationId);
+    }
+
+    @Override
+    public List<FreeDeskDTO> searchFreeDesks(final UUID organizationId,
+            final FreeDesksRequestDTO request) throws DataNotFoundException {
+        return freeDesksService.search(organizationId, request);
     }
 
     @Override

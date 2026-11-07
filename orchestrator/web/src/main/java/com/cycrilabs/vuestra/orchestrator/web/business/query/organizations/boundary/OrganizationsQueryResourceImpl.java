@@ -9,6 +9,8 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.organizations.boundary.OrganizationsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSettingsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskPropertiesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FreeDesksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OrganizationDeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationEmployeesQueryResource;
@@ -24,6 +26,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class OrganizationsQueryResourceImpl implements OrganizationsQueryResource {
     private final OrganizationEmployeesQueryResource employeesResource;
     private final OrganizationTeamsQueryResource teamsResource;
+    private final DeskPropertiesQueryResource deskPropertiesResource;
+    private final FreeDesksQueryResource freeDesksResource;
     private final FloorPlansQueryResource floorPlansResource;
     private final DeskBookingSettingsQueryResource deskBookingSettingsResource;
     private final OrganizationDeskBookingsQueryResource deskBookingsResource;
@@ -51,6 +55,16 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     @Override
     public OrganizationTeamsQueryResource teams() {
         return teamsResource;
+    }
+
+    @Override
+    public DeskPropertiesQueryResource deskProperties() {
+        return deskPropertiesResource;
+    }
+
+    @Override
+    public FreeDesksQueryResource freeDesks() {
+        return freeDesksResource;
     }
 
     @Override
