@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.persons.core.organizations.control;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -18,9 +19,11 @@ import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidEmploymentE
 import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidOrganizationException;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationRole;
+import com.cycrilabs.vuestra.persons.api.organizations.entity.TeamRefDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.UpdateEmploymentDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 import com.cycrilabs.vuestra.persons.core.organizations.boundary.EmploymentsRepository;
+import com.cycrilabs.vuestra.persons.core.organizations.boundary.TeamsRepository;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
@@ -42,6 +45,7 @@ public class EmployeesServiceImpl implements EmployeesService {
     private final EmployeeMapper mapper;
     private final PersonsRepository personsRepository;
     private final EmploymentsRepository employmentsRepository;
+    private final TeamsRepository teamsRepository;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
@@ -49,11 +53,17 @@ public class EmployeesServiceImpl implements EmployeesService {
             throws DataNotFoundException {
         organizationAccess.requireMember(organizationId);
         final LocalDate today = LocalDate.now();
-        final List<EmployeeDTO> data =
-                employmentsRepository.findByOrganization(organizationId, request, today)
-                        .stream()
-                        .map(mapper::toDTO)
-                        .toList();
+        final List<Employment> employments =
+                employmentsRepository.findByOrganization(organizationId, request, today);
+        final Map<UUID, List<TeamRefDTO>> teams = teamsRepository.findRefsByEmployments(
+                employments.stream().map(Employment::getId).toList());
+        final List<EmployeeDTO> data = employments.stream()
+                .map(employment -> {
+                    final EmployeeDTO dto = mapper.toDTO(employment);
+                    dto.setTeams(teams.getOrDefault(employment.getId(), List.of()));
+                    return dto;
+                })
+                .toList();
         return new ListDTO<>(data,
                 employmentsRepository.countByOrganization(organizationId, request, today));
     }

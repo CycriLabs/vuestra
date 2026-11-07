@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.organizations.entity;
 
+import java.util.UUID;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -24,4 +26,9 @@ public class EmployeesRequestDTO extends PageRequestDTO {
      * Whether to include former employees, i.e. employments that ended before today.
      */
     private boolean includeFormer;
+    /**
+     * Only members of this team. If {@code null}, employees of all teams and without team are
+     * returned.
+     */
+    private UUID teamId;
 }
