@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -89,6 +90,10 @@ public class DeskBooking extends BaseEntity {
      * Revision of the booking, incremented whenever it is changed.
      */
     private int sequence;
+    /**
+     * When the reminder of the booking was claimed, if it was.
+     */
+    private LocalDateTime remindedAt;
 
     public void incrementSequence() {
         sequence++;

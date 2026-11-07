@@ -441,6 +441,42 @@ public class DeskBookingsRepository {
     }
 
     /**
+     * Bookings of the person on or after the date across organizations, with their desk and
+     * floor plan, ordered by date.
+     */
+    public List<DeskBooking> findByPersonFrom(@NotNull final UUID personId,
+            @NotNull final LocalDate from) {
+        return entityManager.createQuery("SELECT db FROM DeskBooking db JOIN FETCH db.person "
+                                + "JOIN FETCH db.createdBy JOIN FETCH db.desk d "
+                                + "JOIN FETCH d.floorPlan fp WHERE db.person.id = :personId "
+                                + "AND db.bookingDate >= :from ORDER BY db.bookingDate",
+                        DeskBooking.class)
+                .setParameter("personId", personId)
+                .setParameter("from", from)
+                .getResultList();
+    }
+
+    /**
+     * Locks the bookings on the date without a claimed reminder until the end of the
+     * transaction; bookings locked by others are skipped.
+     */
+    public List<DeskBooking> lockUnreminded(@NotNull final LocalDate date) {
+        @SuppressWarnings("unchecked")
+        final List<DeskBooking> bookings = entityManager.createNativeQuery("""
+                        SELECT * FROM {h-schema}desk_booking
+                        WHERE booking_date = :date AND reminded_at IS NULL
+                        FOR UPDATE SKIP LOCKED""", DeskBooking.class)
+                .setParameter("date", date)
+                .getResultList();
+        return bookings;
+    }
+
+    @Transactional
+    public void flush() {
+        entityManager.flush();
+    }
+
+    /**
      * Number of bookings of the person in the organization on or after the date.
      */
     public long countUpcoming(@NotNull final UUID personId, @NotNull final UUID organizationId,

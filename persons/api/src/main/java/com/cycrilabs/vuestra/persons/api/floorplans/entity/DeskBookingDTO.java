@@ -16,6 +16,11 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 public class DeskBookingDTO extends BaseDTO {
     private UUID id;
     private UUID organizationId;
+    /**
+     * Name of the organization, so the booking can be shown without reading the organization,
+     * e.g. in calendar feeds and reminders that run without a signed-in person.
+     */
+    private String organizationName;
     private UUID floorPlanId;
     private String floorPlanName;
     private String floorId;
