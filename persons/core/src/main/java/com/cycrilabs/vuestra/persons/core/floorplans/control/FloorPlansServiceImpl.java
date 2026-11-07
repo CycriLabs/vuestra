@@ -34,6 +34,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
@@ -44,6 +45,7 @@ import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsReposi
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DesksRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlanClosuresRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
+import com.cycrilabs.vuestra.persons.core.floorplans.boundary.PropertyDefinitionsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
@@ -55,6 +57,9 @@ import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationsSer
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
+import com.cycrilabs.vuestra.properties.ext.control.PropertyDefinitions;
+import com.cycrilabs.vuestra.properties.ext.control.PropertyValues;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -83,6 +88,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final DeskBookingsRepository deskBookingsRepository;
     private final DeskBookingSettingsRepository deskBookingSettingsRepository;
     private final FloorPlanClosuresRepository floorPlanClosuresRepository;
+    private final PropertyDefinitionsRepository propertyDefinitionsRepository;
     private final PersonsRepository personsRepository;
     private final OrganizationAccess organizationAccess;
     private final RequestExecutionContext requestExecutionContext;
@@ -150,7 +156,11 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                             + "{2}).", id, floorPlan.getVersion(), dto.getVersion()));
         }
 
-        final List<DeskMarker> markers = FloorPlanLayouts.deskMarkers(dto.getLayout());
+        final List<PropertyDefinitionDTO> properties = PropertyDefinitions.toDTOs(
+                propertyDefinitionsRepository.findByOrganization(
+                        floorPlan.getOrganization().getId(), PropertyEntityType.DESK));
+        final List<DeskMarker> markers = FloorPlanLayouts.deskMarkers(dto.getLayout(),
+                properties);
         final Set<String> markerIds = markers.stream()
                 .map(DeskMarker::markerId)
                 .collect(Collectors.toSet());
@@ -176,7 +186,10 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 applyMarker(desk, marker);
             }
         }
-        floorPlan.setLayout(FloorPlanLayouts.normalize(dto.getLayout()));
+        // the layout keeps only the values of defined properties, like the desks
+        final Map<String, Object> layout = FloorPlanLayouts.normalize(dto.getLayout());
+        floorPlan.setLayout(FloorPlanLayouts.replaceDeskProperties(layout,
+                values -> PropertyValues.normalize(properties, values)).orElse(layout));
         floorPlansRepository.update(floorPlan);
         floorPlan.getDesks().sort(Comparator.comparing(Desk::getDeskNumber));
         return toDTO(floorPlan);
@@ -307,7 +320,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 settings.getCancellationCutoffDays(),
                 desks.stream()
                         .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
-                                desk.getDeskNumber(), desk.isActive(),
+                                desk.getDeskNumber(), desk.isActive(), desk.getProperties(),
                                 bookingsByDesk.getOrDefault(desk.getId(), List.of())))
                         .toList());
     }
@@ -475,6 +488,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         desk.setDeskNumber(marker.number());
         desk.setDescription(marker.description());
         desk.setActive(marker.active());
+        if (!marker.properties().equals(desk.getProperties())) {
+            desk.setProperties(marker.properties());
+        }
     }
 
     /**
