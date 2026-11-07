@@ -1,12 +1,16 @@
 package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary;
 
+import java.util.UUID;
+
 import jakarta.validation.Valid;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.client.rest.floorplans.entity.DeskBookingsRequestParamDTO;
@@ -27,4 +31,16 @@ public interface DeskBookingsQueryResource {
     @Path("mine")
     ListDTO<DeskBookingDTO> readMine(
             @BeanParam @Valid final DeskBookingsRequestParamDTO requestParams);
+
+    /**
+     * Get a booking of the current person, or of an organization the current person
+     * administrates, as iCalendar file with one all-day event.
+     *
+     * @param bookingId The booking ID
+     * @return The calendar, as attachment
+     */
+    @GET
+    @Path("{bookingId}/calendar")
+    @Produces("text/calendar")
+    Response readCalendar(@PathParam("bookingId") final UUID bookingId);
 }

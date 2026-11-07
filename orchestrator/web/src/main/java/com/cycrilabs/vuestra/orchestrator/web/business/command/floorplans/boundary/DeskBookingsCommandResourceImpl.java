@@ -6,6 +6,11 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingDTO;
+
 import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.boundary.DeskBookingsCommandService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingsCommandResource;
 
@@ -17,5 +22,11 @@ public class DeskBookingsCommandResourceImpl implements DeskBookingsCommandResou
     @Override
     public void cancel(final UUID bookingId) {
         FloorPlanErrors.answer(() -> service.cancel(bookingId));
+    }
+
+    @Override
+    public ProcessResponseDTO<DeskBookingDTO> update(final UUID bookingId,
+            final ProcessRequestDTO<UpdateDeskBookingDTO> request) {
+        return FloorPlanErrors.answer(() -> service.update(bookingId, request));
     }
 }

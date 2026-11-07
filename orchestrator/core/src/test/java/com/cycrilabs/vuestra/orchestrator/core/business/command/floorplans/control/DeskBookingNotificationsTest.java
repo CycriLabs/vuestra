@@ -2,7 +2,9 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.cont
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.UUID;
 
@@ -12,6 +14,8 @@ import com.cycrilabs.vuestra.notifications.api.notifications.entity.CreateNotifi
 import com.cycrilabs.vuestra.notifications.api.notifications.entity.NotificationType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 
@@ -122,5 +126,55 @@ class DeskBookingNotificationsTest {
 
         assertThat(notification.getParams()).containsEntry("actor", "Bob Admin")
                 .containsEntry("desk", "A-12");
+    }
+
+    @Test
+    void namesTheChangeByTheBookerOrSomeoneElse() {
+        assertThat(DeskBookingNotifications.changedType(booking(), PERSON))
+                .isEqualTo(NotificationType.DESK_BOOKING_CHANGED);
+        assertThat(DeskBookingNotifications.changedType(booking(), null))
+                .isEqualTo(NotificationType.DESK_BOOKING_CHANGED);
+        assertThat(DeskBookingNotifications.changedType(booking(), ADMIN))
+                .isEqualTo(NotificationType.DESK_BOOKING_CHANGED_BY_OTHER);
+    }
+
+    @Test
+    void describesTheBookingBeforeAChange() {
+        assertThat(DeskBookingNotifications.previousParams(booking()))
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        "previousDesk", "A-12",
+                        "previousFloorPlan", "HQ 2nd floor",
+                        "previousDate", "2026-11-10",
+                        "previousSlot", "AFTERNOON"));
+    }
+
+    @Test
+    void describesASeriesWithItsRecurrence() {
+        final DeskBookingSeriesDTO series = new DeskBookingSeriesDTO();
+        series.setOrganizationId(ORGANIZATION);
+        series.setFloorPlanName("HQ 2nd floor");
+        series.setDeskNumber("A-12");
+        series.setSlot(DeskBookingSlot.MORNING);
+        series.setStartDate(LocalDate.of(2026, 11, 10));
+        series.setEndDate(LocalDate.of(2026, 12, 15));
+        series.setFrequency(DeskBookingFrequency.WEEKLY);
+        series.setInterval(2);
+        series.setWeekdays(EnumSet.of(DayOfWeek.THURSDAY, DayOfWeek.TUESDAY));
+
+        assertThat(DeskBookingNotifications.seriesNotification(
+                NotificationType.DESK_BOOKING_SERIES_CREATED_BY_OTHER, series,
+                person("Alice", "Doe", "alice@example.com"), "Cycrilabs", "Bob Admin")
+                .getParams())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(
+                        "organization", "Cycrilabs",
+                        "floorPlan", "HQ 2nd floor",
+                        "desk", "A-12",
+                        "slot", "MORNING",
+                        "startDate", "2026-11-10",
+                        "endDate", "2026-12-15",
+                        "frequency", "WEEKLY",
+                        "interval", "2",
+                        "weekdays", "TUESDAY,THURSDAY",
+                        "actor", "Bob Admin"));
     }
 }

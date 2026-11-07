@@ -9,10 +9,16 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.DeskBookingsQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.DeskBookingCalendars;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.DeskBookingsCsv;
+import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskBookingSeriesService;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FloorPlansService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingOccurrenceDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
+import com.cycrilabs.vuestra.persons.api.organizations.boundary.OrganizationsService;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -25,6 +31,9 @@ public class DeskBookingsQueryServiceImpl implements DeskBookingsQueryService {
     static final int EXPORT_PAGE_SIZE = 500;
 
     private final FloorPlansService service;
+    private final DeskBookingSeriesService seriesService;
+    private final OrganizationsService organizationsService;
+    private final DeskBookingCalendars calendars;
 
     @Override
     public ListDTO<DeskBookingDTO> readMine(final DeskBookingsRequestDTO request) {
@@ -54,5 +63,30 @@ public class DeskBookingsQueryServiceImpl implements DeskBookingsQueryService {
         }
         return DeskBookingsCsv.write(bookings,
                 service.readFloorPlans(organizationId).getData());
+    }
+
+    @Override
+    public List<DeskBookingOccurrenceDTO> previewSeries(final UUID organizationId,
+            final CreateDeskBookingSeriesDTO series) throws DataNotFoundException {
+        return seriesService.previewSeries(organizationId, series);
+    }
+
+    @Override
+    public DeskBookingSeriesDTO readSeries(final UUID seriesId) throws DataNotFoundException {
+        return seriesService.readSeries(seriesId);
+    }
+
+    @Override
+    public String readBookingCalendar(final UUID bookingId) throws DataNotFoundException {
+        final DeskBookingDTO booking = service.readBooking(bookingId);
+        return calendars.booking(booking,
+                organizationsService.read(booking.getOrganizationId()).getName());
+    }
+
+    @Override
+    public String readSeriesCalendar(final UUID seriesId) throws DataNotFoundException {
+        final DeskBookingSeriesDTO series = seriesService.readSeries(seriesId);
+        return calendars.series(series,
+                organizationsService.read(series.getOrganizationId()).getName());
     }
 }

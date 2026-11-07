@@ -10,6 +10,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSeriesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notes.boundary.NotesQueryResource;
@@ -30,6 +31,7 @@ public class QueryResourceImpl implements QueryResource {
     private final BlogQueryResource blogResource;
     private final CommentsQueryResource commentsResource;
     private final DeskBookingsQueryResource deskBookingsResource;
+    private final DeskBookingSeriesQueryResource deskBookingSeriesResource;
     private final DocumentsQueryResource documentsResource;
     private final NotebooksQueryResource notebooksResource;
     private final NotesQueryResource notesResource;
@@ -65,6 +67,11 @@ public class QueryResourceImpl implements QueryResource {
     @Override
     public DeskBookingsQueryResource deskBookings() {
         return deskBookingsResource;
+    }
+
+    @Override
+    public DeskBookingSeriesQueryResource deskBookingSeries() {
+        return deskBookingSeriesResource;
     }
 
     @Override
