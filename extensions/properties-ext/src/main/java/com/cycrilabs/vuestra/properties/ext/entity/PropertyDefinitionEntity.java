@@ -10,13 +10,13 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import lombok.Getter;
+import lombok.Setter;
+
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
-
-import lombok.Getter;
-import lombok.Setter;
 
 /**
  * Columns of a property definition. Modules extend it with their own table and owner, e.g. an
