@@ -1,0 +1,1 @@
+Your recurring booking was cancelled: desk {params.desk}

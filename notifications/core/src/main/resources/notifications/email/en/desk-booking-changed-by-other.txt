@@ -1,0 +1,7 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+{#if params.actor??}{params.actor} has changed your booking as follows.{#else}Your booking has been changed as follows.{/if}
+
+Before: Desk {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
+Now: Desk {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
+Organization: {params.organization}

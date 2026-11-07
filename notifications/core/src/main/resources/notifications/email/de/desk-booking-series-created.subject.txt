@@ -1,0 +1,1 @@
+Serienbuchung bestätigt: Platz {params.desk} ab {params.startDate}

@@ -1,0 +1,7 @@
+{#if name}Hallo {name},{#else}Hallo,{/if}
+
+Ihre Buchung wurde wie folgt geändert.
+
+Bisher: Platz {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
+Neu: Platz {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
+Organisation: {params.organization}

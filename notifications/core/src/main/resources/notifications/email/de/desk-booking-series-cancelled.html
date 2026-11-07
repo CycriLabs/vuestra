@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="de">
+<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
+<p>{#if name}Hallo {name},{#else}Hallo,{/if}</p>
+<p>Die kommenden Termine Ihrer Serienbuchung des folgenden Arbeitsplatzes wurden storniert.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
+    <tr><td><strong>Platz</strong></td><td>{params.desk}</td></tr>
+    <tr><td><strong>Grundriss</strong></td><td>{params.floorPlan}</td></tr>
+    <tr><td><strong>Organisation</strong></td><td>{params.organization}</td></tr>
+    <tr><td><strong>Zeitraum</strong></td><td>{params.startDate} bis {params.endDate}</td></tr>
+    <tr><td><strong>Wiederholung</strong></td><td>{#if params.frequency is 'DAILY'}{#if params.interval is '1'}täglich{#else}alle {params.interval} Tage{/if}{#else}{#if params.interval is '1'}wöchentlich{#else}alle {params.interval} Wochen{/if} am {params.weekdays}{/if}</td></tr>
+    <tr><td><strong>Zeit</strong></td><td>{#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}</td></tr>
+    <tr><td><strong>Storniert</strong></td><td>{params.cancelledCount} Termine</td></tr>
+</table>
+</body>
+</html>

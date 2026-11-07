@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.notifications.core.notifications.control;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
@@ -69,6 +70,7 @@ public class NotificationsServiceImpl implements NotificationsService {
                     entity.setRecipientName(recipient.getName());
                     entity.setOrganizationId(notification.getOrganizationId());
                     entity.setParams(new HashMap<>(notification.getParams()));
+                    entity.setAttachments(new ArrayList<>(notification.getAttachments()));
                     entity.setStatus(NotificationStatus.PENDING);
                     entity.setNextAttemptAt(now);
                     return entity;

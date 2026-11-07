@@ -1,0 +1,8 @@
+{#if name}Hallo {name},{#else}Hallo,{/if}
+
+Zur Erinnerung: Sie haben morgen den folgenden Arbeitsplatz gebucht.
+
+Platz: {params.desk}
+Grundriss: {params.floorPlan}
+Organisation: {params.organization}
+Datum: {params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}

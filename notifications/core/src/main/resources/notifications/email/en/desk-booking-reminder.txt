@@ -1,0 +1,8 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+A reminder that you have booked the following desk for tomorrow.
+
+Desk: {params.desk}
+Floor plan: {params.floorPlan}
+Organization: {params.organization}
+Date: {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}

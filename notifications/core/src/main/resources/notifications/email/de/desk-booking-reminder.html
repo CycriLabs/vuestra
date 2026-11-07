@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="de">
+<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
+<p>{#if name}Hallo {name},{#else}Hallo,{/if}</p>
+<p>Zur Erinnerung: Sie haben morgen den folgenden Arbeitsplatz gebucht.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
+    <tr><td><strong>Platz</strong></td><td>{params.desk}</td></tr>
+    <tr><td><strong>Grundriss</strong></td><td>{params.floorPlan}</td></tr>
+    <tr><td><strong>Organisation</strong></td><td>{params.organization}</td></tr>
+    <tr><td><strong>Datum</strong></td><td>{params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+Your recurring booking of the following desk is confirmed.
+
+Desk: {params.desk}
+Floor plan: {params.floorPlan}
+Organization: {params.organization}
+Period: {params.startDate} until {params.endDate}
+Repeats: {#if params.frequency is 'DAILY'}{#if params.interval is '1'}daily{#else}every {params.interval} days{/if}{#else}{#if params.interval is '1'}weekly{#else}every {params.interval} weeks{/if} on {params.weekdays}{/if}
+Time: {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
+Booked: {params.bookedCount} dates
+{#if params.skippedDates}Not booked: {params.skippedDates}
+{/if}

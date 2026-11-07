@@ -1,0 +1,1 @@
+Recurring booking confirmed: desk {params.desk} from {params.startDate}
