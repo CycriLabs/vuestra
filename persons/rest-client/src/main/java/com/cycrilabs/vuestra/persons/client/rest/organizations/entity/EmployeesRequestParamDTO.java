@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.persons.client.rest.organizations.entity;
 
+import java.util.UUID;
+
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.QueryParam;
 
@@ -29,4 +31,9 @@ public class EmployeesRequestParamDTO extends ListRequestParamDTO {
     @QueryParam("includeFormer")
     @DefaultValue("false")
     private boolean includeFormer;
+    /**
+     * Only members of the team.
+     */
+    @QueryParam("teamId")
+    private UUID teamId;
 }

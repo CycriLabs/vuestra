@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplan
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.FloorPlansCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.OrganizationDeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationEmployeesCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationTeamsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.organizations.boundary.OrganizationsCommandResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.CreateOrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
@@ -26,6 +27,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class OrganizationsCommandResourceImpl implements OrganizationsCommandResource {
     private final OrganizationEmployeesCommandResource employeesResource;
+    private final OrganizationTeamsCommandResource teamsResource;
     private final FloorPlansCommandResource floorPlansResource;
     private final OrganizationDeskBookingsCommandResource deskBookingsResource;
     private final DeskBookingSettingsCommandResource deskBookingSettingsResource;
@@ -78,6 +80,11 @@ public class OrganizationsCommandResourceImpl implements OrganizationsCommandRes
     @Override
     public OrganizationEmployeesCommandResource employees() {
         return employeesResource;
+    }
+
+    @Override
+    public OrganizationTeamsCommandResource teams() {
+        return teamsResource;
     }
 
     @Override

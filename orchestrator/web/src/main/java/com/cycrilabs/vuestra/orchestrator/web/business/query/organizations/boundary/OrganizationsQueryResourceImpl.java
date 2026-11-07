@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OrganizationDeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationEmployeesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationTeamsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationsQueryResource;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
@@ -22,6 +23,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class OrganizationsQueryResourceImpl implements OrganizationsQueryResource {
     private final OrganizationEmployeesQueryResource employeesResource;
+    private final OrganizationTeamsQueryResource teamsResource;
     private final FloorPlansQueryResource floorPlansResource;
     private final DeskBookingSettingsQueryResource deskBookingSettingsResource;
     private final OrganizationDeskBookingsQueryResource deskBookingsResource;
@@ -44,6 +46,11 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     @Override
     public OrganizationEmployeesQueryResource employees() {
         return employeesResource;
+    }
+
+    @Override
+    public OrganizationTeamsQueryResource teams() {
+        return teamsResource;
     }
 
     @Override

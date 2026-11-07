@@ -43,6 +43,9 @@ public interface OrganizationsQueryResource {
     @Path("{id}/employees")
     OrganizationEmployeesQueryResource employees();
 
+    @Path("{id}/teams")
+    OrganizationTeamsQueryResource teams();
+
     @Path("{id}/floor-plans")
     FloorPlansQueryResource floorPlans();
 

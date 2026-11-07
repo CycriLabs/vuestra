@@ -75,6 +75,9 @@ public interface OrganizationsCommandResource {
     @Path("{id}/employees")
     OrganizationEmployeesCommandResource employees();
 
+    @Path("{id}/teams")
+    OrganizationTeamsCommandResource teams();
+
     @Path("{id}/floor-plans")
     FloorPlansCommandResource floorPlans();
 
