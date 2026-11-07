@@ -23,6 +23,7 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,8 @@ import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationRole;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Employment_;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Team;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Team_;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person_;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
@@ -195,7 +198,8 @@ public class EmploymentsRepository {
                 (Join<Employment, Person>) root.fetch(Employment_.person);
 
         cq.select(root)
-                .where(createPredicates(cb, root, person, organizationId, requestParams, date))
+                .where(createPredicates(cb, cq, root, person, organizationId, requestParams,
+                        date))
                 .orderBy(createOrderByClauses(cb, root, person, requestParams));
 
         final TypedQuery<Employment> query = entityManager.createQuery(cq);
@@ -215,13 +219,15 @@ public class EmploymentsRepository {
         final Join<Employment, Person> person = root.join(Employment_.person);
 
         cq.select(cb.count(root))
-                .where(createPredicates(cb, root, person, organizationId, requestParams, date));
+                .where(createPredicates(cb, cq, root, person, organizationId, requestParams,
+                        date));
 
         return entityManager.createQuery(cq).getSingleResult();
     }
 
-    private Predicate[] createPredicates(final CriteriaBuilder cb, final Root<Employment> root,
-            final Join<Employment, Person> person, final UUID organizationId,
+    private Predicate[] createPredicates(final CriteriaBuilder cb, final CriteriaQuery<?> cq,
+            final Root<Employment> root, final Join<Employment, Person> person,
+            final UUID organizationId,
             final EmployeesRequestDTO requestParams, final LocalDate date) {
         final List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.equal(root.get(Employment_.organization).get(Person_.id),
@@ -229,6 +235,13 @@ public class EmploymentsRepository {
         if (!requestParams.isIncludeFormer()) {
             final Path<LocalDate> endDate = root.get(Employment_.endDate);
             predicates.add(cb.or(cb.isNull(endDate), cb.greaterThanOrEqualTo(endDate, date)));
+        }
+        if (requestParams.getTeamId() != null) {
+            final Subquery<UUID> members = cq.subquery(UUID.class);
+            final Root<Team> team = members.from(Team.class);
+            members.select(team.join(Team_.members).get(Employment_.id))
+                    .where(cb.equal(team.get(Team_.id), requestParams.getTeamId()));
+            predicates.add(root.get(Employment_.id).in(members));
         }
         if (requestParams.getRole() != null) {
             predicates.add(cb.equal(root.get(Employment_.role), requestParams.getRole()));

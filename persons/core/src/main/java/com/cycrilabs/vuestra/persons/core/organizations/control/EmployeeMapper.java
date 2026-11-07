@@ -20,6 +20,7 @@ public interface EmployeeMapper {
     @Mapping(target = "lastName", source = "person.lastName")
     @Mapping(target = "email", source = "person.email")
     @Mapping(target = "loginStatus", source = "person")
+    @Mapping(target = "teams", ignore = true)
     EmployeeDTO toDTO(Employment entity);
 
     default LoginStatus toLoginStatus(final Person person) {

@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.organizations.entity;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -22,4 +23,8 @@ public class EmployeeDTO {
     private LocalDate startDate;
     private LocalDate endDate;
     private LoginStatus loginStatus;
+    /**
+     * Teams of the employee, ordered by name.
+     */
+    private List<TeamRefDTO> teams = List.of();
 }
