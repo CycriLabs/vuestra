@@ -30,6 +30,7 @@ public class OrganizationEmployeesQueryResourceImpl implements OrganizationEmplo
                             .search(requestParams.getSearch())
                             .role(requestParams.getRole())
                             .includeFormer(requestParams.isIncludeFormer())
+                            .teamId(requestParams.getTeamId())
                             .build());
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
