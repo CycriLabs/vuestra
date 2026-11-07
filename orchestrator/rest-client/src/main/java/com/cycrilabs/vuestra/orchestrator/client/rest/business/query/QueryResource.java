@@ -10,6 +10,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.CalendarFeedQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSeriesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
@@ -37,6 +38,9 @@ public interface QueryResource {
 
     @Path("comments")
     CommentsQueryResource comments();
+
+    @Path("calendar-feed")
+    CalendarFeedQueryResource calendarFeed();
 
     @Path("desk-bookings")
     DeskBookingsQueryResource deskBookings();

@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.CalendarFeedCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingSeriesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
@@ -26,6 +27,7 @@ public class CommandResourceImpl implements CommandResource {
     private final AccountingCommandResource accountingResource;
     private final AiNexusCommandResource aiNexusResource;
     private final BlogCommandResource blogResource;
+    private final CalendarFeedCommandResource calendarFeedResource;
     private final DeskBookingsCommandResource deskBookingsResource;
     private final DeskBookingSeriesCommandResource deskBookingSeriesResource;
     private final DocumentsCommandResource documentsResource;
@@ -46,6 +48,11 @@ public class CommandResourceImpl implements CommandResource {
     @Override
     public AiNexusCommandResource aiNexus() {
         return aiNexusResource;
+    }
+
+    @Override
+    public CalendarFeedCommandResource calendarFeed() {
+        return calendarFeedResource;
     }
 
     @Override

@@ -182,8 +182,10 @@ public class DeskBookingNotifications {
      * Reminds the booker of a booking.
      */
     public void bookingReminder(final DeskBookingDTO booking) throws DataNotFoundException {
-        final Recipient recipient = recipient(booking.getPerson().id(),
-                booking.getOrganizationId());
+        // reminders run without a signed-in person, so the organization name comes from the
+        // booking instead of reading the organization
+        final Recipient recipient = new Recipient(personsService.read(booking.getPerson().id()),
+                booking.getOrganizationName());
         enqueue(notification(NotificationType.DESK_BOOKING_REMINDER, booking, recipient.person(),
                 recipient.organization(), null));
     }
