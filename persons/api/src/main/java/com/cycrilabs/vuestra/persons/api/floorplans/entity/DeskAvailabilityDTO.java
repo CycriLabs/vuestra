@@ -9,8 +9,11 @@ import java.util.UUID;
  *
  * @param properties
  *         values of the desk properties by key
+ * @param restricted
+ *         whether the person the availability is read for may not book the desk, because of the
+ *         teams of the desk or the floor plan
  */
 public record DeskAvailabilityDTO(UUID deskId, String markerId, String number, boolean active,
-                                  Map<String, Object> properties,
+                                  Map<String, Object> properties, boolean restricted,
                                   List<DeskAvailabilityBookingDTO> bookings) {
 }

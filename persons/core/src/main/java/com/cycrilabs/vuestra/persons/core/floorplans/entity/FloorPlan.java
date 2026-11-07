@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
@@ -31,6 +34,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Team;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 
 /**
@@ -59,6 +63,21 @@ public class FloorPlan extends BaseEntity {
     private Map<String, Object> layout = emptyLayout();
     @Version
     private long version;
+    /**
+     * Teams whose members may book desks of the plan; everyone if empty.
+     */
+    @ManyToMany
+    @JoinTable(name = "floor_plan_team",
+            joinColumns = @JoinColumn(name = "floor_plan_id",
+                    foreignKey = @ForeignKey(name = "fk_floor_plan_team_floor_plan")),
+            inverseJoinColumns = @JoinColumn(name = "team_id",
+                    foreignKey = @ForeignKey(name = "fk_floor_plan_team_team")))
+    private Set<Team> teams = new HashSet<>();
+    /**
+     * Whether employees outside the {@link #teams} don't see the plan; admins and owners always
+     * see it.
+     */
+    private boolean hiddenFromOthers;
     /**
      * Weekdays on which desks of the plan can be booked.
      */

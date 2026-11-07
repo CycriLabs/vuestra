@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.organizations.boundary;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -145,5 +146,42 @@ public class TeamsRepository {
                 .setParameter("organizationId", organizationId)
                 .setParameter("personId", personId)
                 .getResultList();
+    }
+
+    /**
+     * Where a team restricts floor plans or desks.
+     *
+     * @param source
+     *         {@code floorPlans[<id>]} or {@code desks[<id>]}
+     * @param label
+     *         the floor plan name, or the floor plan name and the desk number
+     */
+    public record TeamUse(String source, String label) {
+    }
+
+    /**
+     * The floor plans and desks restricted to the team, ordered by floor plan and desk number.
+     */
+    @NotNull
+    public List<TeamUse> findUses(@NotNull final UUID teamId) {
+        final List<TeamUse> uses = new ArrayList<>();
+        entityManager.createQuery("""
+                        SELECT f.id, f.name FROM FloorPlan f JOIN f.teams t
+                        WHERE t.id = :teamId
+                        ORDER BY LOWER(f.name), f.id""", Object[].class)
+                .setParameter("teamId", teamId)
+                .getResultStream()
+                .map(row -> new TeamUse("floorPlans[" + row[0] + "]", (String) row[1]))
+                .forEach(uses::add);
+        entityManager.createQuery("""
+                        SELECT d.id, f.name, d.deskNumber FROM Desk d JOIN d.floorPlan f
+                        JOIN d.teams t
+                        WHERE t.id = :teamId
+                        ORDER BY LOWER(f.name), f.id, d.deskNumber""", Object[].class)
+                .setParameter("teamId", teamId)
+                .getResultStream()
+                .map(row -> new TeamUse("desks[" + row[0] + "]", row[1] + " / " + row[2]))
+                .forEach(uses::add);
+        return uses;
     }
 }

@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -25,4 +26,8 @@ public class DeskDTO extends BaseDTO {
      * Values of the desk properties by key.
      */
     private Map<String, Object> properties = Map.of();
+    /**
+     * Teams whose members may book the desk, in addition to the teams of the floor plan.
+     */
+    private List<UUID> teamIds = List.of();
 }

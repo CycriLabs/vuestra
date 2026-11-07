@@ -96,8 +96,13 @@ public interface FloorPlansService {
     /**
      * The desks of the floor plan with their bookings on the given date, and the booking rules
      * that apply to the current person.
+     *
+     * @param personId
+     *         the person whose team restrictions mark desks as restricted, e.g. an employee an
+     *         admin books for; the current person if {@code null}. Other persons require the role
+     *         admin or owner.
      */
-    FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date)
+    FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date, UUID personId)
             throws DataNotFoundException;
 
     /**

@@ -109,7 +109,20 @@ public class TeamsServiceImpl implements TeamsService {
     public void delete(final UUID organizationId, final UUID teamId)
             throws DataNotFoundException {
         requireChangeable(organizationId);
-        teamsRepository.remove(teamsRepository.findOne(organizationId, teamId));
+        final Team team = teamsRepository.findOne(organizationId, teamId);
+        final List<APIErrorDetailDTO> uses = teamsRepository.findUses(teamId).stream()
+                .map(use -> APIErrorDetailDTO.builder()
+                        .errorCode(InvalidTeamException.TEAM_IN_USE)
+                        .source(use.source())
+                        .detail(MessageFormat.format("Team \"{0}\" restricts \"{1}\".",
+                                team.getName(), use.label()))
+                        .value(use.label())
+                        .build())
+                .toList();
+        if (!uses.isEmpty()) {
+            throw new InvalidTeamException(uses);
+        }
+        teamsRepository.remove(team);
     }
 
     @Override

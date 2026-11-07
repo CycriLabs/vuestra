@@ -1,13 +1,17 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
@@ -23,6 +27,7 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.persons.core.organizations.entity.Team;
 
 /**
  * Bookable desk of a floor plan, linked to a marker of the layout. Desk numbers and markers are
@@ -64,4 +69,15 @@ public class Desk extends BaseEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private Map<String, Object> properties = new LinkedHashMap<>();
+    /**
+     * Teams whose members may book the desk, in addition to the teams of the floor plan;
+     * everyone allowed on the plan if empty.
+     */
+    @ManyToMany
+    @JoinTable(name = "desk_team",
+            joinColumns = @JoinColumn(name = "desk_id",
+                    foreignKey = @ForeignKey(name = "fk_desk_team_desk")),
+            inverseJoinColumns = @JoinColumn(name = "team_id",
+                    foreignKey = @ForeignKey(name = "fk_desk_team_team")))
+    private Set<Team> teams = new HashSet<>();
 }
