@@ -6,6 +6,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accountin
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.CalendarFeedCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingSeriesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.DeskBookingsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.notebooks.boundary.NotebooksCommandResource;
@@ -23,6 +24,9 @@ public interface CommandResource {
 
     @Path("ai-nexus")
     AiNexusCommandResource aiNexus();
+
+    @Path("calendar-feed")
+    CalendarFeedCommandResource calendarFeed();
 
     @Path("desk-bookings")
     DeskBookingsCommandResource deskBookings();
