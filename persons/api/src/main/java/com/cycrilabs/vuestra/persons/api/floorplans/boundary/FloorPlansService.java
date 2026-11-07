@@ -7,6 +7,7 @@ import java.util.UUID;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingChangeDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
@@ -15,6 +16,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailability
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateFloorPlanDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -135,6 +137,20 @@ public interface FloorPlansService {
      * newest first.
      */
     ListDTO<DeskBookingDTO> readMyBookings(DeskBookingsRequestDTO request);
+
+    /**
+     * Moves an upcoming booking to another desk of the organization, date or slot. The change is
+     * checked like a new booking, ignoring the booking itself. Own bookings can be changed until
+     * the cancellation cutoff of their original date; admins and owners can change every booking
+     * of their organization with the rules of booking for others. An occurrence of a series is
+     * detached from its series.
+     *
+     * @return the booking before and after the change
+     * @throws com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException
+     *         with the violated booking rules, or {@code DESK_BOOKING_NOT_UPCOMING}
+     */
+    DeskBookingChangeDTO updateBooking(UUID id, UpdateDeskBookingDTO booking)
+            throws DataNotFoundException;
 
     /**
      * Cancels a booking that is not in the past: an own booking until the cancellation cutoff,
