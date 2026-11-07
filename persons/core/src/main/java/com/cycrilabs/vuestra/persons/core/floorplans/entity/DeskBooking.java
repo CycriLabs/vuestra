@@ -78,4 +78,11 @@ public class DeskBooking extends BaseEntity {
     @NotNull
     @Enumerated(EnumType.STRING)
     private DeskBookingSlot slot;
+    /**
+     * The series the booking is an occurrence of, if any.
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "series_id", foreignKey = @ForeignKey(name = "fk_desk_booking_series"))
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+    private DeskBookingSeries series;
 }

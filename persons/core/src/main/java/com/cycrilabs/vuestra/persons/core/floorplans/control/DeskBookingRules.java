@@ -106,6 +106,18 @@ public final class DeskBookingRules {
      */
     public static void validateBooking(@NotNull final LocalDate date,
             @NotNull final DeskBookingSlot slot, @NotNull final Context context) {
+        final List<APIErrorDetailDTO> errors = violations(date, slot, context);
+        if (!errors.isEmpty()) {
+            throw new InvalidFloorPlanException(errors);
+        }
+    }
+
+    /**
+     * The rules a booking of a desk for the slot of the date violates, like
+     * {@link #validateBooking}; empty if the booking is allowed.
+     */
+    public static List<APIErrorDetailDTO> violations(@NotNull final LocalDate date,
+            @NotNull final DeskBookingSlot slot, @NotNull final Context context) {
         final List<APIErrorDetailDTO> errors = new ArrayList<>();
         final Policy policy = context.policy();
         if (date.isBefore(context.today())) {
@@ -158,9 +170,7 @@ public final class DeskBookingRules {
                     "At most {0} upcoming bookings are allowed.",
                     policy.maxUpcomingBookings()), null));
         }
-        if (!errors.isEmpty()) {
-            throw new InvalidFloorPlanException(errors);
-        }
+        return errors;
     }
 
     /**

@@ -11,4 +11,11 @@ public interface DeskBookingConfig {
      */
     @WithDefault("14")
     int windowDays();
+
+    /**
+     * How many days ahead of today a desk booking series may reach in organizations that have
+     * not changed their desk booking settings.
+     */
+    @WithDefault("90")
+    int seriesHorizonDays();
 }
