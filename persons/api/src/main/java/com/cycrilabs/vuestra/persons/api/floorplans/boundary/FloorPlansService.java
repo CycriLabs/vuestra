@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -103,9 +104,12 @@ public interface FloorPlansService {
      *         the person whose team restrictions mark desks as restricted, e.g. an employee an
      *         admin books for; the current person if {@code null}. Other persons require the role
      *         admin or owner.
+     * @param type
+     *         the type of the desks to read, e.g. parking spaces; the capacity and the upcoming
+     *         bookings are those of this type
      */
-    FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date, UUID personId)
-            throws DataNotFoundException;
+    FloorPlanAvailabilityDTO readAvailability(UUID floorPlanId, LocalDate date, UUID personId,
+            DeskType type) throws DataNotFoundException;
 
     /**
      * Books a desk of the organization for the current person, or for the given employee if the

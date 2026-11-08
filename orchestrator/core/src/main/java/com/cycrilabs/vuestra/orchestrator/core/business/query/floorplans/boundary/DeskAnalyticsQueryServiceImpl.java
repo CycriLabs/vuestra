@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.DeskAnalyticsQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control.DeskAnalyticsCsv;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskBookingAnalyticsService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.PresenceReportDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -22,7 +23,8 @@ public class DeskAnalyticsQueryServiceImpl implements DeskAnalyticsQueryService 
     @Override
     public OccupancyDTO readOccupancy(final UUID organizationId, final LocalDate from,
             final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
-        return analyticsService.readOccupancy(organizationId, from, to, floorPlanId);
+        return analyticsService.readOccupancy(organizationId, from, to, floorPlanId,
+                DeskType.DESK);
     }
 
     @Override
@@ -34,7 +36,8 @@ public class DeskAnalyticsQueryServiceImpl implements DeskAnalyticsQueryService 
     @Override
     public PresenceReportDTO readPresenceReport(final UUID organizationId, final LocalDate from,
             final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
-        return analyticsService.readPresenceReport(organizationId, from, to, floorPlanId);
+        return analyticsService.readPresenceReport(organizationId, from, to, floorPlanId,
+                DeskType.DESK);
     }
 
     @Override

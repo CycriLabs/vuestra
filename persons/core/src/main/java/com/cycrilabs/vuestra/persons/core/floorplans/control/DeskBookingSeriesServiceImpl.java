@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingOccurrenceDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.InvalidOrganizationException;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
@@ -261,21 +262,22 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
         final LocalDate from = dates.getFirst();
         final LocalDate until = dates.getLast();
         final FloorPlan floorPlan = request.floorPlan();
+        final DeskType type = request.desk().getType();
         final Map<LocalDate, List<DeskBookingSlot>> deskSlots = slotsByDate(
                 deskBookingsRepository.findByDeskBetween(request.desk().getId(), from, until));
         final Map<LocalDate, List<DeskBookingSlot>> personSlots = slotsByDate(
-                deskBookingsRepository.findByPersonBetween(request.personId(), from, until));
-        final Integer capacity = DeskBookingPolicies.capacity(floorPlan);
+                deskBookingsRepository.findByPersonBetween(request.personId(), from, until, type));
+        final Integer capacity = DeskBookingPolicies.capacity(floorPlan, type);
         final Map<LocalDate, Map<DeskBookingSlot, Long>> planBookings = capacity == null
                 ? Map.of()
                 : deskBookingsRepository.countByFloorPlanPerDateAndSlot(floorPlan.getId(), from,
-                        until);
+                        until, type);
         final List<DeskBookingRules.Closure> closures = deskBookingPolicies.closures(floorPlan,
                 from, until);
         final Optional<Employment> employment = employmentsRepository
                 .findByOrganizationAndPerson(request.organizationId(), request.personId());
         final long upcoming = deskBookingsRepository.countUpcoming(request.personId(),
-                request.organizationId(), request.today());
+                request.organizationId(), request.today(), type);
 
         final List<DeskBookingOccurrenceDTO> occurrences = new ArrayList<>();
         long bookable = 0;
@@ -288,7 +290,8 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
                     personSlots.getOrDefault(date, List.of()),
                     new DeskBookingRules.Policy(floorPlan.getBookableWeekdays(), closures,
                             capacity, planBookings.getOrDefault(date, Map.of()),
-                            request.settings().getMaxUpcomingBookings(), upcoming + bookable),
+                            DeskBookingPolicies.maxUpcomingBookings(request.settings(), type),
+                            upcoming + bookable),
                     request.onBehalf());
             final List<APIErrorDetailDTO> violations = DeskBookingRules.violations(date,
                     dto.getSlot(), context);

@@ -19,11 +19,11 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.FreeDesksService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccessDeniedException;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingSettingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
@@ -77,7 +77,7 @@ public class FreeDesksServiceImpl implements FreeDesksService {
         validateDate(organizationId, request.getDate(), onBehalf);
         final PropertyFilters filters = PropertyFilters.parse(PropertyDefinitions.toDTOs(
                         propertyDefinitionsRepository.findByOrganization(organizationId,
-                                PropertyEntityType.DESK)),
+                                request.getType().propertyEntityType())),
                 request.getPropertyFilters() == null ? Map.of() : request.getPropertyFilters());
         if (!filters.errors().isEmpty()) {
             throw new InvalidFloorPlanException(filters.errors());
@@ -85,6 +85,7 @@ public class FreeDesksServiceImpl implements FreeDesksService {
 
         final LocalDate date = request.getDate();
         final DeskBookingSlot slot = request.getSlot();
+        final DeskType type = request.getType();
         final Set<UUID> teams = Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
                 personId));
         final List<FloorPlan> floorPlans = floorPlansRepository.findByOrganizationId(
@@ -105,7 +106,7 @@ public class FreeDesksServiceImpl implements FreeDesksService {
             }
             final List<DeskBooking> bookings = deskBookingsRepository.findByFloorPlanAndDate(
                     floorPlan.getId(), date);
-            if (!hasRoom(floorPlan, slot, bookings)) {
+            if (!hasRoom(floorPlan, type, slot, bookings)) {
                 continue;
             }
             final Set<UUID> taken = bookings.stream()
@@ -120,7 +121,7 @@ public class FreeDesksServiceImpl implements FreeDesksService {
                 floorIndex.put(floors.get(i).id(), i);
             }
             for (final Desk desk : floorPlan.getDesks()) {
-                if (desk.isActive() && !taken.contains(desk.getId())
+                if (desk.getType() == type && desk.isActive() && !taken.contains(desk.getId())
                         && DeskAccess.mayBook(teams, floorPlanTeams,
                                 desk.getTeams().stream().map(Team::getId).toList())
                         && filters.matches(desk.getProperties())) {
@@ -129,7 +130,8 @@ public class FreeDesksServiceImpl implements FreeDesksService {
                             floorPlan.getBuilding(), desk.getFloorId(),
                             index < floors.size() ? floors.get(index).name() : null,
                             desk.getId(), desk.getMarkerId(), desk.getDeskNumber(),
-                            desk.getDescription(), desk.getProperties()), index));
+                            desk.getType(), desk.getCapacity(), desk.getDescription(),
+                            desk.getProperties()), index));
                 }
             }
         }
@@ -166,17 +168,17 @@ public class FreeDesksServiceImpl implements FreeDesksService {
     }
 
     /**
-     * Whether the capacity cap of the floor plan leaves room for one more booking of the slot.
+     * Whether the capacity cap of the floor plan leaves room for one more booking of a desk of
+     * the type for the slot.
      */
-    private static boolean hasRoom(final FloorPlan floorPlan, final DeskBookingSlot slot,
-            final List<DeskBooking> bookings) {
-        if (floorPlan.getCapacityPercent() >= DeskBookingCapacity.NO_CAP) {
+    private static boolean hasRoom(final FloorPlan floorPlan, final DeskType type,
+            final DeskBookingSlot slot, final List<DeskBooking> bookings) {
+        final Integer capacity = DeskBookingPolicies.capacity(floorPlan, type);
+        if (capacity == null) {
             return true;
         }
-        final int capacity = DeskBookingCapacity.capacity(
-                (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
-                floorPlan.getCapacityPercent());
-        return DeskBookingCapacity.hasRoom(slot, capacity, bookings.stream()
+        return DeskBookingCapacity.hasRoom(slot, capacity.intValue(), bookings.stream()
+                .filter(booking -> booking.getDesk().getType() == type)
                 .collect(Collectors.groupingBy(DeskBooking::getSlot, Collectors.counting())));
     }
 

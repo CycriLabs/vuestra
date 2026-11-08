@@ -26,6 +26,10 @@ public class DeskBookingDTO extends BaseDTO {
     private String floorId;
     private UUID deskId;
     private String deskNumber;
+    /**
+     * What the booked desk is: a desk, a parking space or a meeting room.
+     */
+    private DeskType deskType = DeskType.DESK;
     private LocalDate date;
     private DeskBookingSlot slot;
     private BookingPersonDTO person;

@@ -21,6 +21,11 @@ public class DeskBookingSettingsDTO {
      */
     private int maxUpcomingBookings;
     /**
+     * How many parking bookings from today on a person may have in the organization; 0 is
+     * unlimited. {@link #maxUpcomingBookings} only counts desk bookings.
+     */
+    private int maxUpcomingParkingBookings;
+    /**
      * How many days before the booking date own bookings can be cancelled at the latest; 0
      * allows cancelling on the day itself.
      */

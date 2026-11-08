@@ -42,7 +42,7 @@ import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
                 + "AND db.bookingDate = :bookingDate")
 @NamedQuery(name = DeskBooking.FIND_BY_PERSON_AND_DATE,
         query = "SELECT db FROM DeskBooking db WHERE db.person.id = :personId "
-                + "AND db.bookingDate = :bookingDate")
+                + "AND db.bookingDate = :bookingDate AND db.desk.type = :type")
 @NamedQuery(name = DeskBooking.FIND_BY_FLOOR_PLAN_AND_DATE,
         query = "SELECT db FROM DeskBooking db JOIN FETCH db.person "
                 + "WHERE db.desk.floorPlan.id = :floorPlanId AND db.bookingDate = :bookingDate")

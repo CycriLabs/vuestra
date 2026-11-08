@@ -10,10 +10,10 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingSettingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlanClosuresRepository;
-import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingSettings;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 
@@ -42,21 +42,36 @@ public class DeskBookingPolicies {
     }
 
     /**
-     * The policies of the floor plan and the organization for a booking on the date.
+     * The policies of the floor plan and the organization for a booking of a desk of the type on
+     * the date.
      *
      * @param upcomingBookings
-     *         how many bookings from today on the person has in the organization
+     *         how many bookings of desks of the type from today on the person has in the
+     *         organization
      */
     public DeskBookingRules.Policy policy(@NotNull final FloorPlan floorPlan,
             @NotNull final LocalDate date, @NotNull final DeskBookingSettings settings,
-            final long upcomingBookings) {
-        final Integer capacity = capacity(floorPlan);
+            final long upcomingBookings, @NotNull final DeskType type) {
+        final Integer capacity = capacity(floorPlan, type);
         return new DeskBookingRules.Policy(floorPlan.getBookableWeekdays(),
                 closures(floorPlan, date, date), capacity,
                 capacity == null ? Map.of()
                         : deskBookingsRepository.countByFloorPlanAndDatePerSlot(
-                                floorPlan.getId(), date),
-                settings.getMaxUpcomingBookings(), upcomingBookings);
+                                floorPlan.getId(), date, type),
+                maxUpcomingBookings(settings, type), upcomingBookings);
+    }
+
+    /**
+     * How many bookings of desks of the type from today on a person may have in the
+     * organization; 0 is unlimited. Meeting rooms are not limited.
+     */
+    public static int maxUpcomingBookings(@NotNull final DeskBookingSettings settings,
+            @NotNull final DeskType type) {
+        return switch (type) {
+            case DESK -> settings.getMaxUpcomingBookings();
+            case PARKING_SPACE -> settings.getMaxUpcomingParkingBookings();
+            case MEETING_ROOM -> 0;
+        };
     }
 
     /**
@@ -72,14 +87,26 @@ public class DeskBookingPolicies {
     }
 
     /**
-     * How many desks of the floor plan can be booked per half day, or {@code null} for no cap.
+     * How many desks of the type of the floor plan can be booked per half day, or {@code null}
+     * for no cap; meeting rooms have no cap.
      */
-    public static Integer capacity(@NotNull final FloorPlan floorPlan) {
-        if (floorPlan.getCapacityPercent() >= DeskBookingCapacity.NO_CAP) {
+    public static Integer capacity(@NotNull final FloorPlan floorPlan,
+            @NotNull final DeskType type) {
+        if (floorPlan.getCapacityPercent() >= DeskBookingCapacity.NO_CAP
+                || type == DeskType.MEETING_ROOM) {
             return null;
         }
-        return Integer.valueOf(DeskBookingCapacity.capacity(
-                (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
+        return Integer.valueOf(DeskBookingCapacity.capacity(activeDesks(floorPlan, type),
                 floorPlan.getCapacityPercent()));
+    }
+
+    /**
+     * Number of active desks of the type of the floor plan.
+     */
+    public static int activeDesks(@NotNull final FloorPlan floorPlan,
+            @NotNull final DeskType type) {
+        return (int) floorPlan.getDesks().stream()
+                .filter(desk -> desk.isActive() && desk.getType() == type)
+                .count();
     }
 }

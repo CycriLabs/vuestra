@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.FloorPlanProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskPropertiesService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
@@ -31,7 +32,7 @@ public class TaskDeleteDeskProperty extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         FloorPlanTaskErrors.reportAsValidationError(validateOnly, () -> {
-            deskPropertiesService.delete(organizationId, key);
+            deskPropertiesService.delete(organizationId, PropertyEntityType.DESK, key);
             return null;
         });
     }

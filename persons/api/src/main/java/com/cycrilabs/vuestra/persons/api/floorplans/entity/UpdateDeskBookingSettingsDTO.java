@@ -27,6 +27,12 @@ public class UpdateDeskBookingSettingsDTO {
     /**
      * {@code null} keeps the current value.
      */
+    @Min(0)
+    @Max(MAX_UPCOMING_BOOKINGS)
+    private Integer maxUpcomingParkingBookings;
+    /**
+     * {@code null} keeps the current value.
+     */
     private Boolean recurringBookingsEnabled;
     /**
      * {@code null} keeps the current value.

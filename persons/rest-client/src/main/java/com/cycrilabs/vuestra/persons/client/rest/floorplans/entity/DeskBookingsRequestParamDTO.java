@@ -14,6 +14,7 @@ import lombok.experimental.SuperBuilder;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingStatus;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 
 /**
  * Query parameters of the own desk bookings. Without {@code status}, {@code from} and
@@ -65,6 +66,11 @@ public class DeskBookingsRequestParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("slot")
     private Set<DeskBookingSlot> slots;
+    /**
+     * Only bookings of desks of these types.
+     */
+    @QueryParam("type")
+    private Set<DeskType> types;
     /**
      * Case-insensitive search in the desk number and the floor plan name, and in the name of the
      * booking person when listing the bookings of an organization.

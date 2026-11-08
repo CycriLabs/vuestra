@@ -35,6 +35,7 @@ import org.hibernate.exception.ConstraintViolationException;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingCount;
@@ -156,12 +157,16 @@ public class DeskBookingsRepository {
                 .getResultList());
     }
 
+    /**
+     * Bookings of the person on the date of desks of the type, across organizations.
+     */
     public List<DeskBooking> findByPersonAndDate(@NotNull final UUID personId,
-            @NotNull final LocalDate date) {
+            @NotNull final LocalDate date, @NotNull final DeskType type) {
         return entityManager.createNamedQuery(DeskBooking.FIND_BY_PERSON_AND_DATE,
                         DeskBooking.class)
                 .setParameter("personId", personId)
                 .setParameter("bookingDate", date)
+                .setParameter("type", type)
                 .getResultList();
     }
 
@@ -329,6 +334,9 @@ public class DeskBookingsRepository {
         if (request.getSlots() != null && !request.getSlots().isEmpty()) {
             predicates.add(root.get(DeskBooking_.slot).in(request.getSlots()));
         }
+        if (request.getTypes() != null && !request.getTypes().isEmpty()) {
+            predicates.add(desk.get(Desk_.type).in(request.getTypes()));
+        }
         if (request.getSearch() != null && !request.getSearch().isBlank()) {
             final String pattern =
                     "%" + escapeLike(request.getSearch().strip().toLowerCase()) + "%";
@@ -354,16 +362,20 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Number of bookings on the floor plan and date per slot; slots without bookings are missing.
+     * Number of bookings of desks of the type on the floor plan and date per slot; slots without
+     * bookings are missing.
      */
     public Map<DeskBookingSlot, Long> countByFloorPlanAndDatePerSlot(
-            @NotNull final UUID floorPlanId, @NotNull final LocalDate date) {
+            @NotNull final UUID floorPlanId, @NotNull final LocalDate date,
+            @NotNull final DeskType type) {
         final Map<DeskBookingSlot, Long> counts = new EnumMap<>(DeskBookingSlot.class);
         entityManager.createQuery("SELECT db.slot, COUNT(db) FROM DeskBooking db "
                                 + "WHERE db.desk.floorPlan.id = :floorPlanId "
+                                + "AND db.desk.type = :type "
                                 + "AND db.bookingDate = :bookingDate GROUP BY db.slot",
                         Object[].class)
                 .setParameter("floorPlanId", floorPlanId)
+                .setParameter("type", type)
                 .setParameter("bookingDate", date)
                 .getResultList()
                 .forEach(row -> counts.put((DeskBookingSlot) row[0], (Long) row[1]));
@@ -386,34 +398,39 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Bookings of the person from one date until another, both inclusive, across organizations.
+     * Bookings of desks of the type by the person from one date until another, both inclusive,
+     * across organizations.
      */
     public List<DeskBooking> findByPersonBetween(@NotNull final UUID personId,
-            @NotNull final LocalDate from, @NotNull final LocalDate until) {
+            @NotNull final LocalDate from, @NotNull final LocalDate until,
+            @NotNull final DeskType type) {
         return entityManager.createQuery("SELECT db FROM DeskBooking db "
-                                + "WHERE db.person.id = :personId "
+                                + "WHERE db.person.id = :personId AND db.desk.type = :type "
                                 + "AND db.bookingDate BETWEEN :from AND :until",
                         DeskBooking.class)
                 .setParameter("personId", personId)
+                .setParameter("type", type)
                 .setParameter("from", from)
                 .setParameter("until", until)
                 .getResultList();
     }
 
     /**
-     * Number of bookings on the floor plan per date and slot from one date until another, both
-     * inclusive; dates and slots without bookings are missing.
+     * Number of bookings of desks of the type on the floor plan per date and slot from one date
+     * until another, both inclusive; dates and slots without bookings are missing.
      */
     public Map<LocalDate, Map<DeskBookingSlot, Long>> countByFloorPlanPerDateAndSlot(
             @NotNull final UUID floorPlanId, @NotNull final LocalDate from,
-            @NotNull final LocalDate until) {
+            @NotNull final LocalDate until, @NotNull final DeskType type) {
         final Map<LocalDate, Map<DeskBookingSlot, Long>> counts = new HashMap<>();
         entityManager.createQuery("SELECT db.bookingDate, db.slot, COUNT(db) FROM DeskBooking db "
                                 + "WHERE db.desk.floorPlan.id = :floorPlanId "
+                                + "AND db.desk.type = :type "
                                 + "AND db.bookingDate BETWEEN :from AND :until "
                                 + "GROUP BY db.bookingDate, db.slot",
                         Object[].class)
                 .setParameter("floorPlanId", floorPlanId)
+                .setParameter("type", type)
                 .setParameter("from", from)
                 .setParameter("until", until)
                 .getResultList()
@@ -442,20 +459,21 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Number of bookings of the organization per date, floor plan and slot in the range
-     * (inclusive), optionally of one floor plan only.
+     * Number of bookings of desks of the type of the organization per date, floor plan and slot
+     * in the range (inclusive), optionally of one floor plan only.
      */
     public List<DeskBookingCount> countByOrganizationPerDay(
             @NotNull final UUID organizationId, @NotNull final LocalDate from,
-            @NotNull final LocalDate to, final UUID floorPlanId) {
+            @NotNull final LocalDate to, final UUID floorPlanId, @NotNull final DeskType type) {
         final TypedQuery<Object[]> query = entityManager.createQuery(
                 "SELECT db.bookingDate, fp.id, db.slot, COUNT(db) FROM DeskBooking db "
                         + "JOIN db.desk d JOIN d.floorPlan fp "
-                        + "WHERE fp.organization.id = :organizationId "
+                        + "WHERE fp.organization.id = :organizationId AND d.type = :type "
                         + "AND db.bookingDate BETWEEN :from AND :to"
                         + (floorPlanId == null ? "" : " AND fp.id = :floorPlanId")
                         + " GROUP BY db.bookingDate, fp.id, db.slot", Object[].class)
                 .setParameter("organizationId", organizationId)
+                .setParameter("type", type)
                 .setParameter("from", from)
                 .setParameter("to", to);
         if (floorPlanId != null) {
@@ -468,18 +486,20 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Bookings of the organization in the range (inclusive), optionally of one floor plan only,
-     * with their person, desk and floor plan.
+     * Bookings of desks of the type of the organization in the range (inclusive), optionally of
+     * one floor plan only, with their person, desk and floor plan.
      */
     public List<DeskBooking> findByOrganizationBetween(@NotNull final UUID organizationId,
-            @NotNull final LocalDate from, @NotNull final LocalDate to, final UUID floorPlanId) {
+            @NotNull final LocalDate from, @NotNull final LocalDate to, final UUID floorPlanId,
+            @NotNull final DeskType type) {
         final TypedQuery<DeskBooking> query = entityManager.createQuery(
                 "SELECT db FROM DeskBooking db JOIN FETCH db.person JOIN FETCH db.desk d "
                         + "JOIN FETCH d.floorPlan fp WHERE fp.organization.id = :organizationId "
-                        + "AND db.bookingDate BETWEEN :from AND :to"
+                        + "AND d.type = :type AND db.bookingDate BETWEEN :from AND :to"
                         + (floorPlanId == null ? "" : " AND fp.id = :floorPlanId")
                         + " ORDER BY db.bookingDate, db.slot", DeskBooking.class)
                 .setParameter("organizationId", organizationId)
+                .setParameter("type", type)
                 .setParameter("from", from)
                 .setParameter("to", to);
         if (floorPlanId != null) {
@@ -489,16 +509,18 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Bookings of desks of the organization on the date, with their person, desk and floor plan.
+     * Bookings of desks of the types of the organization on the date, with their person, desk
+     * and floor plan.
      */
     public List<DeskBooking> findByOrganizationAndDate(@NotNull final UUID organizationId,
-            @NotNull final LocalDate date) {
+            @NotNull final LocalDate date, @NotNull final Collection<DeskType> types) {
         return entityManager.createQuery("SELECT db FROM DeskBooking db JOIN FETCH db.person "
                                 + "JOIN FETCH db.desk d JOIN FETCH d.floorPlan fp "
                                 + "WHERE fp.organization.id = :organizationId "
-                                + "AND db.bookingDate = :date",
+                                + "AND d.type IN :types AND db.bookingDate = :date",
                         DeskBooking.class)
                 .setParameter("organizationId", organizationId)
+                .setParameter("types", types)
                 .setParameter("date", date)
                 .getResultList();
     }
@@ -540,16 +562,18 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Number of bookings of the person in the organization on or after the date.
+     * Number of bookings of desks of the type by the person in the organization on or after the
+     * date.
      */
     public long countUpcoming(@NotNull final UUID personId, @NotNull final UUID organizationId,
-            @NotNull final LocalDate from) {
+            @NotNull final LocalDate from, @NotNull final DeskType type) {
         return entityManager.createQuery("SELECT COUNT(db) FROM DeskBooking db "
                                 + "WHERE db.person.id = :personId "
                                 + "AND db.desk.floorPlan.organization.id = :organizationId "
-                                + "AND db.bookingDate >= :from",
+                                + "AND db.desk.type = :type AND db.bookingDate >= :from",
                         Long.class)
                 .setParameter("personId", personId)
+                .setParameter("type", type)
                 .setParameter("organizationId", organizationId)
                 .setParameter("from", from)
                 .getSingleResult()

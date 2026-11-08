@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskBookingAnalyticsService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDayDTO;
@@ -31,7 +32,6 @@ import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationAccess
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.DeskBookingsRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlanClosuresRepository;
 import com.cycrilabs.vuestra.persons.core.floorplans.boundary.FloorPlansRepository;
-import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingCount;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
@@ -57,7 +57,8 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
 
     @Override
     public OccupancyDTO readOccupancy(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
         organizationAccess.requireAdmin(organizationId);
         validateRange(from, to, MAX_OCCUPANCY_DAYS);
         final List<FloorPlan> floorPlans = floorPlans(organizationId, floorPlanId);
@@ -69,18 +70,18 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
                                 Collectors.toList())));
         final List<DeskOccupancy.Plan> plans = floorPlans.stream()
                 .map(floorPlan -> new DeskOccupancy.Plan(floorPlan.getId(), floorPlan.getName(),
-                        (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
+                        DeskBookingPolicies.activeDesks(floorPlan, type),
                         floorPlan.getBookableWeekdays(),
                         closures.getOrDefault(floorPlan.getId(), List.of())))
                 .toList();
         final List<OccupancyDayDTO> days = DeskOccupancy.days(plans,
                 deskBookingsRepository.countByOrganizationPerDay(organizationId, from, to,
-                        floorPlanId), from, to);
+                        floorPlanId, type), from, to);
 
         final LocalDate today = LocalDate.now();
         final LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         final List<DeskBookingCount> week = deskBookingsRepository.countByOrganizationPerDay(
-                organizationId, monday, monday.plusDays(6), floorPlanId);
+                organizationId, monday, monday.plusDays(6), floorPlanId, type);
         return new OccupancyDTO(from, to,
                 week.stream().filter(count -> count.date().equals(today))
                         .mapToLong(DeskBookingCount::bookings).sum(),
@@ -90,7 +91,8 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
 
     @Override
     public PresenceReportDTO readPresenceReport(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
         organizationAccess.requireAdmin(organizationId);
         if (!deskBookingPolicies.settingsOf(organizationId).isPresenceReportEnabled()) {
             throw new InvalidFloorPlanException(List.of(APIErrorDetailDTO.builder()
@@ -103,7 +105,7 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
         validateRange(from, to, MAX_PRESENCE_DAYS);
         floorPlans(organizationId, floorPlanId);
         final Map<UUID, List<DeskBooking>> byPerson = deskBookingsRepository
-                .findByOrganizationBetween(organizationId, from, to, floorPlanId).stream()
+                .findByOrganizationBetween(organizationId, from, to, floorPlanId, type).stream()
                 .collect(Collectors.groupingBy(booking -> booking.getPerson().getId(),
                         LinkedHashMap::new, Collectors.toList()));
         return new PresenceReportDTO(from, to, byPerson.entrySet().stream()

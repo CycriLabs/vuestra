@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.ColleagueOrganization
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskSuggestionDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FavouriteColleagueDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
@@ -55,6 +56,12 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Transactional(dontRollbackOn = { OrganizationAccessDeniedException.class,
         InvalidFloorPlanException.class })
 public class ColleaguesServiceImpl implements ColleaguesService {
+    /**
+     * Who is in the office: people with a desk or a parking space; meeting rooms don't count.
+     */
+    private static final List<DeskType> PRESENCE_TYPES = List.of(DeskType.DESK,
+            DeskType.PARKING_SPACE);
+
     public static final String COLLEAGUE_SELF = "COLLEAGUE_SELF";
 
     private final FavouriteColleaguesRepository favouriteColleaguesRepository;
@@ -130,8 +137,9 @@ public class ColleaguesServiceImpl implements ColleaguesService {
                 .collect(Collectors.toSet());
         final DeskBookingDTO nextBooking = visible.isEmpty() ? null
                 : deskBookingsRepository.findByPersonFrom(colleague.getId(), today).stream()
-                        .filter(booking -> visible.contains(
-                                booking.getDesk().getFloorPlan().getOrganization().getId()))
+                        .filter(booking -> booking.getDesk().getType() == DeskType.DESK
+                                && visible.contains(booking.getDesk().getFloorPlan()
+                                        .getOrganization().getId()))
                         .min(Comparator.comparing(DeskBooking::getBookingDate)
                                 .thenComparing(DeskBooking::getSlot))
                         .map(deskBookingMapper::toDTO)
@@ -193,7 +201,7 @@ public class ColleaguesServiceImpl implements ColleaguesService {
                 .map(FloorPlan::getId)
                 .collect(Collectors.toSet());
         final Map<UUID, List<DeskBooking>> bookingsByFloorPlan = deskBookingsRepository
-                .findByOrganizationAndDate(organizationId, date).stream()
+                .findByOrganizationAndDate(organizationId, date, PRESENCE_TYPES).stream()
                 .collect(Collectors.groupingBy(booking -> booking.getDesk().getFloorPlan()
                         .getId()));
 
@@ -201,18 +209,21 @@ public class ColleaguesServiceImpl implements ColleaguesService {
         for (final FloorPlan floorPlan : floorPlans) {
             final List<DeskBooking> bookings = bookingsByFloorPlan.getOrDefault(
                     floorPlan.getId(), List.of());
+            final List<DeskBooking> deskBookings = bookings.stream()
+                    .filter(booking -> booking.getDesk().getType() == DeskType.DESK)
+                    .toList();
             final Map<String, String> floorNames = FloorPlanLayouts.floors(floorPlan.getLayout())
                     .stream()
                     .filter(floor -> floor.name() != null)
                     .collect(Collectors.toMap(FloorDTO::id, FloorDTO::name, (a, b) -> a));
             result.add(new OfficePresenceFloorPlanDTO(floorPlan.getId(), floorPlan.getName(),
                     floorPlan.getBuilding(),
-                    (int) floorPlan.getDesks().stream().filter(Desk::isActive).count(),
+                    DeskBookingPolicies.activeDesks(floorPlan, DeskType.DESK),
                     closed.contains(floorPlan.getId())
                             || !floorPlan.getBookableWeekdays().contains(date.getDayOfWeek()),
-                    bookings.stream().filter(booking -> booking.getSlot()
+                    deskBookings.stream().filter(booking -> booking.getSlot()
                             .overlaps(DeskBookingSlot.MORNING)).count(),
-                    bookings.stream().filter(booking -> booking.getSlot()
+                    deskBookings.stream().filter(booking -> booking.getSlot()
                             .overlaps(DeskBookingSlot.AFTERNOON)).count(),
                     bookings.stream()
                             .filter(booking -> DeskBookingPrivacy.showsBooker(namesVisible,
@@ -226,6 +237,7 @@ public class ColleaguesServiceImpl implements ColleaguesService {
                                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
                                     .thenComparing(booking -> booking.person().firstName(),
                                             Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                                    .thenComparing(OfficePresenceBookingDTO::deskType)
                                     .thenComparing(OfficePresenceBookingDTO::slot))
                             .toList()));
         }
@@ -238,8 +250,8 @@ public class ColleaguesServiceImpl implements ColleaguesService {
         final Desk desk = booking.getDesk();
         final UUID bookerId = booking.getPerson().getId();
         return new OfficePresenceBookingDTO(booking.getId(), desk.getId(), desk.getDeskNumber(),
-                desk.getFloorId(), floorNames.get(desk.getFloorId()), booking.getSlot(),
-                deskBookingMapper.toPersonDTO(booking.getPerson()), favourites.contains(bookerId),
+                desk.getType(), desk.getFloorId(), floorNames.get(desk.getFloorId()),
+                booking.getSlot(), deskBookingMapper.toPersonDTO(booking.getPerson()), favourites.contains(bookerId),
                 bookerId.equals(personId));
     }
 
@@ -258,7 +270,7 @@ public class ColleaguesServiceImpl implements ColleaguesService {
             return List.of();
         }
         final List<DeskBooking> colleagueBookings = deskBookingsRepository
-                .findByOrganizationAndDate(organizationId, date).stream()
+                .findByOrganizationAndDate(organizationId, date, List.of(DeskType.DESK)).stream()
                 .filter(booking -> favourites.contains(booking.getPerson().getId())
                         && booking.getSlot().overlaps(slot))
                 .toList();

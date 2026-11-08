@@ -52,7 +52,8 @@ public final class DeskBookingRules {
      * @param deskSlots
      *         slots the desk is booked for on the booking date
      * @param personSlots
-     *         slots the person has booked any desk for on the booking date
+     *         slots the person has booked any desk of the same type for on the booking date; a
+     *         person may book a desk and a parking space for the same time
      * @param policy
      *         policies of the floor plan and the organization
      * @param onBehalf

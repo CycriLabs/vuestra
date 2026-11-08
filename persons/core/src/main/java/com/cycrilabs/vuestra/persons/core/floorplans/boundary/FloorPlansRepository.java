@@ -2,10 +2,11 @@ package com.cycrilabs.vuestra.persons.core.floorplans.boundary;
 
 import java.text.MessageFormat;
 import java.util.Collection;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -21,6 +22,7 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
@@ -114,9 +116,10 @@ public class FloorPlansRepository {
     }
 
     /**
-     * Number of desks per floor plan; floor plans without desks are missing.
+     * Number of desks per floor plan and type; floor plans and types without desks are missing.
      */
-    public Map<UUID, Long> countDesks(@NotNull final Collection<UUID> floorPlanIds) {
+    public Map<UUID, Map<DeskType, Long>> countDesks(
+            @NotNull final Collection<UUID> floorPlanIds) {
         if (floorPlanIds.isEmpty()) {
             return Map.of();
         }
@@ -124,11 +127,16 @@ public class FloorPlansRepository {
         final CriteriaQuery<Tuple> cq = cb.createTupleQuery();
         final Root<Desk> root = cq.from(Desk.class);
         final Path<UUID> floorPlanId = root.get(Desk_.floorPlan).get(FloorPlan_.id);
-        cq.multiselect(floorPlanId, cb.count(root))
+        final Path<DeskType> type = root.get(Desk_.type);
+        cq.multiselect(floorPlanId, type, cb.count(root))
                 .where(floorPlanId.in(floorPlanIds))
-                .groupBy(floorPlanId);
-        return entityManager.createQuery(cq).getResultList().stream()
-                .collect(Collectors.toMap(tuple -> tuple.get(0, UUID.class),
-                        tuple -> tuple.get(1, Long.class)));
+                .groupBy(floorPlanId, type);
+        final Map<UUID, Map<DeskType, Long>> counts = new HashMap<>();
+        for (final Tuple tuple : entityManager.createQuery(cq).getResultList()) {
+            counts.computeIfAbsent(tuple.get(0, UUID.class),
+                            id -> new EnumMap<>(DeskType.class))
+                    .put(tuple.get(1, DeskType.class), tuple.get(2, Long.class));
+        }
+        return counts;
     }
 }

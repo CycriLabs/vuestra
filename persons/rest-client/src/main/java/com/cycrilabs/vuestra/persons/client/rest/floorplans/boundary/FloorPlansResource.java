@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -100,7 +101,8 @@ public interface FloorPlansResource {
     FloorPlanAvailabilityDTO readAvailability(
             @PathParam("floorPlanId") @NotNull final UUID floorPlanId,
             @QueryParam("date") @NotNull final LocalDate date,
-            @QueryParam("personId") final UUID personId);
+            @QueryParam("personId") final UUID personId,
+            @QueryParam("type") final DeskType type);
 
     // Desk Booking Management
     @POST

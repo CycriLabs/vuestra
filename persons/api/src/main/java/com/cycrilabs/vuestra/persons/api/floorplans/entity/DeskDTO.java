@@ -22,6 +22,11 @@ public class DeskDTO extends BaseDTO {
     private String number;
     private String description;
     private boolean active;
+    private DeskType type = DeskType.DESK;
+    /**
+     * Seats of a meeting room; {@code null} for other types.
+     */
+    private Integer capacity;
     /**
      * Values of the desk properties by key.
      */
