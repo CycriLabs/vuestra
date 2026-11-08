@@ -1,1 +1,1 @@
-Serienbuchung bestätigt: Platz {params.desk} ab {params.startDate}
+Serienbuchung bestätigt: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk} ab {params.startDate}

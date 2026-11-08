@@ -1,1 +1,1 @@
-Recurring booking cancelled: desk {params.desk}
+Recurring booking cancelled: {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} {params.desk}

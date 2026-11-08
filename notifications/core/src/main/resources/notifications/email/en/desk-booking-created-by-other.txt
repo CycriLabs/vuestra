@@ -1,8 +1,9 @@
 {#if name}Hello {name},{#else}Hello,{/if}
 
-{#if params.actor??}{params.actor} has booked the following desk for you.{#else}The following desk has been booked for you.{/if}
+{#if params.actor??}{params.actor} has booked the following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} for you.{#else}The following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} has been booked for you.{/if}
 
-Desk: {params.desk}
+{#if params.title??}Title: {params.title}
+{/if}{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when}: {params.desk}
 Floor plan: {params.floorPlan}
 Organization: {params.organization}
-Date: {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
+Date: {params.date}, {#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}

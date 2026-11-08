@@ -1,8 +1,9 @@
 {#if name}Hallo {name},{#else}Hallo,{/if}
 
-{#if params.actor??}{params.actor} hat den folgenden Arbeitsplatz für Sie gebucht.{#else}Der folgende Arbeitsplatz wurde für Sie gebucht.{/if}
+{#if params.actor??}{params.actor} hat den folgenden {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Arbeitsplatz{/when} für Sie gebucht.{#else}Der folgende {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Arbeitsplatz{/when} wurde für Sie gebucht.{/if}
 
-Platz: {params.desk}
+{#if params.title??}Titel: {params.title}
+{/if}{#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when}: {params.desk}
 Grundriss: {params.floorPlan}
 Organisation: {params.organization}
-Datum: {params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
+Datum: {params.date}, {#if params.startTime??}von {params.startTime} bis {params.endTime} Uhr{#else}{#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}{/if}

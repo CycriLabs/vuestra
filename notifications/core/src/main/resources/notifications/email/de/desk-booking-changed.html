@@ -4,8 +4,9 @@
 <p>{#if name}Hallo {name},{#else}Hallo,{/if}</p>
 <p>Ihre Buchung wurde wie folgt geändert.</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
-    <tr><td><strong>Bisher</strong></td><td>Platz {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}</td></tr>
-    <tr><td><strong>Neu</strong></td><td>Platz {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}</td></tr>
+    <tr><td><strong>Bisher</strong></td><td>{#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#if params.previousStartTime??}von {params.previousStartTime} bis {params.previousEndTime} Uhr{#else}{#when params.previousSlot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}{/if}</td></tr>
+    <tr><td><strong>Neu</strong></td><td>{#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk} ({params.floorPlan}), {params.date}, {#if params.startTime??}von {params.startTime} bis {params.endTime} Uhr{#else}{#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}{/if}</td></tr>
+    {#if params.title??}<tr><td><strong>Titel</strong></td><td>{params.title}</td></tr>{/if}
     <tr><td><strong>Organisation</strong></td><td>{params.organization}</td></tr>
 </table>
 </body>

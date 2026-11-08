@@ -2,6 +2,7 @@
 
 {#if params.actor??}{params.actor} has changed your booking as follows.{#else}Your booking has been changed as follows.{/if}
 
-Before: Desk {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
-Now: Desk {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
-Organization: {params.organization}
+Before: {#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when} {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#if params.previousStartTime??}from {params.previousStartTime} to {params.previousEndTime}{#else}{#when params.previousSlot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}
+Now: {#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when} {params.desk} ({params.floorPlan}), {params.date}, {#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}
+{#if params.title??}Title: {params.title}
+{/if}Organization: {params.organization}

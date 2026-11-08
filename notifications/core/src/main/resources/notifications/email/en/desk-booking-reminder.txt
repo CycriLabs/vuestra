@@ -1,8 +1,9 @@
 {#if name}Hello {name},{#else}Hello,{/if}
 
-A reminder that you have booked the following desk for tomorrow.
+A reminder that you have booked the following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} for tomorrow.
 
-Desk: {params.desk}
+{#if params.title??}Title: {params.title}
+{/if}{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when}: {params.desk}
 Floor plan: {params.floorPlan}
 Organization: {params.organization}
-Date: {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}
+Date: {params.date}, {#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}

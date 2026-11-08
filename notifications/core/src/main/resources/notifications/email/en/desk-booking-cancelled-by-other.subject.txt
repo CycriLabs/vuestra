@@ -1,1 +1,1 @@
-Your booking of desk {params.desk} on {params.date} was cancelled
+Your booking of {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} {params.desk} on {params.date} was cancelled

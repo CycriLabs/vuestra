@@ -4,8 +4,9 @@
 <p>{#if name}Hello {name},{#else}Hello,{/if}</p>
 <p>{#if params.actor??}{params.actor} has changed your booking as follows.{#else}Your booking has been changed as follows.{/if}</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
-    <tr><td><strong>Before</strong></td><td>Desk {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}</td></tr>
-    <tr><td><strong>Now</strong></td><td>Desk {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}</td></tr>
+    <tr><td><strong>Before</strong></td><td>{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when} {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#if params.previousStartTime??}from {params.previousStartTime} to {params.previousEndTime}{#else}{#when params.previousSlot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}</td></tr>
+    <tr><td><strong>Now</strong></td><td>{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when} {params.desk} ({params.floorPlan}), {params.date}, {#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}</td></tr>
+    {#if params.title??}<tr><td><strong>Title</strong></td><td>{params.title}</td></tr>{/if}
     <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
 </table>
 </body>

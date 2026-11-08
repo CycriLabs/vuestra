@@ -23,7 +23,7 @@ class EmailRendererTest {
     void rendersEveryTypeInEveryLanguage(final NotificationType type) {
         for (final Locale locale : new Locale[] { Locale.GERMAN, Locale.ENGLISH }) {
             final RenderedEmail email = renderer.render(
-                    EmailTestSupport.deskBooking(type, "Alice Doe"), locale);
+                    EmailTestSupport.booking(type, "Alice Doe"), locale);
 
             assertThat(email.subject()).isNotBlank().doesNotContain("\n");
             assertThat(email.html()).contains("A-12");
@@ -178,5 +178,88 @@ class EmailRendererTest {
                 .isEqualTo("Booking removed: floor plan HQ 2nd floor was deleted");
         assertThat(email.text()).contains("The floor plan HQ 2nd floor has been deleted. Your "
                 + "booking of the following desk no longer exists.");
+    }
+
+    @Test
+    void namesTheTypeOfAParkingSpace() {
+        final RenderedEmail email = renderer.render(withParams(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe"),
+                Map.of("type", "PARKING_SPACE")), Locale.GERMAN);
+
+        assertThat(email.subject())
+                .isEqualTo("Buchung bestätigt: Parkplatz A-12 am 10. November 2026");
+        assertThat(email.text()).contains("Ihre Buchung des folgenden Parkplatzes")
+                .contains("Parkplatz: A-12");
+    }
+
+    @Test
+    void keepsTheDeskWordingForDesks() {
+        final RenderedEmail email = renderer.render(withParams(EmailTestSupport.deskBooking(
+                NotificationType.DESK_BOOKING_CANCELLED, "Alice Doe"), Map.of("type", "DESK")),
+                Locale.ENGLISH);
+
+        assertThat(email.subject()).isEqualTo("Booking cancelled: desk A-12 on November 10, 2026");
+    }
+
+    @Test
+    void showsTheTimeRangeAndTitleOfARoomBooking() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.roomBooking(
+                NotificationType.DESK_BOOKING_CREATED, "Alice Doe"), Locale.ENGLISH);
+
+        assertThat(email.subject()).isEqualTo("Booking confirmed: room A-12 on November 10, 2026");
+        assertThat(email.text()).contains("Title: Sprint planning\nRoom: A-12\n")
+                .contains("Date: November 10, 2026, from 09:00 to 10:30");
+        assertThat(email.html()).contains("<td>Sprint planning</td>");
+    }
+
+    @Test
+    void showsAChangedRoomBookingWithItsTimes() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.roomBooking(
+                NotificationType.DESK_BOOKING_CHANGED, "Alice Doe"), Locale.GERMAN);
+
+        assertThat(email.text())
+                .contains("Bisher: Raum B-3 (HQ 1st floor), 9. November 2026, von 14:00 bis "
+                        + "15:00 Uhr")
+                .contains("Neu: Raum A-12 (HQ 2nd floor), 10. November 2026, von 09:00 bis "
+                        + "10:30 Uhr")
+                .contains("Titel: Sprint planning");
+    }
+
+    @Test
+    void invitesAnAttendee() {
+        final RenderedEmail email = renderer.render(EmailTestSupport.roomBooking(
+                NotificationType.ROOM_BOOKING_INVITATION, "Alice Doe"), Locale.GERMAN);
+
+        assertThat(email.subject()).isEqualTo("Einladung: Sprint planning am 10. November 2026");
+        assertThat(email.text()).startsWith("Hallo Alice Doe,")
+                .contains("Bob Admin hat Sie zu folgendem Termin eingeladen.")
+                .contains("Raum: A-12\n")
+                .contains("Datum: 10. November 2026, von 09:00 bis 10:30 Uhr");
+    }
+
+    @Test
+    void informsAnAttendeeAboutAChangeAndACancellation() {
+        final RenderedEmail changed = renderer.render(EmailTestSupport.roomBooking(
+                NotificationType.ROOM_BOOKING_INVITATION_CHANGED, "Alice Doe"), Locale.ENGLISH);
+        final RenderedEmail cancelled = renderer.render(EmailTestSupport.roomBooking(
+                NotificationType.ROOM_BOOKING_INVITATION_CANCELLED, "Alice Doe"),
+                Locale.ENGLISH);
+
+        assertThat(changed.subject())
+                .isEqualTo("Meeting changed: Sprint planning on November 10, 2026");
+        assertThat(changed.text())
+                .contains("Before: Room B-3 (HQ 1st floor), November 9, 2026, from 14:00 to 15:00")
+                .contains("Now: Room A-12 (HQ 2nd floor), November 10, 2026, from 09:00 to 10:30");
+        assertThat(cancelled.subject())
+                .isEqualTo("Meeting cancelled: Sprint planning on November 10, 2026");
+        assertThat(cancelled.text()).contains("Bob Admin has cancelled the following meeting");
+    }
+
+    private static NotificationMessage withParams(final NotificationMessage message,
+            final Map<String, String> extra) {
+        final Map<String, String> params = new HashMap<>(message.params());
+        params.putAll(extra);
+        return new NotificationMessage(message.id(), message.type(), message.recipient(),
+                message.organizationId(), params);
     }
 }

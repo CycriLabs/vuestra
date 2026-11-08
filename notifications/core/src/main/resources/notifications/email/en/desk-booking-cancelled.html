@@ -2,12 +2,13 @@
 <html lang="en">
 <body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
 <p>{#if name}Hello {name},{#else}Hello,{/if}</p>
-<p>Your booking of the following desk has been cancelled.</p>
+<p>Your booking of the following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} has been cancelled.</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
-    <tr><td><strong>Desk</strong></td><td>{params.desk}</td></tr>
+    {#if params.title??}<tr><td><strong>Title</strong></td><td>{params.title}</td></tr>{/if}
+    <tr><td><strong>{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when}</strong></td><td>{params.desk}</td></tr>
     <tr><td><strong>Floor plan</strong></td><td>{params.floorPlan}</td></tr>
     <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
-    <tr><td><strong>Date</strong></td><td>{params.date}, {#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}</td></tr>
+    <tr><td><strong>Date</strong></td><td>{params.date}, {#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}</td></tr>
 </table>
 </body>
 </html>

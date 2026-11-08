@@ -1,0 +1,10 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+{params.organizer} has cancelled the following meeting you were invited to.
+
+Title: {params.title}
+Organizer: {params.organizer}
+Room: {params.desk}
+Floor plan: {params.floorPlan}
+Organization: {params.organization}
+Date: {params.date}, from {params.startTime} to {params.endTime}

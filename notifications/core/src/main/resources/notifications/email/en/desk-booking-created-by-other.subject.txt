@@ -1,1 +1,1 @@
-Desk {params.desk} booked for you on {params.date}
+{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when} {params.desk} booked for you on {params.date}

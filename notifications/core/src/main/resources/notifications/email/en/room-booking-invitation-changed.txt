@@ -1,0 +1,9 @@
+{#if name}Hello {name},{#else}Hello,{/if}
+
+{params.organizer} has changed the following meeting you are invited to.
+
+Before: Room {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, from {params.previousStartTime} to {params.previousEndTime}
+Now: Room {params.desk} ({params.floorPlan}), {params.date}, from {params.startTime} to {params.endTime}
+Title: {params.title}
+Organizer: {params.organizer}
+Organization: {params.organization}

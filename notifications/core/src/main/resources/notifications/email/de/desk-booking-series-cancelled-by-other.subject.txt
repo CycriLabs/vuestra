@@ -1,1 +1,1 @@
-Ihre Serienbuchung wurde storniert: Platz {params.desk}
+Ihre Serienbuchung wurde storniert: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk}

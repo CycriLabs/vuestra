@@ -46,5 +46,19 @@ public enum NotificationType {
     /**
      * The recipient has booked a desk for the next day.
      */
-    DESK_BOOKING_REMINDER
+    DESK_BOOKING_REMINDER,
+    /**
+     * Someone booked a meeting room and invited the recipient as an attendee.
+     */
+    ROOM_BOOKING_INVITATION,
+    /**
+     * A room booking the recipient attends was moved, or the recipient was kept as an attendee
+     * of a changed booking.
+     */
+    ROOM_BOOKING_INVITATION_CHANGED,
+    /**
+     * A room booking the recipient attended was cancelled, or the recipient was removed from its
+     * attendees.
+     */
+    ROOM_BOOKING_INVITATION_CANCELLED
 }

@@ -1,1 +1,1 @@
-Recurring booking for you: desk {params.desk} from {params.startDate}
+Recurring booking for you: {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} {params.desk} from {params.startDate}
