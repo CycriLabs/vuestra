@@ -7,6 +7,8 @@ import java.util.Set;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
@@ -27,11 +29,13 @@ import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.core.organizations.entity.Team;
 
 /**
- * Bookable desk of a floor plan, linked to a marker of the layout. Desk numbers and markers are
- * unique within the floor plan; inactive desks, e.g. during maintenance, cannot be booked.
+ * Bookable desk of a floor plan, linked to a marker of the layout: a desk, a parking space or a
+ * meeting room. Numbers and markers are unique within the floor plan, across all types; inactive
+ * desks, e.g. during maintenance, cannot be booked.
  */
 @Getter
 @Setter
@@ -61,6 +65,13 @@ public class Desk extends BaseEntity {
     private String deskNumber;
     private String description;
     private boolean active = true;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private DeskType type = DeskType.DESK;
+    /**
+     * Seats of a meeting room; {@code null} for other types.
+     */
+    private Integer capacity;
     /**
      * Values of the desk properties of the organization by key, see
      * {@link PropertyDefinition}.

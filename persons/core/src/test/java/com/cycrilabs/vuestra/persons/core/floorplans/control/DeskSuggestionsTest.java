@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskSuggestionDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.control.DeskSuggestions.Position;
 import com.cycrilabs.vuestra.persons.core.floorplans.control.DeskSuggestions.Seat;
@@ -26,7 +27,7 @@ class DeskSuggestionsTest {
     private static FreeDeskDTO free(final UUID floorPlanId, final String floorId,
             final String markerId) {
         return new FreeDeskDTO(floorPlanId, "HQ", null, floorId, null, UUID.randomUUID(),
-                markerId, markerId.toUpperCase(), null, Map.of());
+                markerId, markerId.toUpperCase(), DeskType.DESK, null, null, Map.of());
     }
 
     @Test

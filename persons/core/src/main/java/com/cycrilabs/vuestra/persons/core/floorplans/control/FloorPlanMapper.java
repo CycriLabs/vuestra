@@ -9,17 +9,21 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI, uses = DeskMapper.class,
-        imports = FloorPlanLayouts.class)
+        imports = { FloorPlanLayouts.class, DeskType.class })
 public interface FloorPlanMapper {
     /**
      * The floor plan with layout and desks.
      */
     @Mapping(target = "organizationId", source = "organization.id")
-    @Mapping(target = "deskCount", expression = "java(entity.getDesks().size())")
+    @Mapping(target = "deskCount", expression = "java(count(entity, DeskType.DESK))")
+    @Mapping(target = "parkingSpaceCount",
+            expression = "java(count(entity, DeskType.PARKING_SPACE))")
+    @Mapping(target = "meetingRoomCount", expression = "java(count(entity, DeskType.MEETING_ROOM))")
     @Mapping(target = "floors", expression = "java(FloorPlanLayouts.floors(entity.getLayout()))")
     @Mapping(target = "closures", ignore = true)
     @Mapping(target = "teamIds", source = "teams")
@@ -45,7 +49,15 @@ public interface FloorPlanMapper {
     @Mapping(target = "layout", ignore = true)
     @Mapping(target = "desks", ignore = true)
     @Mapping(target = "closures", ignore = true)
-    FloorPlanDTO toSummaryDTO(FloorPlan entity, long deskCount);
+    FloorPlanDTO toSummaryDTO(FloorPlan entity, long deskCount, long parkingSpaceCount,
+            long meetingRoomCount);
+
+    /**
+     * Number of desks of the type.
+     */
+    default long count(final FloorPlan floorPlan, final DeskType type) {
+        return floorPlan.getDesks().stream().filter(desk -> desk.getType() == type).count();
+    }
 
     /**
      * Weekdays in the order of the week.

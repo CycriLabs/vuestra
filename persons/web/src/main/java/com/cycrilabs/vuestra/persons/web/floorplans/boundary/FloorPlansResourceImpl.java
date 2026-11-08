@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.CreateFloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -156,9 +157,10 @@ public class FloorPlansResourceImpl implements FloorPlansResource {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
-            final LocalDate date, final UUID personId) {
+            final LocalDate date, final UUID personId, final DeskType type) {
         try {
-            return floorPlansController.readAvailability(floorPlanId, date, personId);
+            return floorPlansController.readAvailability(floorPlanId, date, personId,
+                    type == null ? DeskType.DESK : type);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

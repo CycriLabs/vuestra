@@ -54,6 +54,10 @@ public class DeskBookingsRequestDTO extends PageRequestDTO {
      */
     private Set<DeskBookingSlot> slots;
     /**
+     * Only bookings of desks of these types.
+     */
+    private Set<DeskType> types;
+    /**
      * Case-insensitive search in the desk number and the floor plan name, and in the name of the
      * booking person when listing the bookings of an organization.
      */

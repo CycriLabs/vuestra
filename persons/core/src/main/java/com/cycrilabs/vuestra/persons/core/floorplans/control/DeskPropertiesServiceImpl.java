@@ -46,31 +46,30 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
         InvalidOrganizationException.class, InvalidFloorPlanException.class,
         FloorPlanVersionConflictException.class })
 public class DeskPropertiesServiceImpl implements DeskPropertiesService {
-    private static final PropertyEntityType ENTITY_TYPE = PropertyEntityType.DESK;
-
     private final OrganizationAccess organizationAccess;
     private final PropertyDefinitionsRepository propertyDefinitionsRepository;
     private final FloorPlansRepository floorPlansRepository;
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
-    public List<PropertyDefinitionDTO> list(final UUID organizationId)
-            throws DataNotFoundException {
+    public List<PropertyDefinitionDTO> list(final UUID organizationId,
+            final PropertyEntityType type) throws DataNotFoundException {
         organizationAccess.requireMember(organizationId);
-        return PropertyDefinitions.toDTOs(definitions(organizationId));
+        return PropertyDefinitions.toDTOs(definitions(organizationId, type));
     }
 
     @Override
     public PropertyDefinitionDTO create(final UUID organizationId,
-            final SavePropertyDefinitionDTO dto) throws DataNotFoundException {
+            final PropertyEntityType type, final SavePropertyDefinitionDTO dto)
+            throws DataNotFoundException {
         final Employment current = requireChangeable(organizationId);
-        final List<PropertyDefinition> definitions = definitions(organizationId);
-        requireValid(PropertyDefinitions.validate(dto, ENTITY_TYPE.supportedTypes(), null,
+        final List<PropertyDefinition> definitions = definitions(organizationId, type);
+        requireValid(PropertyDefinitions.validate(dto, type.supportedTypes(), null,
                 definitions));
 
         final PropertyDefinition entity = new PropertyDefinition();
         entity.setOrganization(current.getOrganization());
-        entity.setEntityType(ENTITY_TYPE);
+        entity.setEntityType(type);
         entity.setPosition(definitions.stream()
                 .mapToInt(PropertyDefinition::getPosition)
                 .max()
@@ -81,62 +80,68 @@ public class DeskPropertiesServiceImpl implements DeskPropertiesService {
     }
 
     @Override
-    public PropertyDefinitionDTO update(final UUID organizationId, final String key,
-            final SavePropertyDefinitionDTO dto) throws DataNotFoundException {
+    public PropertyDefinitionDTO update(final UUID organizationId,
+            final PropertyEntityType type, final String key, final SavePropertyDefinitionDTO dto)
+            throws DataNotFoundException {
         requireChangeable(organizationId);
-        final List<PropertyDefinition> definitions = definitions(organizationId);
+        final List<PropertyDefinition> definitions = definitions(organizationId, type);
         final PropertyDefinition entity = find(definitions, organizationId, key);
-        requireValid(PropertyDefinitions.validate(dto, ENTITY_TYPE.supportedTypes(), entity,
+        requireValid(PropertyDefinitions.validate(dto, type.supportedTypes(), entity,
                 definitions.stream().filter(definition -> definition != entity).toList()));
         if (requestExecutionContext.isValidateOnly()) {
             return PropertyDefinitions.toDTO(entity);
         }
 
         PropertyDefinitions.apply(dto, entity);
-        removeInvalidValues(organizationId, PropertyDefinitions.toDTOs(definitions));
+        removeInvalidValues(organizationId, type, PropertyDefinitions.toDTOs(definitions));
         return PropertyDefinitions.toDTO(entity);
     }
 
     @Override
-    public void delete(final UUID organizationId, final String key)
-            throws DataNotFoundException {
+    public void delete(final UUID organizationId, final PropertyEntityType type,
+            final String key) throws DataNotFoundException {
         requireChangeable(organizationId);
-        final List<PropertyDefinition> definitions = definitions(organizationId);
+        final List<PropertyDefinition> definitions = definitions(organizationId, type);
         final PropertyDefinition entity = find(definitions, organizationId, key);
         if (requestExecutionContext.isValidateOnly()) {
             return;
         }
 
         propertyDefinitionsRepository.remove(entity);
-        removeInvalidValues(organizationId, PropertyDefinitions.toDTOs(definitions.stream()
+        removeInvalidValues(organizationId, type, PropertyDefinitions.toDTOs(definitions.stream()
                 .filter(definition -> definition != entity)
                 .toList()));
     }
 
     @Override
     public List<PropertyDefinitionDTO> reorder(final UUID organizationId,
-            final PropertyDefinitionOrderDTO dto) throws DataNotFoundException {
+            final PropertyEntityType type, final PropertyDefinitionOrderDTO dto)
+            throws DataNotFoundException {
         requireChangeable(organizationId);
-        final List<PropertyDefinition> definitions = definitions(organizationId);
+        final List<PropertyDefinition> definitions = definitions(organizationId, type);
         requireValid(PropertyDefinitions.reorder(definitions, dto.getKeys()));
         return PropertyDefinitions.toDTOs(definitions);
     }
 
     /**
-     * Removes the values that no longer fit the definitions from the desks and the layouts of
-     * all floor plans of the organization. Changed layouts get a new version, so editors with
-     * the old one have to reload.
+     * Removes the values that no longer fit the definitions from the desks of the type and their
+     * markers in the layouts of all floor plans of the organization. Changed layouts get a new
+     * version, so editors with the old one have to reload.
      */
-    private void removeInvalidValues(final UUID organizationId,
+    private void removeInvalidValues(final UUID organizationId, final PropertyEntityType type,
             final List<PropertyDefinitionDTO> definitions) {
         final Map<String, PropertyDefinitionDTO> byKey = definitions.stream()
                 .collect(Collectors.toMap(PropertyDefinitionDTO::getKey, Function.identity()));
         for (final FloorPlan floorPlan : floorPlansRepository.findByOrganizationId(
                 organizationId)) {
             FloorPlanLayouts.replaceDeskProperties(floorPlan.getLayout(),
-                            values -> validValues(byKey, values))
+                            (deskType, values) -> deskType.propertyEntityType() == type
+                                    ? validValues(byKey, values) : values)
                     .ifPresent(floorPlan::setLayout);
             for (final Desk desk : floorPlan.getDesks()) {
+                if (desk.getType().propertyEntityType() != type) {
+                    continue;
+                }
                 final Map<String, Object> valid = validValues(byKey, desk.getProperties());
                 if (!valid.equals(desk.getProperties())) {
                     desk.setProperties(valid);
@@ -159,8 +164,9 @@ public class DeskPropertiesServiceImpl implements DeskPropertiesService {
         return valid;
     }
 
-    private List<PropertyDefinition> definitions(final UUID organizationId) {
-        return propertyDefinitionsRepository.findByOrganization(organizationId, ENTITY_TYPE);
+    private List<PropertyDefinition> definitions(final UUID organizationId,
+            final PropertyEntityType type) {
+        return propertyDefinitionsRepository.findByOrganization(organizationId, type);
     }
 
     private static PropertyDefinition find(final List<PropertyDefinition> definitions,

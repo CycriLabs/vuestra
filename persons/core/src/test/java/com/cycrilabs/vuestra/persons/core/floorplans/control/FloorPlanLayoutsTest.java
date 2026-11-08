@@ -13,6 +13,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.core.floorplans.control.FloorPlanLayouts.DeskMarker;
@@ -24,8 +25,10 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 class FloorPlanLayoutsTest {
     private static final UUID TEAM = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final Set<UUID> TEAMS = Set.of(TEAM);
-    private static final List<PropertyDefinitionDTO> PROPERTIES = List.of(
-            property("monitor", PropertyType.CHECKBOX), property("size", PropertyType.NUMBER));
+    private static final Map<DeskType, List<PropertyDefinitionDTO>> PROPERTIES = Map.of(
+            DeskType.DESK, List.of(property("monitor", PropertyType.CHECKBOX),
+                    property("size", PropertyType.NUMBER)),
+            DeskType.PARKING_SPACE, List.of(property("charging", PropertyType.CHECKBOX)));
 
     private static Map<String, Object> layout(final Object... floors) {
         return Map.of("width", 1000, "height", 600, "floors", List.of(floors));
@@ -68,8 +71,10 @@ class FloorPlanLayoutsTest {
                 floor("floor-2", marker("m2", inactive)));
 
         assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES, TEAMS)).containsExactly(
-                new DeskMarker("m1", "floor-1", "A-12", "Window seat", true, Map.of(), Set.of()),
-                new DeskMarker("m2", "floor-2", "B-1", null, false, Map.of(), Set.of()));
+                new DeskMarker("m1", "floor-1", "A-12", DeskType.DESK, null, "Window seat", true,
+                        Map.of(), Set.of()),
+                new DeskMarker("m2", "floor-2", "B-1", DeskType.DESK, null, null, false,
+                        Map.of(), Set.of()));
     }
 
     @Test
@@ -226,7 +231,8 @@ class FloorPlanLayoutsTest {
                 marker("m2", cleaned)));
 
         final Map<String, Object> copy = FloorPlanLayouts.replaceDeskProperties(layout,
-                values -> values.containsKey("size") ? Map.of("size", 27) : values).orElseThrow();
+                (type, values) -> values.containsKey("size") ? Map.of("size", 27) : values)
+                .orElseThrow();
 
         assertThat(FloorPlanLayouts.deskMarkers(copy, PROPERTIES, TEAMS))
                 .extracting(DeskMarker::properties)
@@ -234,7 +240,8 @@ class FloorPlanLayoutsTest {
         assertThat(FloorPlanLayouts.deskMarkers(layout, PROPERTIES, TEAMS))
                 .extracting(DeskMarker::properties)
                 .containsExactly(Map.of("monitor", true), Map.of("monitor", true, "size", 27));
-        assertThat(FloorPlanLayouts.replaceDeskProperties(layout, values -> values)).isEmpty();
+        assertThat(FloorPlanLayouts.replaceDeskProperties(layout, (type, values) -> values))
+                .isEmpty();
     }
 
     @Test
@@ -258,5 +265,76 @@ class FloorPlanLayoutsTest {
         assertThat(errorCodes(layout(floor("floor-1", marker("m1", unknown),
                 marker("m2", malformed))))).containsExactly(FloorPlanLayouts.DESK_TEAM_INVALID,
                 FloorPlanLayouts.DESK_TEAM_INVALID, FloorPlanLayouts.LAYOUT_INVALID);
+    }
+
+    @Test
+    void readsTypesAndRoomCapacities() {
+        final Map<String, Object> parking = desk("P-1");
+        parking.put("type", "PARKING_SPACE");
+        parking.put("capacity", 4);
+        final Map<String, Object> room = desk("R-1");
+        room.put("type", "MEETING_ROOM");
+        room.put("capacity", new BigDecimal("8"));
+
+        assertThat(FloorPlanLayouts.deskMarkers(layout(floor("floor-1", marker("m1", desk("A-1")),
+                marker("m2", parking), marker("m3", room))), PROPERTIES, TEAMS))
+                .extracting(DeskMarker::type, DeskMarker::capacity)
+                .containsExactly(tuple(DeskType.DESK, null), tuple(DeskType.PARKING_SPACE, null),
+                        tuple(DeskType.MEETING_ROOM, 8));
+    }
+
+    @Test
+    void rejectsUnknownTypesAndInvalidRoomCapacities() {
+        final Map<String, Object> unknown = desk("A-1");
+        unknown.put("type", "LOCKER");
+        final Map<String, Object> missing = desk("R-1");
+        missing.put("type", "MEETING_ROOM");
+        final Map<String, Object> fraction = desk("R-2");
+        fraction.put("type", "MEETING_ROOM");
+        fraction.put("capacity", 2.5);
+        final Map<String, Object> tooLarge = desk("R-3");
+        tooLarge.put("type", "MEETING_ROOM");
+        tooLarge.put("capacity", FloorPlanLayouts.MAX_ROOM_CAPACITY + 1);
+
+        assertThat(errorCodes(layout(floor("floor-1", marker("m1", unknown),
+                marker("m2", missing), marker("m3", fraction), marker("m4", tooLarge)))))
+                .containsExactly(FloorPlanLayouts.DESK_TYPE_INVALID,
+                        FloorPlanLayouts.ROOM_CAPACITY_INVALID,
+                        FloorPlanLayouts.ROOM_CAPACITY_INVALID,
+                        FloorPlanLayouts.ROOM_CAPACITY_INVALID);
+    }
+
+    @Test
+    void readsThePropertiesOfTheMarkersType() {
+        final Map<String, Object> parking = desk("P-1");
+        parking.put("type", "PARKING_SPACE");
+        parking.put("properties", Map.of("charging", true, "monitor", true));
+        final Map<String, Object> room = desk("R-1");
+        room.put("type", "MEETING_ROOM");
+        room.put("capacity", 6);
+        room.put("properties", Map.of("monitor", true));
+
+        assertThat(FloorPlanLayouts.deskMarkers(layout(floor("floor-1", marker("m1", parking),
+                marker("m2", room))), PROPERTIES, TEAMS))
+                .extracting(DeskMarker::properties)
+                .containsExactly(Map.of("charging", true), Map.of());
+    }
+
+    @Test
+    void replacesDeskPropertiesWithTheMarkersType() {
+        final Map<String, Object> parking = desk("P-1");
+        parking.put("type", "PARKING_SPACE");
+        parking.put("properties", Map.of("charging", true));
+        final Map<String, Object> desk = desk("A-1");
+        desk.put("properties", Map.of("monitor", true));
+
+        final Map<String, Object> copy = FloorPlanLayouts.replaceDeskProperties(
+                layout(floor("floor-1", marker("m1", parking), marker("m2", desk))),
+                (type, values) -> type == DeskType.PARKING_SPACE ? Map.of() : values)
+                .orElseThrow();
+
+        assertThat(FloorPlanLayouts.deskMarkers(copy, PROPERTIES, TEAMS))
+                .extracting(DeskMarker::properties)
+                .containsExactly(Map.of(), Map.of("monitor", true));
     }
 }

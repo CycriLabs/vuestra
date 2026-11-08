@@ -23,7 +23,12 @@ public class FloorPlanDTO extends BaseDTO {
     private String name;
     private String building;
     private List<FloorDTO> floors;
+    /**
+     * Number of desks; parking spaces and meeting rooms are counted separately.
+     */
     private long deskCount;
+    private long parkingSpaceCount;
+    private long meetingRoomCount;
     private long version;
     /**
      * Weekdays on which desks of the plan can be booked.

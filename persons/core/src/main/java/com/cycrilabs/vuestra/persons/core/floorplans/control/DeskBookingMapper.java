@@ -19,6 +19,7 @@ public interface DeskBookingMapper {
     @Mapping(target = "floorId", source = "desk.floorId")
     @Mapping(target = "deskId", source = "desk.id")
     @Mapping(target = "deskNumber", source = "desk.deskNumber")
+    @Mapping(target = "deskType", source = "desk.type")
     @Mapping(target = "date", source = "bookingDate")
     @Mapping(target = "seriesId", source = "series.id")
     @BeanMapping(ignoreUnmappedSourceProperties = "remindedAt")

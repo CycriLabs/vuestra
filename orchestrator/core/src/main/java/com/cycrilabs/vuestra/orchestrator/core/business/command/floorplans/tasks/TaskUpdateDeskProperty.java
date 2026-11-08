@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.contr
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskPropertiesService;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.properties.ext.entity.SavePropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -46,7 +47,8 @@ public class TaskUpdateDeskProperty extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         final PropertyDefinitionDTO property = FloorPlanTaskErrors.reportAsValidationError(
-                validateOnly, () -> deskPropertiesService.update(organizationId, key, payload));
+                validateOnly, () -> deskPropertiesService.update(organizationId,
+                        PropertyEntityType.DESK, key, payload));
         if (!validateOnly) {
             generalVariableAccessor.setProcessResult(property);
         }

@@ -32,12 +32,12 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSettingsDT
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanVersionConflictException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.SaveFloorPlanLayoutDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingSettingsDTO;
@@ -85,6 +85,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public static final String DESK_HAS_UPCOMING_BOOKINGS = "DESK_HAS_UPCOMING_BOOKINGS";
     public static final String CLOSURE_ENDS_BEFORE_START = "CLOSURE_ENDS_BEFORE_START";
     public static final String FLOOR_PLAN_TEAM_INVALID = "FLOOR_PLAN_TEAM_INVALID";
+    public static final String DESK_TYPE_MISMATCH = "DESK_TYPE_MISMATCH";
 
     private final FloorPlanMapper floorPlanMapper;
     private final DeskMapper deskMapper;
@@ -128,14 +129,18 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .filter(floorPlan -> admin || DeskAccess.maySee(teams, teamIds(floorPlan),
                         floorPlan.isHiddenFromOthers()))
                 .toList();
-        final Map<UUID, Long> deskCounts = floorPlansRepository.countDesks(
+        final Map<UUID, Map<DeskType, Long>> deskCounts = floorPlansRepository.countDesks(
                 floorPlans.stream().map(FloorPlan::getId).toList());
         final Map<UUID, List<FloorPlanClosureDTO>> closures = currentClosures(
                 floorPlans.stream().map(FloorPlan::getId).toList());
         final List<FloorPlanDTO> data = floorPlans.stream()
                 .map(floorPlan -> {
+                    final Map<DeskType, Long> counts = deskCounts.getOrDefault(
+                            floorPlan.getId(), Map.of());
                     final FloorPlanDTO summary = floorPlanMapper.toSummaryDTO(floorPlan,
-                            deskCounts.getOrDefault(floorPlan.getId(), 0L));
+                            counts.getOrDefault(DeskType.DESK, 0L),
+                            counts.getOrDefault(DeskType.PARKING_SPACE, 0L),
+                            counts.getOrDefault(DeskType.MEETING_ROOM, 0L));
                     summary.setClosures(closures.getOrDefault(floorPlan.getId(), List.of()));
                     return summary;
                 })
@@ -178,9 +183,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         final UUID organizationId = floorPlan.getOrganization().getId();
         final Map<UUID, Team> teams = teamsRepository.findByOrganization(organizationId).stream()
                 .collect(Collectors.toMap(Team::getId, Function.identity()));
-        final List<PropertyDefinitionDTO> properties = PropertyDefinitions.toDTOs(
-                propertyDefinitionsRepository.findByOrganization(organizationId,
-                        PropertyEntityType.DESK));
+        final Map<DeskType, List<PropertyDefinitionDTO>> properties = new EnumMap<>(
+                DeskType.class);
+        for (final DeskType type : DeskType.values()) {
+            properties.put(type, PropertyDefinitions.toDTOs(
+                    propertyDefinitionsRepository.findByOrganization(organizationId,
+                            type.propertyEntityType())));
+        }
         final List<DeskMarker> markers = FloorPlanLayouts.deskMarkers(dto.getLayout(),
                 properties, teams.keySet());
         final Set<String> markerIds = markers.stream()
@@ -190,6 +199,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .filter(desk -> !markerIds.contains(desk.getMarkerId()))
                 .toList();
         requireNoUpcomingBookings(removedDesks);
+        requireNoUpcomingBookingsOnTypeChange(floorPlan.getDesks(), markers);
         if (requestExecutionContext.isValidateOnly()) {
             return toDTO(floorPlan);
         }
@@ -211,7 +221,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         // the layout keeps only the values of defined properties, like the desks
         final Map<String, Object> layout = FloorPlanLayouts.normalize(dto.getLayout());
         floorPlan.setLayout(FloorPlanLayouts.replaceDeskProperties(layout,
-                values -> PropertyValues.normalize(properties, values)).orElse(layout));
+                (type, values) -> PropertyValues.normalize(properties.get(type), values))
+                .orElse(layout));
         floorPlansRepository.update(floorPlan);
         floorPlan.getDesks().sort(Comparator.comparing(Desk::getDeskNumber));
         return toDTO(floorPlan);
@@ -298,6 +309,10 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         settings.setOrganization(employment.getOrganization());
         settings.setWindowDays(dto.getWindowDays());
         settings.setMaxUpcomingBookings(dto.getMaxUpcomingBookings());
+        if (dto.getMaxUpcomingParkingBookings() != null) {
+            settings.setMaxUpcomingParkingBookings(
+                    dto.getMaxUpcomingParkingBookings().intValue());
+        }
         settings.setCancellationCutoffDays(dto.getCancellationCutoffDays());
         if (dto.getRecurringBookingsEnabled() != null) {
             settings.setRecurringBookingsEnabled(dto.getRecurringBookingsEnabled().booleanValue());
@@ -318,7 +333,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     // Desk Availability
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID floorPlanId,
-            final LocalDate date, final UUID personId) throws DataNotFoundException {
+            final LocalDate date, final UUID personId, final DeskType type)
+            throws DataNotFoundException {
         final FloorPlan floorPlan = readAsMember(floorPlanId);
         final UUID organizationId = floorPlan.getOrganization().getId();
         final UUID currentPersonId = organizationAccess.currentPersonId().orElse(null);
@@ -335,6 +351,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 organizationAccess.isAdmin(organizationId));
         final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
+                        .filter(booking -> booking.getDesk().getType() == type)
                         .sorted(Comparator.comparing(DeskBooking::getSlot))
                         .collect(Collectors.groupingBy(booking -> booking.getDesk().getId(),
                                 Collectors.mapping(booking -> {
@@ -347,7 +364,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                                                             booking.getPerson())
                                                     : null);
                                 }, Collectors.toList())));
-        final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId);
+        final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId).stream()
+                .filter(desk -> desk.getType() == type)
+                .toList();
         final LocalDate today = LocalDate.now();
         final LocalDate windowEnd = today.plusDays(settings.getWindowDays());
         final List<FloorPlanClosureDTO> closures = floorPlanClosuresRepository.findOverlapping(
@@ -357,19 +376,22 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .toList();
         final int capacity = DeskBookingCapacity.capacity(
                 (int) desks.stream().filter(Desk::isActive).count(),
-                floorPlan.getCapacityPercent());
+                type == DeskType.MEETING_ROOM ? DeskBookingCapacity.NO_CAP
+                        : floorPlan.getCapacityPercent());
         return new FloorPlanAvailabilityDTO(date, settings.getWindowDays(),
                 floorPlanMapper.weekdays(floorPlan.getBookableWeekdays()), closures,
                 DeskBookingCapacity.perSlot(capacity,
-                        deskBookingsRepository.countByFloorPlanAndDatePerSlot(floorPlanId, date)),
-                settings.getMaxUpcomingBookings(),
+                        deskBookingsRepository.countByFloorPlanAndDatePerSlot(floorPlanId, date,
+                                type)),
+                DeskBookingPolicies.maxUpcomingBookings(settings, type),
                 currentPersonId == null ? 0
                         : deskBookingsRepository.countUpcoming(currentPersonId, organizationId,
-                                today),
+                                today, type),
                 settings.getCancellationCutoffDays(),
                 desks.stream()
                         .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
-                                desk.getDeskNumber(), desk.isActive(), desk.getProperties(),
+                                desk.getDeskNumber(), desk.getType(), desk.getCapacity(),
+                                desk.isActive(), desk.getProperties(),
                                 !DeskAccess.mayBook(viewedTeams, floorPlanTeams,
                                         desk.getTeams().stream().map(Team::getId).toList()),
                                 bookingsByDesk.getOrDefault(desk.getId(), List.of())))
@@ -405,9 +427,11 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 today, settings.getWindowDays(), desk.isActive(),
                 organizationAccess.isEmployed(organizationId, personId, dto.getDate()),
                 slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
-                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate())),
+                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate(),
+                        desk.getType())),
                 deskBookingPolicies.policy(floorPlan, dto.getDate(), settings,
-                        deskBookingsRepository.countUpcoming(personId, organizationId, today)),
+                        deskBookingsRepository.countUpcoming(personId, organizationId, today,
+                                desk.getType()), desk.getType()),
                 onBehalf));
         if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
                 personId)), teamIds(floorPlan), desk.getTeams().stream().map(Team::getId)
@@ -492,6 +516,11 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             throw new DataNotFoundException(MessageFormat.format(
                     "No desk with given ID \"{0}\" found", dto.getDeskId()));
         }
+        if (desk.getType() != booking.getDesk().getType()) {
+            throw new InvalidFloorPlanException(DESK_TYPE_MISMATCH, MessageFormat.format(
+                    "The booking of a {0} cannot be moved to a {1}.",
+                    typeName(booking.getDesk().getType()), typeName(desk.getType())));
+        }
         final Person person = booking.getPerson();
         if (!requestExecutionContext.isValidateOnly()) {
             deskBookingsRepository.lockForBooking(person, desk, floorPlan);
@@ -500,7 +529,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         // the booking itself does not count against the new desk, date and slot
         final DeskBookingRules.Policy policy = deskBookingPolicies.policy(floorPlan,
                 dto.getDate(), settings,
-                deskBookingsRepository.countUpcoming(person.getId(), organizationId, today) - 1);
+                deskBookingsRepository.countUpcoming(person.getId(), organizationId, today,
+                        desk.getType()) - 1, desk.getType());
         final Map<DeskBookingSlot, Long> planBookings = new EnumMap<>(DeskBookingSlot.class);
         planBookings.putAll(policy.planBookings());
         if (booking.getDesk().getFloorPlan().getId().equals(floorPlan.getId())
@@ -513,7 +543,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 slotsWithout(deskBookingsRepository.findByDeskAndDate(desk.getId(),
                         dto.getDate()), booking),
                 slotsWithout(deskBookingsRepository.findByPersonAndDate(person.getId(),
-                        dto.getDate()), booking),
+                        dto.getDate(), desk.getType()), booking),
                 new DeskBookingRules.Policy(policy.bookableWeekdays(), policy.closures(),
                         policy.capacity(), planBookings, policy.maxUpcomingBookings(),
                         policy.upcomingBookings()),
@@ -618,6 +648,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             final Map<UUID, Team> teams) {
         desk.setFloorId(marker.floorId());
         desk.setDeskNumber(marker.number());
+        desk.setType(marker.type());
+        desk.setCapacity(marker.capacity());
         desk.setDescription(marker.description());
         desk.setActive(marker.active());
         if (!marker.properties().equals(desk.getProperties())) {
@@ -651,6 +683,43 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         if (!errors.isEmpty()) {
             throw new InvalidFloorPlanException(errors);
         }
+    }
+
+    /**
+     * Rejects changing the type of desks with bookings from today on, which would turn e.g. a
+     * desk booking into a parking booking.
+     */
+    private void requireNoUpcomingBookingsOnTypeChange(final List<Desk> desks,
+            final List<DeskMarker> markers) {
+        final Map<String, DeskType> types = markers.stream()
+                .collect(Collectors.toMap(DeskMarker::markerId, DeskMarker::type));
+        final List<Desk> changed = desks.stream()
+                .filter(desk -> types.containsKey(desk.getMarkerId())
+                        && types.get(desk.getMarkerId()) != desk.getType())
+                .toList();
+        final Set<UUID> bookedDeskIds = deskBookingsRepository.findBookedDeskIds(
+                changed.stream().map(Desk::getId).toList(), LocalDate.now());
+        final List<APIErrorDetailDTO> errors = changed.stream()
+                .filter(desk -> bookedDeskIds.contains(desk.getId()))
+                .map(desk -> APIErrorDetailDTO.builder()
+                        .errorCode(DESK_HAS_UPCOMING_BOOKINGS)
+                        .source("desks." + desk.getMarkerId())
+                        .detail(MessageFormat.format("Desk \"{0}\" has upcoming bookings; its "
+                                + "type cannot be changed.", desk.getDeskNumber()))
+                        .value(desk.getMarkerId())
+                        .build())
+                .toList();
+        if (!errors.isEmpty()) {
+            throw new InvalidFloorPlanException(errors);
+        }
+    }
+
+    private static String typeName(final DeskType type) {
+        return switch (type) {
+            case DESK -> "desk";
+            case PARKING_SPACE -> "parking space";
+            case MEETING_ROOM -> "meeting room";
+        };
     }
 
     /**
@@ -691,6 +760,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         dto.setOrganizationId(organizationId);
         dto.setWindowDays(settings.getWindowDays());
         dto.setMaxUpcomingBookings(settings.getMaxUpcomingBookings());
+        dto.setMaxUpcomingParkingBookings(settings.getMaxUpcomingParkingBookings());
         dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
         dto.setRecurringBookingsEnabled(settings.isRecurringBookingsEnabled());
         dto.setSeriesHorizonDays(settings.getSeriesHorizonDays());

@@ -13,10 +13,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.UnaryOperator;
+import java.util.function.BiFunction;
 
 import jakarta.validation.constraints.NotNull;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.properties.ext.control.PropertyValues;
@@ -26,9 +27,11 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 /**
  * Reads floors and desk markers of a floor plan layout, i.e. the vx-floor-editor
  * {@code FloorPlan} JSON. Bookable desks are the markers with a {@code data.desk} payload:
- * {@code { "desk": { "number": "A-12", "description": "Window seat", "active": true,
- * "properties": { "monitor": true }, "teams": [ "<team ID>" ] } }}. The properties are the values
- * of the desk properties of the organization by key; the teams restrict who may book the desk.
+ * {@code { "desk": { "number": "A-12", "type": "DESK", "description": "Window seat",
+ * "active": true, "properties": { "monitor": true }, "teams": [ "<team ID>" ] } }}. The type is a
+ * {@link DeskType}, {@code DESK} if missing; meeting rooms also have a {@code capacity} (seats).
+ * The properties are the values of the properties of the type by key; the teams restrict who may
+ * book the desk.
  */
 public final class FloorPlanLayouts {
     public static final String LAYOUT_INVALID = "FLOOR_PLAN_LAYOUT_INVALID";
@@ -38,6 +41,12 @@ public final class FloorPlanLayouts {
     public static final String DESK_DESCRIPTION_TOO_LONG = "DESK_DESCRIPTION_TOO_LONG";
     public static final String DESK_MARKER_DUPLICATE = "DESK_MARKER_DUPLICATE";
     public static final String DESK_TEAM_INVALID = "DESK_TEAM_INVALID";
+    public static final String DESK_TYPE_INVALID = "DESK_TYPE_INVALID";
+    public static final String ROOM_CAPACITY_INVALID = "ROOM_CAPACITY_INVALID";
+    /**
+     * Maximum seats of a meeting room.
+     */
+    public static final int MAX_ROOM_CAPACITY = 999;
 
     /**
      * Maximum length of IDs, desk numbers and descriptions, as stored in the database.
@@ -50,8 +59,9 @@ public final class FloorPlanLayouts {
     /**
      * A marker of the layout that is a bookable desk.
      */
-    public record DeskMarker(String markerId, String floorId, String number, String description,
-                             boolean active, Map<String, Object> properties, Set<UUID> teams) {
+    public record DeskMarker(String markerId, String floorId, String number, DeskType type,
+                             Integer capacity, String description, boolean active,
+                             Map<String, Object> properties, Set<UUID> teams) {
     }
 
     /**
@@ -144,18 +154,20 @@ public final class FloorPlanLayouts {
     }
 
     /**
-     * The desk markers of the layout, in the order of the layout, with the values of the defined
-     * properties; values of other keys are dropped and {@code required} is not checked, so that
-     * adding a required property never blocks saving an existing layout.
+     * The desk markers of the layout, in the order of the layout, with the values of the
+     * properties defined for their type; values of other keys are dropped and {@code required} is
+     * not checked, so that adding a required property never blocks saving an existing layout.
      *
+     * @param properties
+     *         the property definitions per type; types without are treated as having none
      * @throws InvalidFloorPlanException
      *         with all violations, if the layout has no floors, floors or desk markers are
-     *         malformed, desk numbers or markers are not unique, property values are invalid, or
-     *         teams are none of the given ones
+     *         malformed, desk numbers or markers are not unique, types or room capacities are
+     *         invalid, property values are invalid, or teams are none of the given ones
      */
     @NotNull
     public static List<DeskMarker> deskMarkers(@NotNull final Map<String, Object> layout,
-            @NotNull final List<PropertyDefinitionDTO> properties,
+            @NotNull final Map<DeskType, List<PropertyDefinitionDTO>> properties,
             @NotNull final Set<UUID> teamIds) {
         final List<APIErrorDetailDTO> errors = new ArrayList<>();
         final List<DeskMarker> desks = new ArrayList<>();
@@ -200,7 +212,7 @@ public final class FloorPlanLayouts {
                         && marker.get("data") instanceof final Map<?, ?> data
                         && data.containsKey("desk")) {
                     readDesk(marker, data.get("desk"), floorId, markerPath, markerIds, numbers,
-                            new DeskRules(properties, teamIds), errors).ifPresent(desks::add);
+                            properties, teamIds, errors).ifPresent(desks::add);
                 }
             }
         }
@@ -214,7 +226,8 @@ public final class FloorPlanLayouts {
     private static Optional<DeskMarker> readDesk(final Map<?, ?> marker,
             final Object deskData, final String floorId, final String markerPath,
             final Set<String> markerIds, final Set<String> numbers,
-            final DeskRules rules, final List<APIErrorDetailDTO> errors) {
+            final Map<DeskType, List<PropertyDefinitionDTO>> definitions,
+            final Set<UUID> teamIds, final List<APIErrorDetailDTO> errors) {
         final String deskPath = markerPath + ".data.desk";
         final String markerId = id(marker.get("id"));
         if (markerId == null) {
@@ -251,6 +264,11 @@ public final class FloorPlanLayouts {
                     "The desk number \"{0}\" is not unique.", number), number));
         }
 
+        final DeskType type = readType(desk.get("type"), markerId, deskPath + ".type", errors);
+        final Integer capacity = type == DeskType.MEETING_ROOM
+                ? readCapacity(desk.get("capacity"), markerId, deskPath + ".capacity", errors)
+                : null;
+
         final Object rawDescription = desk.get("description");
         String description = null;
         if (rawDescription instanceof final String text) {
@@ -278,9 +296,11 @@ public final class FloorPlanLayouts {
         if (rawProperties instanceof final Map<?, ?> map) {
             final Map<String, Object> raw = new LinkedHashMap<>();
             map.forEach((key, value) -> raw.put(String.valueOf(key), value));
-            errors.addAll(PropertyValues.validate(rules.properties(), raw,
-                    deskPath + ".properties", false));
-            values = PropertyValues.normalize(rules.properties(), raw);
+            final List<PropertyDefinitionDTO> properties = definitions.getOrDefault(
+                    type == null ? DeskType.DESK : type, List.of());
+            errors.addAll(PropertyValues.validate(properties, raw, deskPath + ".properties",
+                    false));
+            values = PropertyValues.normalize(properties, raw);
         } else if (rawProperties != null) {
             errors.add(error(LAYOUT_INVALID, deskPath + ".properties", MessageFormat.format(
                     "The properties of the desk of marker \"{0}\" are not an object.", markerId),
@@ -288,19 +308,49 @@ public final class FloorPlanLayouts {
         }
 
         final Set<UUID> teams = readTeams(desk.get("teams"), markerId, deskPath + ".teams",
-                rules.teamIds(), errors);
+                teamIds, errors);
 
         if (errors.size() > errorCount) {
             return Optional.empty();
         }
-        return Optional.of(new DeskMarker(markerId, floorId, number, description,
+        return Optional.of(new DeskMarker(markerId, floorId, number, type, capacity, description,
                 !Boolean.FALSE.equals(rawActive), values, teams));
     }
 
     /**
-     * Definitions and teams of the organization that desks may use.
+     * The type of the desk, {@code DESK} if missing; {@code null} if invalid.
      */
-    private record DeskRules(List<PropertyDefinitionDTO> properties, Set<UUID> teamIds) {
+    private static DeskType readType(final Object rawType, final String markerId,
+            final String source, final List<APIErrorDetailDTO> errors) {
+        if (rawType == null) {
+            return DeskType.DESK;
+        }
+        if (rawType instanceof final String text) {
+            for (final DeskType type : DeskType.values()) {
+                if (type.name().equals(text)) {
+                    return type;
+                }
+            }
+        }
+        errors.add(error(DESK_TYPE_INVALID, source, MessageFormat.format(
+                "The desk of marker \"{0}\" has no valid type.", markerId), rawType));
+        return null;
+    }
+
+    /**
+     * The seats of a meeting room, 1 to {@value #MAX_ROOM_CAPACITY}; {@code null} if invalid.
+     */
+    private static Integer readCapacity(final Object rawCapacity, final String markerId,
+            final String source, final List<APIErrorDetailDTO> errors) {
+        if (rawCapacity instanceof final Number number
+                && new BigDecimal(number.toString()).stripTrailingZeros().scale() <= 0
+                && number.doubleValue() >= 1 && number.doubleValue() <= MAX_ROOM_CAPACITY) {
+            return Integer.valueOf(number.intValue());
+        }
+        errors.add(error(ROOM_CAPACITY_INVALID, source, MessageFormat.format(
+                "The meeting room of marker \"{0}\" needs a capacity of 1 to {1} seats.",
+                markerId, MAX_ROOM_CAPACITY), rawCapacity));
+        return null;
     }
 
     private static Set<UUID> readTeams(final Object rawTeams, final String markerId,
@@ -340,14 +390,15 @@ public final class FloorPlanLayouts {
 
     /**
      * A copy of the layout in which the property values of each desk marker are replaced by
-     * {@code clean(values)}; markers whose values don't change are kept as they are.
+     * {@code clean(type, values)}; markers whose values don't change are kept as they are.
+     * Markers with an invalid type are treated as desks.
      *
      * @return the copy, or empty if no values changed
      */
     @NotNull
     public static Optional<Map<String, Object>> replaceDeskProperties(
             @NotNull final Map<String, Object> layout,
-            @NotNull final UnaryOperator<Map<String, Object>> clean) {
+            @NotNull final BiFunction<DeskType, Map<String, Object>, Map<String, Object>> clean) {
         final Map<String, Object> copy = normalize(layout);
         boolean changed = false;
         if (copy.get("floors") instanceof final List<?> floors) {
@@ -363,7 +414,7 @@ public final class FloorPlanLayouts {
                             && desk.get("properties") instanceof final Map<?, ?> values) {
                         final Map<String, Object> current = new LinkedHashMap<>();
                         values.forEach((key, value) -> current.put(String.valueOf(key), value));
-                        final Map<String, Object> cleaned = clean.apply(current);
+                        final Map<String, Object> cleaned = clean.apply(typeOf(desk), current);
                         if (!cleaned.equals(current)) {
                             @SuppressWarnings("unchecked")
                             final Map<String, Object> deskMap = (Map<String, Object>) desk;
@@ -375,6 +426,17 @@ public final class FloorPlanLayouts {
             }
         }
         return changed ? Optional.of(copy) : Optional.empty();
+    }
+
+    private static DeskType typeOf(final Map<?, ?> desk) {
+        if (desk.get("type") instanceof final String text) {
+            for (final DeskType type : DeskType.values()) {
+                if (type.name().equals(text)) {
+                    return type;
+                }
+            }
+        }
+        return DeskType.DESK;
     }
 
     /**
