@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.contro
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,5 +50,14 @@ class DeskAnalyticsCsvTest {
         assertThat(csv.substring(1).split("\r\n")).containsExactly(
                 "Person,2026-11-02,2026-11-03,2026-11-04",
                 "Anna Schmidt,FULL_DAY A-1,,MORNING A-2; AFTERNOON =B-1");
+    }
+
+    @Test
+    void showsTheTimeRangeOfRoomBookingsInsteadOfTheSlot() {
+        assertThat(DeskAnalyticsCsv.time(new PresenceReportEntryDTO(MONDAY,
+                DeskBookingSlot.MORNING, LocalTime.of(9, 0), LocalTime.of(10, 30), "HQ", "R-1")))
+                .isEqualTo("09:00-10:30");
+        assertThat(DeskAnalyticsCsv.time(new PresenceReportEntryDTO(MONDAY,
+                DeskBookingSlot.MORNING, null, null, "HQ", "A-1"))).isEqualTo("MORNING");
     }
 }

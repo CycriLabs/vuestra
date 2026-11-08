@@ -6,6 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -15,6 +17,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
@@ -114,6 +117,25 @@ class DeskBookingCalendarTest {
                 DeskBookingCalendar.Method.PUBLISH, null, Locale.GERMAN, NOW)))
                 .anyMatch(line -> line.startsWith("SUMMARY:Parkplatz A-12 · "));
         assertThat(DeskBookingCalendar.noun(DeskType.MEETING_ROOM, false)).isEqualTo("Room");
+    }
+
+    @Test
+    void writesARoomBookingAsTimedEventThatBlocksTime() {
+        final DeskBookingDTO booking = booking(LocalDate.of(2026, 11, 10));
+        booking.setDeskType(DeskType.MEETING_ROOM);
+        booking.setStartTime(LocalTime.of(9, 0));
+        booking.setEndTime(LocalTime.of(10, 30));
+        booking.setTitle("Sprint planning");
+        booking.setAttendees(List.of(new BookingPersonDTO(UUID.randomUUID(), "Bob", "Builder")));
+
+        final List<String> lines = lines(DeskBookingCalendar.booking(booking, "Cycrilabs",
+                DeskBookingCalendar.Method.PUBLISH, null, Locale.ENGLISH,
+                ZoneId.of("Europe/Berlin"), NOW));
+
+        assertThat(lines).contains("DTSTART:20261110T080000Z", "DTEND:20261110T093000Z",
+                        "TRANSP:OPAQUE", "DESCRIPTION:Attendees: Bob Builder")
+                .anyMatch(line -> line.startsWith("SUMMARY:Sprint planning · Room A-12 · "))
+                .doesNotContain("TRANSP:TRANSPARENT");
     }
 
     @Test

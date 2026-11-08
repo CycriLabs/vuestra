@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.control;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -32,14 +33,18 @@ public class DeskBookingCalendars {
 
     private final Locale locale;
     private final Optional<String> sender;
+    private final ZoneId zone;
 
     public DeskBookingCalendars(
             @ConfigProperty(name = "vuestra.notifications.email.locale", defaultValue = "de")
             final Locale locale,
             @ConfigProperty(name = "vuestra.notifications.email.from")
-            final Optional<String> sender) {
+            final Optional<String> sender,
+            @ConfigProperty(name = "vuestra.orchestrator.desk-booking.time-zone",
+                    defaultValue = "Europe/Berlin") final ZoneId zone) {
         this.locale = locale;
         this.sender = sender.filter(value -> !value.isBlank());
+        this.zone = zone;
     }
 
     /**
@@ -48,7 +53,7 @@ public class DeskBookingCalendars {
     public String booking(@NotNull final DeskBookingDTO booking,
             @NotNull final String organization) {
         return DeskBookingCalendar.booking(booking, organization,
-                DeskBookingCalendar.Method.PUBLISH, null, locale, Instant.now());
+                DeskBookingCalendar.Method.PUBLISH, null, locale, zone, Instant.now());
     }
 
     /**
@@ -65,7 +70,7 @@ public class DeskBookingCalendars {
      */
     public String feed(@NotNull final List<DeskBookingDTO> bookings,
             @NotNull final Map<UUID, String> organizations) {
-        return DeskBookingCalendar.feed(bookings, organizations, locale, Instant.now());
+        return DeskBookingCalendar.feed(bookings, organizations, locale, zone, Instant.now());
     }
 
     /**
@@ -76,7 +81,7 @@ public class DeskBookingCalendars {
             @NotNull final NotificationRecipientDTO recipient) {
         final DeskBookingCalendar.Method method = method(cancelled);
         return attachment(BOOKING_FILE, method, DeskBookingCalendar.booking(booking,
-                organization, method, invite(recipient), locale, Instant.now()));
+                organization, method, invite(recipient), locale, zone, Instant.now()));
     }
 
     /**

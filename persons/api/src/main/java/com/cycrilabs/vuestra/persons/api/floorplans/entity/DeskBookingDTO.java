@@ -47,6 +47,11 @@ public class DeskBookingDTO extends BaseDTO {
      * Employees invited to a meeting room booking, ordered by name.
      */
     private List<BookingPersonDTO> attendees = List.of();
+    /**
+     * Whether the current person attends the meeting room booking instead of being booked for
+     * it; only set in the own bookings.
+     */
+    private boolean attending;
     private BookingPersonDTO person;
     /**
      * The person who made the booking: the booker, or an admin booking on their behalf.

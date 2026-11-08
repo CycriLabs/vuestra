@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -189,5 +191,64 @@ class DeskBookingNotificationsTest {
                         Map.entry("weekdays", "TUESDAY,THURSDAY"),
                         Map.entry("type", "DESK"),
                         Map.entry("actor", "Bob Admin")));
+    }
+
+    @Test
+    void addsTheTimeRangeAndTitleOfRoomBookings() {
+        final DeskBookingDTO booking = roomBooking();
+
+        assertThat(DeskBookingNotifications.notification(NotificationType.DESK_BOOKING_CREATED,
+                booking, person("Alice", "Doe", "alice@example.com"), "Cycrilabs").getParams())
+                .containsEntry("type", "MEETING_ROOM")
+                .containsEntry("startTime", "09:00")
+                .containsEntry("endTime", "10:30")
+                .containsEntry("title", "Sprint planning");
+        assertThat(DeskBookingNotifications.previousParams(booking))
+                .containsEntry("previousStartTime", "09:00")
+                .containsEntry("previousEndTime", "10:30");
+    }
+
+    @Test
+    void invitesAttendeesWithTheBookerAsOrganizer() {
+        final CreateNotificationDTO notification = DeskBookingNotifications.attendeeNotification(
+                NotificationType.ROOM_BOOKING_INVITATION, roomBooking(),
+                person("Carol", "Guest", "carol@example.com"), "Cycrilabs");
+
+        assertThat(notification.getRecipient().getEmail()).isEqualTo("carol@example.com");
+        assertThat(notification.getParams()).containsEntry("organizer", "Alice Doe")
+                .containsEntry("title", "Sprint planning")
+                .doesNotContainKey("actor");
+    }
+
+    @Test
+    void informsAttendeesOnlyAboutChangesOfRoomDateTimeOrTitle() {
+        final DeskBookingDTO before = roomBooking();
+        final DeskBookingDTO sameMeeting = roomBooking();
+        sameMeeting.setAttendees(List.of());
+        final DeskBookingDTO later = roomBooking();
+        later.setEndTime(LocalTime.of(11, 0));
+        final DeskBookingDTO renamed = roomBooking();
+        renamed.setTitle("Review");
+
+        assertThat(DeskBookingNotifications.meetingChanged(before, sameMeeting)).isFalse();
+        assertThat(DeskBookingNotifications.meetingChanged(before, later)).isTrue();
+        assertThat(DeskBookingNotifications.meetingChanged(before, renamed)).isTrue();
+    }
+
+    @Test
+    void readsTheAttendeesByPersonId() {
+        assertThat(DeskBookingNotifications.attendees(roomBooking())).containsOnlyKeys(ADMIN);
+        assertThat(DeskBookingNotifications.attendees(booking())).isEmpty();
+    }
+
+    private static DeskBookingDTO roomBooking() {
+        final DeskBookingDTO booking = booking();
+        booking.setDeskType(DeskType.MEETING_ROOM);
+        booking.setStartTime(LocalTime.of(9, 0));
+        booking.setEndTime(LocalTime.of(10, 30));
+        booking.setTitle("Sprint planning");
+        booking.setPerson(new BookingPersonDTO(PERSON, "Alice", "Doe"));
+        booking.setAttendees(List.of(new BookingPersonDTO(ADMIN, "Bob", "Admin")));
+        return booking;
     }
 }

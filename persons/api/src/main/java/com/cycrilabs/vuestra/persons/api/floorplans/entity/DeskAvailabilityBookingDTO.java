@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -20,8 +21,15 @@ import java.util.UUID;
  * @param title
  *         title of a meeting room booking; only for the person it is booked for, its attendees
  *         and admins
+ * @param attendees
+ *         attendees of a meeting room booking, ordered by name; shown like the title, empty
+ *         otherwise
  */
 public record DeskAvailabilityBookingDTO(UUID id, DeskBookingSlot slot, LocalTime startTime,
                                          LocalTime endTime, boolean mine, boolean attending,
-                                         BookingPersonDTO person, String title) {
+                                         BookingPersonDTO person, String title,
+                                         List<BookingPersonDTO> attendees) {
+    public DeskAvailabilityBookingDTO {
+        attendees = attendees == null ? List.of() : List.copyOf(attendees);
+    }
 }
