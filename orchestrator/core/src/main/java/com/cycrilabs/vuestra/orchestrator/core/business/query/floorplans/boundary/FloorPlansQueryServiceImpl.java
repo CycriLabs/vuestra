@@ -23,7 +23,6 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
-import com.cycrilabs.vuestra.persons.api.floorplans.entity.PropertyEntityType;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -71,16 +70,16 @@ public class FloorPlansQueryServiceImpl implements FloorPlansQueryService {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
-            final UUID floorPlanId, final LocalDate date, final UUID personId)
-            throws DataNotFoundException {
+            final UUID floorPlanId, final LocalDate date, final UUID personId,
+            final DeskType type) throws DataNotFoundException {
         read(organizationId, floorPlanId);
-        return service.readAvailability(floorPlanId, date, personId, DeskType.DESK);
+        return service.readAvailability(floorPlanId, date, personId, type);
     }
 
     @Override
-    public List<PropertyDefinitionDTO> readDeskProperties(final UUID organizationId)
-            throws DataNotFoundException {
-        return deskPropertiesService.list(organizationId, PropertyEntityType.DESK);
+    public List<PropertyDefinitionDTO> readDeskProperties(final UUID organizationId,
+            final DeskType type) throws DataNotFoundException {
+        return deskPropertiesService.list(organizationId, type.propertyEntityType());
     }
 
     @Override

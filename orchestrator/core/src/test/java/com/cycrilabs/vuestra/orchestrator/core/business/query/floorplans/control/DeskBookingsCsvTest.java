@@ -28,21 +28,22 @@ class DeskBookingsCsvTest {
 
         assertThat(csv).startsWith(DeskBookingsCsv.BOM)
                 .isEqualTo(DeskBookingsCsv.BOM
-                        + "Date,Slot,Floor plan,Building,Floor,Desk,Person,Created by\r\n"
-                        + "2026-11-09,MORNING,HQ,Main,Ground floor,A-1,Bob Builder,Alice Admin\r\n");
+                        + "Date,Slot,Floor plan,Building,Floor,Type,Desk,Person,Created by\r\n"
+                        + "2026-11-09,MORNING,HQ,Main,Ground floor,DESK,A-1,Bob Builder,"
+                        + "Alice Admin\r\n");
     }
 
     @Test
     void fallsBackToTheFloorIdWithoutFloorPlan() {
         final String csv = DeskBookingsCsv.write(List.of(booking("f9")), List.of());
 
-        assertThat(csv).endsWith("2026-11-09,MORNING,HQ,,f9,A-1,Bob Builder,Alice Admin\r\n");
+        assertThat(csv).endsWith("2026-11-09,MORNING,HQ,,f9,DESK,A-1,Bob Builder,Alice Admin\r\n");
     }
 
     @Test
     void writesOnlyTheHeaderWithoutBookings() {
         assertThat(DeskBookingsCsv.write(List.of(), List.of())).isEqualTo(DeskBookingsCsv.BOM
-                + "Date,Slot,Floor plan,Building,Floor,Desk,Person,Created by\r\n");
+                + "Date,Slot,Floor plan,Building,Floor,Type,Desk,Person,Created by\r\n");
     }
 
     @Test

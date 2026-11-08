@@ -22,28 +22,33 @@ public class DeskAnalyticsQueryServiceImpl implements DeskAnalyticsQueryService 
 
     @Override
     public OccupancyDTO readOccupancy(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
         return analyticsService.readOccupancy(organizationId, from, to, floorPlanId,
-                DeskType.DESK);
+                type);
     }
 
     @Override
     public String exportOccupancy(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
-        return DeskAnalyticsCsv.occupancy(readOccupancy(organizationId, from, to, floorPlanId));
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
+        return DeskAnalyticsCsv.occupancy(readOccupancy(organizationId, from, to, floorPlanId,
+                type));
     }
 
     @Override
     public PresenceReportDTO readPresenceReport(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
         return analyticsService.readPresenceReport(organizationId, from, to, floorPlanId,
-                DeskType.DESK);
+                type);
     }
 
     @Override
     public String exportPresenceReport(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) throws DataNotFoundException {
+            final LocalDate to, final UUID floorPlanId, final DeskType type)
+            throws DataNotFoundException {
         return DeskAnalyticsCsv.presenceReport(readPresenceReport(organizationId, from, to,
-                floorPlanId));
+                floorPlanId, type));
     }
 }

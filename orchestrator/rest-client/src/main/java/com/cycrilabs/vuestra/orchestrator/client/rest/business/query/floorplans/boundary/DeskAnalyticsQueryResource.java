@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -13,6 +14,7 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.PresenceReportDTO;
 
@@ -32,6 +34,8 @@ public interface DeskAnalyticsQueryResource {
      * @param from The first day
      * @param to The last day
      * @param floorPlanId Only this floor plan, if given
+     * @param type The type of the desks, e.g. parking spaces; desks if missing. Meeting rooms
+     *         count booked against bookable quarter hours within the opening hours.
      * @return The occupancy
      */
     @GET
@@ -39,7 +43,8 @@ public interface DeskAnalyticsQueryResource {
     OccupancyDTO readOccupancy(@PathParam("id") final UUID organizationId,
             @QueryParam("from") @NotNull final LocalDate from,
             @QueryParam("to") @NotNull final LocalDate to,
-            @QueryParam("floorPlan") final UUID floorPlanId);
+            @QueryParam("floorPlan") final UUID floorPlanId,
+            @QueryParam("type") @DefaultValue("DESK") final DeskType type);
 
     /**
      * Export the occupancy per day and floor plan as CSV. Columns: date, floor plan, booked
@@ -53,11 +58,12 @@ public interface DeskAnalyticsQueryResource {
     Response exportOccupancy(@PathParam("id") final UUID organizationId,
             @QueryParam("from") @NotNull final LocalDate from,
             @QueryParam("to") @NotNull final LocalDate to,
-            @QueryParam("floorPlan") final UUID floorPlanId);
+            @QueryParam("floorPlan") final UUID floorPlanId,
+            @QueryParam("type") @DefaultValue("DESK") final DeskType type);
 
     /**
-     * Read who booked a desk on which days, at most 93 days. Organizations can turn the report
-     * off: HTTP 400 {@code VALIDATION_ERROR} with the code {@code PRESENCE_REPORT_DISABLED}.
+     * Read who booked a desk of the type on which days, at most 93 days. Organizations can turn the
+     * report off: HTTP 400 {@code VALIDATION_ERROR} with the code {@code PRESENCE_REPORT_DISABLED}.
      *
      * @return The presence report
      */
@@ -66,7 +72,8 @@ public interface DeskAnalyticsQueryResource {
     PresenceReportDTO readPresenceReport(@PathParam("id") final UUID organizationId,
             @QueryParam("from") @NotNull final LocalDate from,
             @QueryParam("to") @NotNull final LocalDate to,
-            @QueryParam("floorPlan") final UUID floorPlanId);
+            @QueryParam("floorPlan") final UUID floorPlanId,
+            @QueryParam("type") @DefaultValue("DESK") final DeskType type);
 
     /**
      * Export the presence report as CSV, one row per person and one column per day with the
@@ -80,5 +87,6 @@ public interface DeskAnalyticsQueryResource {
     Response exportPresenceReport(@PathParam("id") final UUID organizationId,
             @QueryParam("from") @NotNull final LocalDate from,
             @QueryParam("to") @NotNull final LocalDate to,
-            @QueryParam("floorPlan") final UUID floorPlanId);
+            @QueryParam("floorPlan") final UUID floorPlanId,
+            @QueryParam("type") @DefaultValue("DESK") final DeskType type);
 }

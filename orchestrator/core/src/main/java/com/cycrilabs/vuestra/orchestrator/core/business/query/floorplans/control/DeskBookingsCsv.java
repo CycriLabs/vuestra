@@ -22,7 +22,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 public final class DeskBookingsCsv {
     static final String BOM = "﻿";
     static final List<String> HEADER = List.of("Date", "Slot", "Floor plan", "Building", "Floor",
-            "Desk", "Person", "Created by");
+            "Type", "Desk", "Person", "Created by");
     private static final String LINE_BREAK = "\r\n";
 
     private DeskBookingsCsv() {
@@ -52,6 +52,7 @@ public final class DeskBookingsCsv {
                 Objects.toString(booking.getFloorPlanName(), ""),
                 plan == null ? "" : Objects.toString(plan.getBuilding(), ""),
                 floorName(plan, booking.getFloorId()),
+                Objects.toString(booking.getDeskType(), ""),
                 Objects.toString(booking.getDeskNumber(), ""),
                 name(booking.getPerson()),
                 name(booking.getCreatedBy()));

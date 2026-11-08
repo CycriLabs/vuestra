@@ -25,6 +25,8 @@ public class TaskDeleteDeskProperty extends ServiceTask {
         final boolean validateOnly = generalVariableAccessor.isValidateOnly();
         final UUID organizationId =
                 getVariable(FloorPlanProcessConstants.ORGANIZATION_ID, UUID.class);
+        final PropertyEntityType entityType = FloorPlanProcessConstants.propertyEntityType(
+                getVariable(FloorPlanProcessConstants.DESK_TYPE, String.class));
         final String key = getVariable(FloorPlanProcessConstants.PROPERTY_KEY, String.class);
 
         // the process reports only errors of the validating task to the caller, so the rules are
@@ -32,7 +34,7 @@ public class TaskDeleteDeskProperty extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         FloorPlanTaskErrors.reportAsValidationError(validateOnly, () -> {
-            deskPropertiesService.delete(organizationId, PropertyEntityType.DESK, key);
+            deskPropertiesService.delete(organizationId, entityType, key);
             return null;
         });
     }

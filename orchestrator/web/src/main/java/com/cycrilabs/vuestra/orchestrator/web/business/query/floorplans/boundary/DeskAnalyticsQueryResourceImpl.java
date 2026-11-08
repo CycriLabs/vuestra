@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.floorplans.boundary;
 
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -11,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary.DeskAnalyticsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskAnalyticsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.PresenceReportDTO;
 
@@ -23,30 +25,43 @@ public class DeskAnalyticsQueryResourceImpl implements DeskAnalyticsQueryResourc
 
     @Override
     public OccupancyDTO readOccupancy(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) {
+            final LocalDate to, final UUID floorPlanId,
+            final DeskType type) {
         return FloorPlanErrors.answer(() -> service.readOccupancy(organizationId, from, to,
-                floorPlanId));
+                floorPlanId, type));
     }
 
     @Override
     public Response exportOccupancy(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) {
+            final LocalDate to, final UUID floorPlanId,
+            final DeskType type) {
         return csv(FloorPlanErrors.answer(() -> service.exportOccupancy(organizationId, from, to,
-                floorPlanId)), "desk-occupancy-" + from + "-" + to + ".csv");
+                floorPlanId, type)), fileName(type, "occupancy", from, to));
     }
 
     @Override
     public PresenceReportDTO readPresenceReport(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) {
+            final LocalDate to, final UUID floorPlanId,
+            final DeskType type) {
         return FloorPlanErrors.answer(() -> service.readPresenceReport(organizationId, from, to,
-                floorPlanId));
+                floorPlanId, type));
     }
 
     @Override
     public Response exportPresenceReport(final UUID organizationId, final LocalDate from,
-            final LocalDate to, final UUID floorPlanId) {
+            final LocalDate to, final UUID floorPlanId,
+            final DeskType type) {
         return csv(FloorPlanErrors.answer(() -> service.exportPresenceReport(organizationId, from,
-                to, floorPlanId)), "desk-presence-" + from + "-" + to + ".csv");
+                to, floorPlanId, type)), fileName(type, "presence", from, to));
+    }
+
+    /**
+     * E.g. {@code parking-space-occupancy-2026-11-01-2026-11-30.csv}.
+     */
+    static String fileName(final DeskType type, final String report, final LocalDate from,
+            final LocalDate to) {
+        return type.name().toLowerCase(Locale.ROOT).replace('_', '-') + "-" + report + "-"
+                + from + "-" + to + ".csv";
     }
 
     private static Response csv(final String content, final String fileName) {

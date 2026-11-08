@@ -17,6 +17,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 
 class DeskBookingNotificationsTest {
@@ -62,7 +63,18 @@ class DeskBookingNotificationsTest {
                 "floorPlan", "HQ 2nd floor",
                 "desk", "A-12",
                 "date", "2026-11-10",
-                "slot", "AFTERNOON"));
+                "slot", "AFTERNOON",
+                "type", "DESK"));
+    }
+
+    @Test
+    void namesTheTypeOfTheBookedDesk() {
+        final DeskBookingDTO booking = booking();
+        booking.setDeskType(DeskType.PARKING_SPACE);
+
+        assertThat(DeskBookingNotifications.notification(NotificationType.DESK_BOOKING_CREATED,
+                booking, person("Alice", "Doe", "alice@example.com"), "Cycrilabs").getParams())
+                .containsEntry("type", "PARKING_SPACE");
     }
 
     @Test
@@ -165,16 +177,17 @@ class DeskBookingNotificationsTest {
                 NotificationType.DESK_BOOKING_SERIES_CREATED_BY_OTHER, series,
                 person("Alice", "Doe", "alice@example.com"), "Cycrilabs", "Bob Admin")
                 .getParams())
-                .containsExactlyInAnyOrderEntriesOf(Map.of(
-                        "organization", "Cycrilabs",
-                        "floorPlan", "HQ 2nd floor",
-                        "desk", "A-12",
-                        "slot", "MORNING",
-                        "startDate", "2026-11-10",
-                        "endDate", "2026-12-15",
-                        "frequency", "WEEKLY",
-                        "interval", "2",
-                        "weekdays", "TUESDAY,THURSDAY",
-                        "actor", "Bob Admin"));
+                .containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                        Map.entry("organization", "Cycrilabs"),
+                        Map.entry("floorPlan", "HQ 2nd floor"),
+                        Map.entry("desk", "A-12"),
+                        Map.entry("slot", "MORNING"),
+                        Map.entry("startDate", "2026-11-10"),
+                        Map.entry("endDate", "2026-12-15"),
+                        Map.entry("frequency", "WEEKLY"),
+                        Map.entry("interval", "2"),
+                        Map.entry("weekdays", "TUESDAY,THURSDAY"),
+                        Map.entry("type", "DESK"),
+                        Map.entry("actor", "Bob Admin")));
     }
 }

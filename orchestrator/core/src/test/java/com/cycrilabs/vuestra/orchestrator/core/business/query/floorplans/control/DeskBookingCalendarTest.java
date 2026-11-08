@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 
 class DeskBookingCalendarTest {
     private static final Instant NOW = Instant.parse("2026-11-08T10:15:30Z");
@@ -102,6 +103,17 @@ class DeskBookingCalendarTest {
         assertThat(lines(DeskBookingCalendar.booking(booking(LocalDate.of(2026, 11, 10)),
                 "Cycrilabs", DeskBookingCalendar.Method.CANCEL, invite, Locale.GERMAN, NOW)))
                 .contains("METHOD:CANCEL", "STATUS:CANCELLED");
+    }
+
+    @Test
+    void namesTheTypeOfTheDeskInTheSummary() {
+        final DeskBookingDTO booking = booking(LocalDate.of(2026, 11, 10));
+        booking.setDeskType(DeskType.PARKING_SPACE);
+
+        assertThat(lines(DeskBookingCalendar.booking(booking, "Cycrilabs",
+                DeskBookingCalendar.Method.PUBLISH, null, Locale.GERMAN, NOW)))
+                .anyMatch(line -> line.startsWith("SUMMARY:Parkplatz A-12 · "));
+        assertThat(DeskBookingCalendar.noun(DeskType.MEETING_ROOM, false)).isEqualTo("Room");
     }
 
     @Test

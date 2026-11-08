@@ -30,6 +30,8 @@ public class TaskReorderDeskProperties extends ServiceTask {
         final boolean validateOnly = generalVariableAccessor.isValidateOnly();
         final UUID organizationId =
                 getVariable(FloorPlanProcessConstants.ORGANIZATION_ID, UUID.class);
+        final PropertyEntityType entityType = FloorPlanProcessConstants.propertyEntityType(
+                getVariable(FloorPlanProcessConstants.DESK_TYPE, String.class));
         final PropertyDefinitionOrderDTO payload =
                 generalVariableAccessor.getPayload(PropertyDefinitionOrderDTO.class);
 
@@ -47,7 +49,7 @@ public class TaskReorderDeskProperties extends ServiceTask {
 
         final List<PropertyDefinitionDTO> properties = FloorPlanTaskErrors.reportAsValidationError(
                 validateOnly, () -> deskPropertiesService.reorder(organizationId,
-                        PropertyEntityType.DESK, payload));
+                        entityType, payload));
         if (!validateOnly) {
             generalVariableAccessor.setProcessResult(properties);
         }
