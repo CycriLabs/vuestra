@@ -10,8 +10,10 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.organizations.boundary.OrganizationsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSettingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskPropertiesQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskSuggestionsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FreeDesksQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OfficePresenceQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OrganizationDeskBookingSeriesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.OrganizationDeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.organizations.boundary.OrganizationEmployeesQueryResource;
@@ -29,6 +31,8 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     private final OrganizationTeamsQueryResource teamsResource;
     private final DeskPropertiesQueryResource deskPropertiesResource;
     private final FreeDesksQueryResource freeDesksResource;
+    private final OfficePresenceQueryResource officePresenceResource;
+    private final DeskSuggestionsQueryResource deskSuggestionsResource;
     private final FloorPlansQueryResource floorPlansResource;
     private final DeskBookingSettingsQueryResource deskBookingSettingsResource;
     private final OrganizationDeskBookingsQueryResource deskBookingsResource;
@@ -67,6 +71,16 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     @Override
     public FreeDesksQueryResource freeDesks() {
         return freeDesksResource;
+    }
+
+    @Override
+    public OfficePresenceQueryResource officePresence() {
+        return officePresenceResource;
+    }
+
+    @Override
+    public DeskSuggestionsQueryResource deskSuggestions() {
+        return deskSuggestionsResource;
     }
 
     @Override

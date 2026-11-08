@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.bounda
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.CalendarFeedQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.ColleaguesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSeriesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.notebooks.boundary.NotebooksQueryResource;
@@ -32,6 +33,7 @@ public class QueryResourceImpl implements QueryResource {
     private final BlogQueryResource blogResource;
     private final CommentsQueryResource commentsResource;
     private final CalendarFeedQueryResource calendarFeedResource;
+    private final ColleaguesQueryResource colleaguesResource;
     private final DeskBookingsQueryResource deskBookingsResource;
     private final DeskBookingSeriesQueryResource deskBookingSeriesResource;
     private final DocumentsQueryResource documentsResource;
@@ -69,6 +71,11 @@ public class QueryResourceImpl implements QueryResource {
     @Override
     public CalendarFeedQueryResource calendarFeed() {
         return calendarFeedResource;
+    }
+
+    @Override
+    public ColleaguesQueryResource colleagues() {
+        return colleaguesResource;
     }
 
     @Override
