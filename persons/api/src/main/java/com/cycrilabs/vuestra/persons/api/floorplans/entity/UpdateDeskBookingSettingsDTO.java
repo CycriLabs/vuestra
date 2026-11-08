@@ -34,4 +34,12 @@ public class UpdateDeskBookingSettingsDTO {
     @Min(1)
     @Max(MAX_DAYS)
     private Integer seriesHorizonDays;
+    /**
+     * {@code null} keeps the current value.
+     */
+    private Boolean bookerNamesVisible;
+    /**
+     * {@code null} keeps the current value.
+     */
+    private Boolean presenceReportEnabled;
 }

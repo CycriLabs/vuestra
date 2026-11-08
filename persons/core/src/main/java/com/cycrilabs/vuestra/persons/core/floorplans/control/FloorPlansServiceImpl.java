@@ -305,6 +305,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         if (dto.getSeriesHorizonDays() != null) {
             settings.setSeriesHorizonDays(dto.getSeriesHorizonDays().intValue());
         }
+        if (dto.getBookerNamesVisible() != null) {
+            settings.setBookerNamesVisible(dto.getBookerNamesVisible().booleanValue());
+        }
+        if (dto.getPresenceReportEnabled() != null) {
+            settings.setPresenceReportEnabled(dto.getPresenceReportEnabled().booleanValue());
+        }
         deskBookingSettingsRepository.save(settings);
         return toDTO(organizationId, settings);
     }
@@ -324,17 +330,24 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 : Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
                         viewedPersonId));
         final List<UUID> floorPlanTeams = teamIds(floorPlan);
+        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
+        final boolean namesVisible = DeskBookingPrivacy.showsBookerNames(settings,
+                organizationAccess.isAdmin(organizationId));
         final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
                         .sorted(Comparator.comparing(DeskBooking::getSlot))
                         .collect(Collectors.groupingBy(booking -> booking.getDesk().getId(),
-                                Collectors.mapping(booking -> new DeskAvailabilityBookingDTO(
-                                        booking.getId(), booking.getSlot(),
-                                        booking.getPerson().getId().equals(currentPersonId),
-                                        deskBookingMapper.toPersonDTO(booking.getPerson())),
-                                        Collectors.toList())));
+                                Collectors.mapping(booking -> {
+                                    final boolean mine = booking.getPerson().getId()
+                                            .equals(currentPersonId);
+                                    return new DeskAvailabilityBookingDTO(booking.getId(),
+                                            booking.getSlot(), mine,
+                                            DeskBookingPrivacy.showsBooker(namesVisible, mine)
+                                                    ? deskBookingMapper.toPersonDTO(
+                                                            booking.getPerson())
+                                                    : null);
+                                }, Collectors.toList())));
         final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId);
-        final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         final LocalDate today = LocalDate.now();
         final LocalDate windowEnd = today.plusDays(settings.getWindowDays());
         final List<FloorPlanClosureDTO> closures = floorPlanClosuresRepository.findOverlapping(
@@ -681,6 +694,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
         dto.setRecurringBookingsEnabled(settings.isRecurringBookingsEnabled());
         dto.setSeriesHorizonDays(settings.getSeriesHorizonDays());
+        dto.setBookerNamesVisible(settings.isBookerNamesVisible());
+        dto.setPresenceReportEnabled(settings.isPresenceReportEnabled());
         return dto;
     }
 

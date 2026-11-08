@@ -33,4 +33,12 @@ public class DeskBookingSettingsDTO {
      * How many days ahead of today a series may reach; replaces the booking window for series.
      */
     private int seriesHorizonDays;
+    /**
+     * Whether employees see who booked a desk; admins and owners always do.
+     */
+    private boolean bookerNamesVisible;
+    /**
+     * Whether admins and owners can open the presence report.
+     */
+    private boolean presenceReportEnabled;
 }
