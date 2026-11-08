@@ -7,6 +7,9 @@ import java.util.UUID;
  *
  * @param mine
  *         whether the desk is booked by the current person
+ * @param person
+ *         who booked the desk; {@code null} for bookings of others when the organization hides
+ *         booker names from employees
  */
 public record DeskAvailabilityBookingDTO(UUID id, DeskBookingSlot slot, boolean mine,
                                          BookingPersonDTO person) {
