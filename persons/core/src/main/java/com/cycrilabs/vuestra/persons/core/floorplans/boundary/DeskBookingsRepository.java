@@ -37,6 +37,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking;
+import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingCount;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBooking_;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.Desk_;
 import com.cycrilabs.vuestra.persons.core.floorplans.entity.FloorPlan;
@@ -436,6 +437,53 @@ public class DeskBookingsRepository {
         query.setParameter("seriesId", seriesId);
         if (from != null) {
             query.setParameter("from", from);
+        }
+        return query.getResultList();
+    }
+
+    /**
+     * Number of bookings of the organization per date, floor plan and slot in the range
+     * (inclusive), optionally of one floor plan only.
+     */
+    public List<DeskBookingCount> countByOrganizationPerDay(
+            @NotNull final UUID organizationId, @NotNull final LocalDate from,
+            @NotNull final LocalDate to, final UUID floorPlanId) {
+        final TypedQuery<Object[]> query = entityManager.createQuery(
+                "SELECT db.bookingDate, fp.id, db.slot, COUNT(db) FROM DeskBooking db "
+                        + "JOIN db.desk d JOIN d.floorPlan fp "
+                        + "WHERE fp.organization.id = :organizationId "
+                        + "AND db.bookingDate BETWEEN :from AND :to"
+                        + (floorPlanId == null ? "" : " AND fp.id = :floorPlanId")
+                        + " GROUP BY db.bookingDate, fp.id, db.slot", Object[].class)
+                .setParameter("organizationId", organizationId)
+                .setParameter("from", from)
+                .setParameter("to", to);
+        if (floorPlanId != null) {
+            query.setParameter("floorPlanId", floorPlanId);
+        }
+        return query.getResultStream()
+                .map(row -> new DeskBookingCount((LocalDate) row[0], (UUID) row[1],
+                        (DeskBookingSlot) row[2], ((Number) row[3]).longValue()))
+                .toList();
+    }
+
+    /**
+     * Bookings of the organization in the range (inclusive), optionally of one floor plan only,
+     * with their person, desk and floor plan.
+     */
+    public List<DeskBooking> findByOrganizationBetween(@NotNull final UUID organizationId,
+            @NotNull final LocalDate from, @NotNull final LocalDate to, final UUID floorPlanId) {
+        final TypedQuery<DeskBooking> query = entityManager.createQuery(
+                "SELECT db FROM DeskBooking db JOIN FETCH db.person JOIN FETCH db.desk d "
+                        + "JOIN FETCH d.floorPlan fp WHERE fp.organization.id = :organizationId "
+                        + "AND db.bookingDate BETWEEN :from AND :to"
+                        + (floorPlanId == null ? "" : " AND fp.id = :floorPlanId")
+                        + " ORDER BY db.bookingDate, db.slot", DeskBooking.class)
+                .setParameter("organizationId", organizationId)
+                .setParameter("from", from)
+                .setParameter("to", to);
+        if (floorPlanId != null) {
+            query.setParameter("floorPlanId", floorPlanId);
         }
         return query.getResultList();
     }
