@@ -8,6 +8,7 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.organizations.boundary.OrganizationsQueryService;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskAnalyticsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskBookingSettingsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskPropertiesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.DeskSuggestionsQueryResource;
@@ -33,6 +34,7 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     private final FreeDesksQueryResource freeDesksResource;
     private final OfficePresenceQueryResource officePresenceResource;
     private final DeskSuggestionsQueryResource deskSuggestionsResource;
+    private final DeskAnalyticsQueryResource deskAnalyticsResource;
     private final FloorPlansQueryResource floorPlansResource;
     private final DeskBookingSettingsQueryResource deskBookingSettingsResource;
     private final OrganizationDeskBookingsQueryResource deskBookingsResource;
@@ -81,6 +83,11 @@ public class OrganizationsQueryResourceImpl implements OrganizationsQueryResourc
     @Override
     public DeskSuggestionsQueryResource deskSuggestions() {
         return deskSuggestionsResource;
+    }
+
+    @Override
+    public DeskAnalyticsQueryResource deskAnalytics() {
+        return deskAnalyticsResource;
     }
 
     @Override
