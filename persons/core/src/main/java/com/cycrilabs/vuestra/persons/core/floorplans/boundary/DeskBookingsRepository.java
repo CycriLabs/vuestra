@@ -441,6 +441,21 @@ public class DeskBookingsRepository {
     }
 
     /**
+     * Bookings of desks of the organization on the date, with their person, desk and floor plan.
+     */
+    public List<DeskBooking> findByOrganizationAndDate(@NotNull final UUID organizationId,
+            @NotNull final LocalDate date) {
+        return entityManager.createQuery("SELECT db FROM DeskBooking db JOIN FETCH db.person "
+                                + "JOIN FETCH db.desk d JOIN FETCH d.floorPlan fp "
+                                + "WHERE fp.organization.id = :organizationId "
+                                + "AND db.bookingDate = :date",
+                        DeskBooking.class)
+                .setParameter("organizationId", organizationId)
+                .setParameter("date", date)
+                .getResultList();
+    }
+
+    /**
      * Bookings of the person on or after the date across organizations, with their desk and
      * floor plan, ordered by date.
      */

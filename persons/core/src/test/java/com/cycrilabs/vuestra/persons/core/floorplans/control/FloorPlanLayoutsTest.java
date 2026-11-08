@@ -73,6 +73,18 @@ class FloorPlanLayoutsTest {
     }
 
     @Test
+    void readsTheMarkerPositionsOfAllFloors() {
+        final Map<String, Object> layout = layout(floor("f1", marker("m1", desk("A-1"))),
+                floor("f2", Map.of("id", "m2", "x", 1.5, "y", 2), Map.of("id", "m3")));
+
+        assertThat(FloorPlanLayouts.markerPositions(layout))
+                .containsOnlyKeys("m1", "m2")
+                .containsEntry("m1", new DeskSuggestions.Position(10, 20))
+                .containsEntry("m2", new DeskSuggestions.Position(1.5, 2));
+        assertThat(FloorPlanLayouts.markerPositions(null)).isEmpty();
+    }
+
+    @Test
     void acceptsFloorsWithoutMarkers() {
         assertThat(FloorPlanLayouts.deskMarkers(layout(Map.of("id", "floor-1")), PROPERTIES, TEAMS)).isEmpty();
     }
