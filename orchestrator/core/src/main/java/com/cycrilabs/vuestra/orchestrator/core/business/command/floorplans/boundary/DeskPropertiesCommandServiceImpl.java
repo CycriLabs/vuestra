@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.contr
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.ReorderDeskPropertiesProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.UpdateDeskPropertyProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.organizations.boundary.OrganizationsCommandServiceImpl;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.organizations.boundary.OrganizationsService;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionOrderDTO;
@@ -36,37 +37,37 @@ public class DeskPropertiesCommandServiceImpl implements DeskPropertiesCommandSe
 
     @Override
     public ProcessResponseDTO<PropertyDefinitionDTO> create(final UUID organizationId,
-            final ProcessRequestDTO<SavePropertyDefinitionDTO> request)
+            final ProcessRequestDTO<SavePropertyDefinitionDTO> request, final DeskType type)
             throws DataNotFoundException {
         requireAdmin(organizationId);
         return processStarter.startProcess(CreateDeskPropertyProcess.class, request,
-                Map.of(FloorPlanProcessConstants.ORGANIZATION_ID, organizationId));
+                variables(organizationId, type));
     }
 
     @Override
     public ProcessResponseDTO<PropertyDefinitionDTO> update(final UUID organizationId,
-            final String key, final ProcessRequestDTO<SavePropertyDefinitionDTO> request)
-            throws DataNotFoundException {
+            final String key, final ProcessRequestDTO<SavePropertyDefinitionDTO> request,
+            final DeskType type) throws DataNotFoundException {
         requireAdmin(organizationId);
         return processStarter.startProcess(UpdateDeskPropertyProcess.class, request,
-                variables(organizationId, key));
+                variables(organizationId, key, type));
     }
 
     @Override
-    public void delete(final UUID organizationId, final String key)
+    public void delete(final UUID organizationId, final String key, final DeskType type)
             throws DataNotFoundException {
         requireAdmin(organizationId);
         processStarter.startProcess(DeleteDeskPropertyProcess.class,
-                variables(organizationId, key));
+                variables(organizationId, key, type));
     }
 
     @Override
     public ProcessResponseDTO<List<PropertyDefinitionDTO>> reorder(final UUID organizationId,
-            final ProcessRequestDTO<PropertyDefinitionOrderDTO> request)
+            final ProcessRequestDTO<PropertyDefinitionOrderDTO> request, final DeskType type)
             throws DataNotFoundException {
         requireAdmin(organizationId);
         return processStarter.startProcess(ReorderDeskPropertiesProcess.class, request,
-                Map.of(FloorPlanProcessConstants.ORGANIZATION_ID, organizationId));
+                variables(organizationId, type));
     }
 
     private void requireAdmin(final UUID organizationId) throws DataNotFoundException {
@@ -74,8 +75,16 @@ public class DeskPropertiesCommandServiceImpl implements DeskPropertiesCommandSe
                 OrganizationsCommandServiceImpl.ADMIN_ROLES);
     }
 
-    private static Map<String, Object> variables(final UUID organizationId, final String key) {
+    private static Map<String, Object> variables(final UUID organizationId,
+            final DeskType type) {
         return Map.of(FloorPlanProcessConstants.ORGANIZATION_ID, organizationId,
-                FloorPlanProcessConstants.PROPERTY_KEY, key);
+                FloorPlanProcessConstants.DESK_TYPE, type.name());
+    }
+
+    private static Map<String, Object> variables(final UUID organizationId, final String key,
+            final DeskType type) {
+        return Map.of(FloorPlanProcessConstants.ORGANIZATION_ID, organizationId,
+                FloorPlanProcessConstants.PROPERTY_KEY, key,
+                FloorPlanProcessConstants.DESK_TYPE, type.name());
     }
 }

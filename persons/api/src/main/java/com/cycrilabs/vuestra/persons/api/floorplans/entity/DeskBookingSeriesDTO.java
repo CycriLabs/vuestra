@@ -24,6 +24,7 @@ public class DeskBookingSeriesDTO extends BaseDTO {
     private String floorPlanName;
     private UUID deskId;
     private String deskNumber;
+    private DeskType deskType = DeskType.DESK;
     private DeskBookingSlot slot;
     private LocalDate startDate;
     private LocalDate endDate;

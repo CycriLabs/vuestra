@@ -8,29 +8,30 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionDTO;
 import com.cycrilabs.vuestra.properties.ext.entity.PropertyDefinitionOrderDTO;
 import com.cycrilabs.vuestra.properties.ext.entity.SavePropertyDefinitionDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Commands on the desk properties of an organization; require the role admin or owner, with the
- * same errors as {@link FloorPlansCommandService}.
+ * Commands on the properties of the desks of a type of an organization; require the role admin or
+ * owner, with the same errors as {@link FloorPlansCommandService}.
  */
 public interface DeskPropertiesCommandService {
     ProcessResponseDTO<PropertyDefinitionDTO> create(@NotNull final UUID organizationId,
-            @NotNull @Valid final ProcessRequestDTO<SavePropertyDefinitionDTO> request)
-            throws DataNotFoundException;
+            @NotNull @Valid final ProcessRequestDTO<SavePropertyDefinitionDTO> request,
+            @NotNull final DeskType type) throws DataNotFoundException;
 
     ProcessResponseDTO<PropertyDefinitionDTO> update(@NotNull final UUID organizationId,
             @NotNull final String key,
-            @NotNull @Valid final ProcessRequestDTO<SavePropertyDefinitionDTO> request)
-            throws DataNotFoundException;
+            @NotNull @Valid final ProcessRequestDTO<SavePropertyDefinitionDTO> request,
+            @NotNull final DeskType type) throws DataNotFoundException;
 
-    void delete(@NotNull final UUID organizationId, @NotNull final String key)
-            throws DataNotFoundException;
+    void delete(@NotNull final UUID organizationId, @NotNull final String key,
+            @NotNull final DeskType type) throws DataNotFoundException;
 
     ProcessResponseDTO<List<PropertyDefinitionDTO>> reorder(@NotNull final UUID organizationId,
-            @NotNull @Valid final ProcessRequestDTO<PropertyDefinitionOrderDTO> request)
-            throws DataNotFoundException;
+            @NotNull @Valid final ProcessRequestDTO<PropertyDefinitionOrderDTO> request,
+            @NotNull final DeskType type) throws DataNotFoundException;
 }

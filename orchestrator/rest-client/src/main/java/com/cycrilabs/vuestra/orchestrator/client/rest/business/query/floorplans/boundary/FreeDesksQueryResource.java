@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -13,15 +14,16 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface FreeDesksQueryResource {
     /**
-     * Search the free desks of all floor plans of an organization of the current person for a
-     * slot on a date. Desks are left out if they are inactive, booked or restricted to teams the
-     * person is no member of, or if their floor plan does not book on the weekday, is closed or
+     * Search the free desks of a type of all floor plans of an organization of the current person
+     * for a slot on a date. Desks are left out if they are inactive, booked or restricted to teams
+     * the person is no member of, or if their floor plan does not book on the weekday, is closed or
      * reached its capacity cap. Further query parameters {@code prop.<key>=<value>} filter on the
      * desk properties.
      * <p>
@@ -36,11 +38,14 @@ public interface FreeDesksQueryResource {
      * @param personId The person to search for, e.g. an employee an admin books for; the
      *         current person if missing. Other persons require the role admin or owner (HTTP 403
      *         otherwise).
+     * @param type The type of the desks, e.g. parking spaces; desks if missing. The property
+     *         filters refer to the properties of this type.
      * @return The free desks
      */
     @GET
     List<FreeDeskDTO> read(@PathParam("id") final UUID organizationId,
             @QueryParam("date") @NotNull final LocalDate date,
             @QueryParam("slot") @NotNull final DeskBookingSlot slot,
-            @QueryParam("personId") final UUID personId);
+            @QueryParam("personId") final UUID personId,
+            @QueryParam("type") @DefaultValue("DESK") final DeskType type);
 }

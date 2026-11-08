@@ -16,6 +16,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FloorPlansQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanAvailabilityDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanClosureDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
@@ -38,9 +39,10 @@ public class FloorPlansQueryResourceImpl implements FloorPlansQueryResource {
 
     @Override
     public FloorPlanAvailabilityDTO readAvailability(final UUID organizationId,
-            final UUID floorPlanId, final LocalDate date, final UUID personId) {
-        return FloorPlanErrors.answer(
-                () -> service.readAvailability(organizationId, floorPlanId, date, personId));
+            final UUID floorPlanId, final LocalDate date, final UUID personId,
+            final DeskType type) {
+        return FloorPlanErrors.answer(() -> service.readAvailability(organizationId, floorPlanId,
+                date, personId, type));
     }
 
     @Override

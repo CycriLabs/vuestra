@@ -17,13 +17,14 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingFrequency;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingRecurrence;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 
 /**
  * Desk bookings as iCalendar events. Slots have no configured hours, so every booking is an
- * all-day event that does not block time ({@code TRANSP:TRANSPARENT}); the summary names the desk,
- * the floor plan and the slot. A series is one event with a recurrence rule and an exception for
- * every date of the recurrence without an occurrence. Events are identified by the booking or
- * series and versioned by their revision, so that calendars replace them on updates.
+ * all-day event that does not block time ({@code TRANSP:TRANSPARENT}); the summary names the type
+ * and number of the desk, the floor plan and the slot. A series is one event with a recurrence rule
+ * and an exception for every date of the recurrence without an occurrence. Events are identified by
+ * the booking or series and versioned by their revision, so that calendars replace them on updates.
  */
 public final class DeskBookingCalendar {
     static final String PRODUCT_ID = "-//Vuestra//Desk booking//EN";
@@ -90,8 +91,8 @@ public final class DeskBookingCalendar {
         if (!excluded.isEmpty()) {
             writer.dates("EXDATE", excluded);
         }
-        details(writer, series.getDeskNumber(), series.getFloorPlanName(), series.getSlot(),
-                organization, method, invite, locale);
+        details(writer, series.getDeskType(), series.getDeskNumber(), series.getFloorPlanName(),
+                series.getSlot(), organization, method, invite, locale);
         writer.end("VEVENT");
         return writer.end("VCALENDAR").toString();
     }
@@ -162,16 +163,18 @@ public final class DeskBookingCalendar {
                 .property("SEQUENCE", String.valueOf(booking.getSequence()))
                 .date("DTSTART", booking.getDate())
                 .date("DTEND", booking.getDate().plusDays(1));
-        details(writer, booking.getDeskNumber(), booking.getFloorPlanName(), booking.getSlot(),
-                organization, method, invite, locale);
+        details(writer, booking.getDeskType(), booking.getDeskNumber(),
+                booking.getFloorPlanName(), booking.getSlot(), organization, method, invite,
+                locale);
         writer.end("VEVENT");
     }
 
-    private static void details(final ICalendarWriter writer, final String desk,
-            final String floorPlan, final DeskBookingSlot slot, final String organization,
-            final Method method, final Invite invite, final Locale locale) {
+    private static void details(final ICalendarWriter writer, final DeskType type,
+            final String desk, final String floorPlan, final DeskBookingSlot slot,
+            final String organization, final Method method, final Invite invite,
+            final Locale locale) {
         final boolean german = Locale.GERMAN.getLanguage().equals(locale.getLanguage());
-        writer.text("SUMMARY", (german ? "Arbeitsplatz " : "Desk ") + desk + " · " + floorPlan
+        writer.text("SUMMARY", noun(type, german) + " " + desk + " · " + floorPlan
                         + " (" + slot(slot, german) + ")")
                 .text("LOCATION", organization == null || organization.isBlank() ? floorPlan
                         : organization + ", " + floorPlan)
@@ -184,6 +187,14 @@ public final class DeskBookingCalendar {
                                     + ";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE",
                             "mailto:" + invite.attendeeEmail());
         }
+    }
+
+    static String noun(final DeskType type, final boolean german) {
+        return switch (type == null ? DeskType.DESK : type) {
+            case DESK -> german ? "Arbeitsplatz" : "Desk";
+            case PARKING_SPACE -> german ? "Parkplatz" : "Parking space";
+            case MEETING_ROOM -> german ? "Raum" : "Room";
+        };
     }
 
     private static String slot(final DeskBookingSlot slot, final boolean german) {

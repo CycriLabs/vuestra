@@ -326,6 +326,7 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
         dto.setFloorPlanName(desk.getFloorPlan().getName());
         dto.setDeskId(desk.getId());
         dto.setDeskNumber(desk.getDeskNumber());
+        dto.setDeskType(desk.getType());
         dto.setSlot(series.getSlot());
         dto.setStartDate(series.getStartDate());
         dto.setEndDate(series.getEndDate());

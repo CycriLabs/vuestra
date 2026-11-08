@@ -30,6 +30,8 @@ public class TaskCreateDeskProperty extends ServiceTask {
         final boolean validateOnly = generalVariableAccessor.isValidateOnly();
         final UUID organizationId =
                 getVariable(FloorPlanProcessConstants.ORGANIZATION_ID, UUID.class);
+        final PropertyEntityType entityType = FloorPlanProcessConstants.propertyEntityType(
+                getVariable(FloorPlanProcessConstants.DESK_TYPE, String.class));
         final SavePropertyDefinitionDTO payload =
                 generalVariableAccessor.getPayload(SavePropertyDefinitionDTO.class);
 
@@ -47,7 +49,7 @@ public class TaskCreateDeskProperty extends ServiceTask {
 
         final PropertyDefinitionDTO property = FloorPlanTaskErrors.reportAsValidationError(
                 validateOnly, () -> deskPropertiesService.create(organizationId,
-                        PropertyEntityType.DESK, payload));
+                        entityType, payload));
         if (!validateOnly) {
             generalVariableAccessor.setProcessResult(property);
         }

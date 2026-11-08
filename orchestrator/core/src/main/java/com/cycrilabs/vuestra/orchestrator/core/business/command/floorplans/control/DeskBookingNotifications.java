@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingChangeDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSeriesDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.organizations.boundary.OrganizationsService;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
@@ -339,7 +340,8 @@ public class DeskBookingNotifications {
                 "weekdays", series.getWeekdays() == null ? "" : series.getWeekdays().stream()
                         .sorted()
                         .map(Enum::name)
-                        .collect(Collectors.joining(","))));
+                        .collect(Collectors.joining(",")),
+                "type", type(series.getDeskType())));
         if (actor != null) {
             params.put(ACTOR, actor);
         }
@@ -369,12 +371,20 @@ public class DeskBookingNotifications {
                 "floorPlan", booking.getFloorPlanName(),
                 "desk", booking.getDeskNumber(),
                 "date", booking.getDate().toString(),
-                "slot", booking.getSlot().name()));
+                "slot", booking.getSlot().name(),
+                "type", type(booking.getDeskType())));
         if (actor != null) {
             params.put(ACTOR, actor);
         }
         notification.setParams(params);
         return notification;
+    }
+
+    /**
+     * The name of the desk type for the templates, which name the booked resource after it.
+     */
+    private static String type(final DeskType type) {
+        return (type == null ? DeskType.DESK : type).name();
     }
 
     private static String name(final String firstName, final String lastName) {

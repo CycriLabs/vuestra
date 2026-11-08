@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.floorplans.boundary
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.floorplans.boundary.FreeDesksQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.floorplans.boundary.FloorPlanErrors;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDeskDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FreeDesksRequestDTO;
 import com.cycrilabs.vuestra.properties.ext.control.PropertyFilters;
@@ -30,11 +31,12 @@ public class FreeDesksQueryResourceImpl implements FreeDesksQueryResource {
 
     @Override
     public List<FreeDeskDTO> read(final UUID organizationId, final LocalDate date,
-            final DeskBookingSlot slot, final UUID personId) {
+            final DeskBookingSlot slot, final UUID personId, final DeskType type) {
         final FreeDesksRequestDTO request = new FreeDesksRequestDTO();
         request.setDate(date);
         request.setSlot(slot);
         request.setPersonId(personId);
+        request.setType(type);
         request.setPropertyFilters(propertyFilters());
         return FloorPlanErrors.answer(() -> service.searchFreeDesks(organizationId, request));
     }
