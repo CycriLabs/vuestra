@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -32,6 +33,16 @@ public class UpdateFloorPlanDTO {
     @Min(1)
     @Max(100)
     private Integer capacityPercent;
+    /**
+     * When meeting rooms of the plan can be booked from; {@code null} keeps the current time, or
+     * 07:00 for a new plan.
+     */
+    private LocalTime opensAt;
+    /**
+     * When meeting room bookings of the plan end at the latest, after {@link #opensAt};
+     * {@code null} keeps the current time, or 20:00 for a new plan.
+     */
+    private LocalTime closesAt;
     /**
      * Teams of the organization whose members may book desks of the plan, empty for everyone;
      * {@code null} keeps the current ones.

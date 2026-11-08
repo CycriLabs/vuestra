@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,6 +39,11 @@ public class FloorPlanDTO extends BaseDTO {
      * Share of the active desks that can be booked per half day; 100 is no cap.
      */
     private int capacityPercent;
+    /**
+     * Opening hours of the plan, in which meeting rooms can be booked.
+     */
+    private LocalTime opensAt;
+    private LocalTime closesAt;
     /**
      * Teams whose members may book desks of the plan; everyone if empty.
      */

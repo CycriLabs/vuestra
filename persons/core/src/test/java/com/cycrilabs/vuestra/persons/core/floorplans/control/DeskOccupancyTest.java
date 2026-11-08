@@ -6,8 +6,10 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -68,6 +70,22 @@ class DeskOccupancyTest {
         assertThat(days.get(11)).extracting(OccupancyDayDTO::floorPlanId,
                 OccupancyDayDTO::bookedSlots, OccupancyDayDTO::bookableSlots)
                 .containsExactly(LAB, 1L, 4L);
+    }
+
+    @Test
+    void countsQuarterHoursOfMeetingRooms() {
+        final long perRoom = DeskOccupancy.quarterHours(LocalTime.of(8, 0), LocalTime.of(18, 0));
+        final List<DeskOccupancy.Plan> plans = List.of(new DeskOccupancy.Plan(HQ, "HQ", 2,
+                (int) perRoom, WORKDAYS, List.of()));
+
+        final List<OccupancyDayDTO> days = DeskOccupancy.days(plans,
+                Map.of(HQ, Map.of(MONDAY, DeskOccupancy.quarterHours(LocalTime.of(9, 0),
+                        LocalTime.of(10, 30)))), MONDAY, MONDAY);
+
+        assertThat(perRoom).isEqualTo(40);
+        assertThat(days).singleElement()
+                .extracting(OccupancyDayDTO::bookedSlots, OccupancyDayDTO::bookableSlots)
+                .containsExactly(6L, 80L);
     }
 
     @Test

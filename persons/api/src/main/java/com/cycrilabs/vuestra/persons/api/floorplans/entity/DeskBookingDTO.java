@@ -1,6 +1,8 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -32,6 +34,19 @@ public class DeskBookingDTO extends BaseDTO {
     private DeskType deskType = DeskType.DESK;
     private LocalDate date;
     private DeskBookingSlot slot;
+    /**
+     * Time range of a meeting room booking; {@code null} for other types.
+     */
+    private LocalTime startTime;
+    private LocalTime endTime;
+    /**
+     * Title of a meeting room booking.
+     */
+    private String title;
+    /**
+     * Employees invited to a meeting room booking, ordered by name.
+     */
+    private List<BookingPersonDTO> attendees = List.of();
     private BookingPersonDTO person;
     /**
      * The person who made the booking: the booker, or an admin booking on their behalf.

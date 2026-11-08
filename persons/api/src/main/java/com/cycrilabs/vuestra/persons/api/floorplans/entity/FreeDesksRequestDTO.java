@@ -1,9 +1,11 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.Getter;
@@ -17,10 +19,22 @@ import lombok.Setter;
 public class FreeDesksRequestDTO {
     @NotNull
     private LocalDate date;
-    @NotNull
+    /**
+     * Required for desks and parking spaces.
+     */
     private DeskBookingSlot slot;
     /**
-     * What to search for: desks or parking spaces.
+     * Time range of meeting rooms to search for; required for meeting rooms.
+     */
+    private LocalTime startTime;
+    private LocalTime endTime;
+    /**
+     * Seats meeting rooms need at least.
+     */
+    @Min(1)
+    private Integer minCapacity;
+    /**
+     * What to search for: desks, parking spaces or meeting rooms.
      */
     @NotNull
     private DeskType type = DeskType.DESK;

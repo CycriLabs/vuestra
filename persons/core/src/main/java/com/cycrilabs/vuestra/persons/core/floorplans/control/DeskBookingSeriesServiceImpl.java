@@ -216,6 +216,11 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
             organizationAccess.requireAdmin(organizationId);
         }
 
+        if (desk.getType() == DeskType.MEETING_ROOM) {
+            throw new InvalidFloorPlanException(RoomBookingRules.ROOM_SERIES_NOT_SUPPORTED,
+                    "Meeting rooms cannot be booked as a series.");
+        }
+
         final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         final LocalDate today = LocalDate.now();
         final List<APIErrorDetailDTO> errors = new ArrayList<>();

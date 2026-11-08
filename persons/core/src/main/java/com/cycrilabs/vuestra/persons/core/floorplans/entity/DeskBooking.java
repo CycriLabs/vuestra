@@ -2,6 +2,9 @@ package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,11 +12,12 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.NamedQuery;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -26,17 +30,14 @@ import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 
 /**
- * Booking of a desk by a person for a slot of a day. Bookings are deleted with their desk by the
- * database.
+ * Booking of a desk by a person for a slot of a day; meeting rooms are booked for a time range,
+ * from which the slot is derived, with a title and attendees. A desk can be booked once per date
+ * and slot (unique index {@code uk_desk_booking_desk_date_slot} on bookings without a time range).
+ * Bookings are deleted with their desk by the database.
  */
 @Getter
 @Setter
 @Entity
-@Table(uniqueConstraints = {
-        @UniqueConstraint(name = "uk_desk_booking_desk_date_slot",
-                columnNames = { DeskBooking.COLUMN_DESK_ID, DeskBooking.COLUMN_BOOKING_DATE,
-                        DeskBooking.COLUMN_SLOT })
-})
 @NamedQuery(name = DeskBooking.FIND_BY_DESK_AND_DATE,
         query = "SELECT db FROM DeskBooking db WHERE db.desk.id = :deskId "
                 + "AND db.bookingDate = :bookingDate")
@@ -79,6 +80,26 @@ public class DeskBooking extends BaseEntity {
     @NotNull
     @Enumerated(EnumType.STRING)
     private DeskBookingSlot slot;
+    /**
+     * Time range of a meeting room booking; {@code null} for other types.
+     */
+    private LocalTime startTime;
+    private LocalTime endTime;
+    /**
+     * Title of a meeting room booking.
+     */
+    @Size(max = 200)
+    private String title;
+    /**
+     * Employees invited to a meeting room booking, besides the person it is booked for.
+     */
+    @ManyToMany
+    @JoinTable(name = "desk_booking_attendee",
+            joinColumns = @JoinColumn(name = "booking_id",
+                    foreignKey = @ForeignKey(name = "fk_desk_booking_attendee_booking")),
+            inverseJoinColumns = @JoinColumn(name = "person_id",
+                    foreignKey = @ForeignKey(name = "fk_desk_booking_attendee_person")))
+    private Set<Person> attendees = new HashSet<>();
     /**
      * The series the booking is an occurrence of, if any.
      */

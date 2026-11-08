@@ -26,6 +26,10 @@ public class DeskBookingSettingsDTO {
      */
     private int maxUpcomingParkingBookings;
     /**
+     * How long a meeting room can be booked at most.
+     */
+    private int roomMaxDurationMinutes;
+    /**
      * How many days before the booking date own bookings can be cancelled at the latest; 0
      * allows cancelling on the day itself.
      */

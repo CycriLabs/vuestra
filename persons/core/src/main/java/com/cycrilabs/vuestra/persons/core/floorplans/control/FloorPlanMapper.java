@@ -40,6 +40,8 @@ public interface FloorPlanMapper {
     @Mapping(target = "version", source = "entity.version")
     @Mapping(target = "bookableWeekdays", source = "entity.bookableWeekdays")
     @Mapping(target = "capacityPercent", source = "entity.capacityPercent")
+    @Mapping(target = "opensAt", source = "entity.opensAt")
+    @Mapping(target = "closesAt", source = "entity.closesAt")
     @Mapping(target = "teamIds", source = "entity.teams")
     @Mapping(target = "hiddenFromOthers", source = "entity.hiddenFromOthers")
     @Mapping(target = "creator", source = "entity.creator")

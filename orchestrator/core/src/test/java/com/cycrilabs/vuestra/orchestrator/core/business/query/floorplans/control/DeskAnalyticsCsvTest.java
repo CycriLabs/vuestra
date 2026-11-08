@@ -39,11 +39,12 @@ class DeskAnalyticsCsvTest {
         final String csv = DeskAnalyticsCsv.presenceReport(new PresenceReportDTO(MONDAY,
                 MONDAY.plusDays(2), List.of(new PresenceReportPersonDTO(
                         new BookingPersonDTO(UUID.randomUUID(), "Anna", "Schmidt"), List.of(
-                        new PresenceReportEntryDTO(MONDAY, DeskBookingSlot.FULL_DAY, "HQ", "A-1"),
+                        new PresenceReportEntryDTO(MONDAY, DeskBookingSlot.FULL_DAY, null, null,
+                                "HQ", "A-1"),
                         new PresenceReportEntryDTO(MONDAY.plusDays(2), DeskBookingSlot.MORNING,
-                                "HQ", "A-2"),
+                                null, null, "HQ", "A-2"),
                         new PresenceReportEntryDTO(MONDAY.plusDays(2),
-                                DeskBookingSlot.AFTERNOON, "HQ", "=B-1"))))));
+                                DeskBookingSlot.AFTERNOON, null, null, "HQ", "=B-1"))))));
 
         assertThat(csv.substring(1).split("\r\n")).containsExactly(
                 "Person,2026-11-02,2026-11-03,2026-11-04",
