@@ -1,0 +1,1 @@
+Meeting cancelled: {params.title} on {params.date}

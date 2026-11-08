@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
+<p>{#if name}Hello {name},{#else}Hello,{/if}</p>
+<p>{params.organizer} has invited you to the following meeting.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
+    <tr><td><strong>Title</strong></td><td>{params.title}</td></tr>
+    <tr><td><strong>Organizer</strong></td><td>{params.organizer}</td></tr>
+    <tr><td><strong>Room</strong></td><td>{params.desk}</td></tr>
+    <tr><td><strong>Floor plan</strong></td><td>{params.floorPlan}</td></tr>
+    <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
+    <tr><td><strong>Date</strong></td><td>{params.date}, from {params.startTime} to {params.endTime}</td></tr>
+</table>
+</body>
+</html>

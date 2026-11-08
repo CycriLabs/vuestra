@@ -1,0 +1,9 @@
+{#if name}Hallo {name},{#else}Hallo,{/if}
+
+{params.organizer} hat den folgenden Termin, zu dem Sie eingeladen sind, geändert.
+
+Bisher: Raum {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, von {params.previousStartTime} bis {params.previousEndTime} Uhr
+Neu: Raum {params.desk} ({params.floorPlan}), {params.date}, von {params.startTime} bis {params.endTime} Uhr
+Titel: {params.title}
+Organisiert von: {params.organizer}
+Organisation: {params.organization}

@@ -2,14 +2,14 @@
 <html lang="en">
 <body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
 <p>{#if name}Hello {name},{#else}Hello,{/if}</p>
-<p>{#if params.actor??}{params.actor} has booked the following desk for you as a series.{#else}The following desk has been booked for you as a series.{/if}</p>
+<p>{#if params.actor??}{params.actor} has booked the following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} for you as a series.{#else}The following {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} has been booked for you as a series.{/if}</p>
 <table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
-    <tr><td><strong>Desk</strong></td><td>{params.desk}</td></tr>
+    <tr><td><strong>{#when params.type??}{#is 'PARKING_SPACE'}Parking space{#is 'MEETING_ROOM'}Room{#else}Desk{/when}</strong></td><td>{params.desk}</td></tr>
     <tr><td><strong>Floor plan</strong></td><td>{params.floorPlan}</td></tr>
     <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
     <tr><td><strong>Period</strong></td><td>{params.startDate} until {params.endDate}</td></tr>
     <tr><td><strong>Repeats</strong></td><td>{#if params.frequency is 'DAILY'}{#if params.interval is '1'}daily{#else}every {params.interval} days{/if}{#else}{#if params.interval is '1'}weekly{#else}every {params.interval} weeks{/if} on {params.weekdays}{/if}</td></tr>
-    <tr><td><strong>Time</strong></td><td>{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}</td></tr>
+    <tr><td><strong>Time</strong></td><td>{#if params.startTime??}from {params.startTime} to {params.endTime}{#else}{#when params.slot}{#is 'FULL_DAY'}for the whole day{#is 'MORNING'}in the morning{#is 'AFTERNOON'}in the afternoon{/when}{/if}</td></tr>
     <tr><td><strong>Booked</strong></td><td>{params.bookedCount} dates</td></tr>
     {#if params.skippedDates}<tr><td><strong>Not booked</strong></td><td>{params.skippedDates}</td></tr>{/if}
 </table>

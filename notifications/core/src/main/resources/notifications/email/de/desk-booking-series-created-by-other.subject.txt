@@ -1,1 +1,1 @@
-Serienbuchung für Sie: Platz {params.desk} ab {params.startDate}
+Serienbuchung für Sie: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk} ab {params.startDate}

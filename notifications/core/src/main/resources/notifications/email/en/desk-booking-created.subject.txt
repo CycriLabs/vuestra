@@ -1,1 +1,1 @@
-Booking confirmed: desk {params.desk} on {params.date}
+Booking confirmed: {#when params.type??}{#is 'PARKING_SPACE'}parking space{#is 'MEETING_ROOM'}room{#else}desk{/when} {params.desk} on {params.date}

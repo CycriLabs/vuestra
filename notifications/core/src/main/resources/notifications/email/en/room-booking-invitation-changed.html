@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #1f2933;">
+<p>{#if name}Hello {name},{#else}Hello,{/if}</p>
+<p>{params.organizer} has changed the following meeting you are invited to.</p>
+<table cellpadding="4" cellspacing="0" style="border-collapse: collapse;">
+    <tr><td><strong>Before</strong></td><td>Room {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, from {params.previousStartTime} to {params.previousEndTime}</td></tr>
+    <tr><td><strong>Now</strong></td><td>Room {params.desk} ({params.floorPlan}), {params.date}, from {params.startTime} to {params.endTime}</td></tr>
+    <tr><td><strong>Title</strong></td><td>{params.title}</td></tr>
+    <tr><td><strong>Organizer</strong></td><td>{params.organizer}</td></tr>
+    <tr><td><strong>Organization</strong></td><td>{params.organization}</td></tr>
+</table>
+</body>
+</html>

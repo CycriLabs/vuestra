@@ -2,6 +2,7 @@
 
 {#if params.actor??}{params.actor} hat Ihre Buchung wie folgt geändert.{#else}Ihre Buchung wurde wie folgt geändert.{/if}
 
-Bisher: Platz {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#when params.previousSlot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
-Neu: Platz {params.desk} ({params.floorPlan}), {params.date}, {#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}
-Organisation: {params.organization}
+Bisher: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.previousDesk} ({params.previousFloorPlan}), {params.previousDate}, {#if params.previousStartTime??}von {params.previousStartTime} bis {params.previousEndTime} Uhr{#else}{#when params.previousSlot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}{/if}
+Neu: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk} ({params.floorPlan}), {params.date}, {#if params.startTime??}von {params.startTime} bis {params.endTime} Uhr{#else}{#when params.slot}{#is 'FULL_DAY'}ganztägig{#is 'MORNING'}vormittags{#is 'AFTERNOON'}nachmittags{/when}{/if}
+{#if params.title??}Titel: {params.title}
+{/if}Organisation: {params.organization}

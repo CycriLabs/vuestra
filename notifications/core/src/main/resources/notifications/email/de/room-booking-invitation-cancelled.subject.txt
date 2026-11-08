@@ -1,0 +1,1 @@
+Termin abgesagt: {params.title} am {params.date}

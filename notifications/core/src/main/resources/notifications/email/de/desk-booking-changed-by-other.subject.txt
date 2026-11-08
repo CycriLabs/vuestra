@@ -1,1 +1,1 @@
-Ihre Buchung wurde geändert: Platz {params.desk} am {params.date}
+Ihre Buchung wurde geändert: {#when params.type??}{#is 'PARKING_SPACE'}Parkplatz{#is 'MEETING_ROOM'}Raum{#else}Platz{/when} {params.desk} am {params.date}
