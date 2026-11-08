@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.text.MessageFormat;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -95,6 +96,34 @@ public final class FloorPlanLayouts {
             return integer.longValue();
         }
         return integer;
+    }
+
+    /**
+     * The positions of the markers of all floors by marker ID; markers without numeric
+     * coordinates are skipped.
+     */
+    @NotNull
+    public static Map<String, DeskSuggestions.Position> markerPositions(
+            final Map<String, Object> layout) {
+        final Map<String, DeskSuggestions.Position> positions = new HashMap<>();
+        if (layout == null || !(layout.get("floors") instanceof final List<?> floors)) {
+            return positions;
+        }
+        for (final Object floor : floors) {
+            if (floor instanceof final Map<?, ?> floorMap
+                    && floorMap.get("markers") instanceof final List<?> markers) {
+                for (final Object marker : markers) {
+                    if (marker instanceof final Map<?, ?> markerMap
+                            && markerMap.get("id") instanceof final String id
+                            && markerMap.get("x") instanceof final Number x
+                            && markerMap.get("y") instanceof final Number y) {
+                        positions.put(id, new DeskSuggestions.Position(x.doubleValue(),
+                                y.doubleValue()));
+                    }
+                }
+            }
+        }
+        return positions;
     }
 
     /**
