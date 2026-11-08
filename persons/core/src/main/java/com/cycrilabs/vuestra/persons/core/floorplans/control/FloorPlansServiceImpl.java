@@ -486,11 +486,21 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         return organizationAccess.currentPersonId()
                 .map(personId -> new ListDTO<>(
                         deskBookingsRepository.findByPerson(personId, filter, today).stream()
-                                .map(deskBookingMapper::toDTO)
+                                .map(booking -> attended(deskBookingMapper.toDTO(booking),
+                                        personId))
                                 .toList(),
                         Long.valueOf(deskBookingsRepository.countByPerson(personId, filter,
                                 today))))
                 .orElseGet(() -> new ListDTO<>(List.of(), Long.valueOf(0)));
+    }
+
+    /**
+     * Marks the booking as attended if it is booked for someone else than the person.
+     */
+    private static DeskBookingDTO attended(final DeskBookingDTO booking, final UUID personId) {
+        booking.setAttending(booking.getPerson() != null
+                && !personId.equals(booking.getPerson().id()));
+        return booking;
     }
 
     @Override
@@ -774,20 +784,22 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     }
 
     /**
-     * A booking within the availability; the title of a room booking only for the person it is
-     * booked for, its attendees and admins.
+     * A booking within the availability; the title and attendees of a room booking only for the
+     * person it is booked for, its attendees and admins.
      */
     private DeskAvailabilityBookingDTO toAvailabilityDTO(final DeskBooking booking,
             final UUID currentPersonId, final boolean namesVisible, final boolean admin) {
         final boolean mine = booking.getPerson().getId().equals(currentPersonId);
         final boolean attending = currentPersonId != null && booking.getAttendees().stream()
                 .anyMatch(attendee -> attendee.getId().equals(currentPersonId));
+        final boolean details = mine || attending || admin;
         return new DeskAvailabilityBookingDTO(booking.getId(), booking.getSlot(),
                 booking.getStartTime(), booking.getEndTime(), mine, attending,
                 DeskBookingPrivacy.showsBooker(namesVisible, mine)
                         ? deskBookingMapper.toPersonDTO(booking.getPerson())
                         : null,
-                mine || attending || admin ? booking.getTitle() : null);
+                details ? booking.getTitle() : null,
+                details ? deskBookingMapper.attendees(booking.getAttendees()) : List.of());
     }
 
     /**

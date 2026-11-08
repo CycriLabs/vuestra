@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control;
 
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,11 +41,17 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  * Emails carry the booking as calendar event: an invitation for new and changed bookings and a
  * cancellation for cancelled ones. A series is one recurring event, which is sent again whenever
  * its occurrences change.
+ * <p>
+ * Attendees of meeting room bookings are invited when they are added, informed about changes of
+ * the room, date, time or title, and about the cancellation when the booking is cancelled or they
+ * are removed. The person who made the change is not notified.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
 public class DeskBookingNotifications {
     static final String ACTOR = "actor";
+    static final String ORGANIZER = "organizer";
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     private final NotificationsService notificationsService;
     private final PersonsService personsService;
@@ -64,6 +72,8 @@ public class DeskBookingNotifications {
                                         booking.getCreatedBy().lastName())),
                 calendars.bookingAttachment(booking, recipient.organization(), false,
                         recipient.address()));
+        notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION, booking, null,
+                attendees(booking), creatorId(booking), recipient.organization());
     }
 
     /**
@@ -98,6 +108,8 @@ public class DeskBookingNotifications {
                         ? calendars.bookingAttachment(booking, recipient.organization(), true,
                                 recipient.address())
                         : seriesAttachment(series, recipient));
+        notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION_CANCELLED, booking, null,
+                attendees(booking), actorId, recipient.organization());
     }
 
     /**
@@ -126,6 +138,33 @@ public class DeskBookingNotifications {
             attachments.add(seriesAttachment(previousSeries, recipient));
         }
         enqueue(notification, attachments.toArray(NotificationAttachmentDTO[]::new));
+        attendeesChanged(change, actorId, recipient.organization());
+    }
+
+    /**
+     * Invites added attendees, informs removed ones about the cancellation and kept ones about a
+     * changed room, date, time or title.
+     */
+    private void attendeesChanged(final DeskBookingChangeDTO change, final UUID actorId,
+            final String organization) throws DataNotFoundException {
+        final DeskBookingDTO before = change.before();
+        final DeskBookingDTO after = change.after();
+        final Map<UUID, BookingPersonDTO> previous = attendees(before);
+        final Map<UUID, BookingPersonDTO> current = attendees(after);
+        final Map<UUID, BookingPersonDTO> added = new LinkedHashMap<>(current);
+        added.keySet().removeAll(previous.keySet());
+        final Map<UUID, BookingPersonDTO> removed = new LinkedHashMap<>(previous);
+        removed.keySet().removeAll(current.keySet());
+        final Map<UUID, BookingPersonDTO> kept = new LinkedHashMap<>(current);
+        kept.keySet().retainAll(previous.keySet());
+        notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION, after, null, added, actorId,
+                organization);
+        notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION_CANCELLED, before, null, removed,
+                actorId, organization);
+        if (meetingChanged(before, after)) {
+            notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION_CHANGED, after, before, kept,
+                    actorId, organization);
+        }
     }
 
     /**
@@ -215,6 +254,79 @@ public class DeskBookingNotifications {
                 enqueue(notification);
             }
         }
+        if (!attendees(booking).isEmpty()) {
+            notifyAttendees(NotificationType.ROOM_BOOKING_INVITATION_CANCELLED, booking, null,
+                    attendees(booking), actorId,
+                    organizationsService.read(booking.getOrganizationId()).getName());
+        }
+    }
+
+    /**
+     * Notifies the attendees about the booking with the booker as organizer, except the booker
+     * and the person who made the change.
+     *
+     * @param before
+     *         the booking before a change, for {@code ROOM_BOOKING_INVITATION_CHANGED}
+     */
+    private void notifyAttendees(final NotificationType type, final DeskBookingDTO booking,
+            final DeskBookingDTO before, final Map<UUID, BookingPersonDTO> attendees,
+            final UUID actorId, final String organization) throws DataNotFoundException {
+        final boolean cancelled = type == NotificationType.ROOM_BOOKING_INVITATION_CANCELLED;
+        for (final UUID attendeeId : attendees.keySet()) {
+            if (attendeeId.equals(actorId) || isBooker(booking, attendeeId)) {
+                continue;
+            }
+            final Recipient recipient = new Recipient(personsService.read(attendeeId),
+                    organization);
+            final CreateNotificationDTO notification = attendeeNotification(type, booking,
+                    recipient.person(), organization);
+            if (before != null) {
+                notification.getParams().putAll(previousParams(before));
+            }
+            enqueue(notification, calendars.bookingAttachment(booking, organization, cancelled,
+                    recipient.address()));
+        }
+    }
+
+    /**
+     * A notification to an attendee of a room booking, naming the booker as organizer.
+     */
+    static CreateNotificationDTO attendeeNotification(final NotificationType type,
+            final DeskBookingDTO booking, final PersonDTO attendee, final String organization) {
+        final CreateNotificationDTO notification = notification(type, booking, attendee,
+                organization, null);
+        final BookingPersonDTO booker = booking.getPerson();
+        final String organizer = booker == null ? null
+                : name(booker.firstName(), booker.lastName());
+        notification.getParams().put(ORGANIZER, organizer == null ? "" : organizer);
+        notification.getParams().putIfAbsent("title", "");
+        return notification;
+    }
+
+    /**
+     * Whether attendees learn about a change: another room, date, time or title.
+     */
+    static boolean meetingChanged(final DeskBookingDTO before, final DeskBookingDTO after) {
+        return !Objects.equals(before.getDeskId(), after.getDeskId())
+                || !Objects.equals(before.getDate(), after.getDate())
+                || !Objects.equals(before.getStartTime(), after.getStartTime())
+                || !Objects.equals(before.getEndTime(), after.getEndTime())
+                || !Objects.equals(before.getTitle(), after.getTitle());
+    }
+
+    /**
+     * The attendees of a booking by person ID, in their order.
+     */
+    static Map<UUID, BookingPersonDTO> attendees(final DeskBookingDTO booking) {
+        final Map<UUID, BookingPersonDTO> attendees = new LinkedHashMap<>();
+        if (booking.getAttendees() != null) {
+            booking.getAttendees().forEach(attendee -> attendees.put(attendee.id(), attendee));
+        }
+        return attendees;
+    }
+
+    private static UUID creatorId(final DeskBookingDTO booking) {
+        return booking.getCreatedBy() == null ? null : booking.getCreatedBy().id();
     }
 
     /**
@@ -309,11 +421,16 @@ public class DeskBookingNotifications {
      * Desk, floor plan, date and slot of a booking before a change.
      */
     static Map<String, String> previousParams(final DeskBookingDTO before) {
-        return Map.of(
+        final Map<String, String> params = new HashMap<>(Map.of(
                 "previousDesk", before.getDeskNumber(),
                 "previousFloorPlan", before.getFloorPlanName(),
                 "previousDate", before.getDate().toString(),
-                "previousSlot", before.getSlot().name());
+                "previousSlot", before.getSlot().name()));
+        if (before.getStartTime() != null && before.getEndTime() != null) {
+            params.put("previousStartTime", TIME.format(before.getStartTime()));
+            params.put("previousEndTime", TIME.format(before.getEndTime()));
+        }
+        return params;
     }
 
     /**
@@ -373,6 +490,13 @@ public class DeskBookingNotifications {
                 "date", booking.getDate().toString(),
                 "slot", booking.getSlot().name(),
                 "type", type(booking.getDeskType())));
+        if (booking.getStartTime() != null && booking.getEndTime() != null) {
+            params.put("startTime", TIME.format(booking.getStartTime()));
+            params.put("endTime", TIME.format(booking.getEndTime()));
+        }
+        if (booking.getTitle() != null) {
+            params.put("title", booking.getTitle());
+        }
         if (actor != null) {
             params.put(ACTOR, actor);
         }

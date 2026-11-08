@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.query.floorplans.contro
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.FloorPlanDTO;
 
@@ -28,8 +30,9 @@ class DeskBookingsCsvTest {
 
         assertThat(csv).startsWith(DeskBookingsCsv.BOM)
                 .isEqualTo(DeskBookingsCsv.BOM
-                        + "Date,Slot,Floor plan,Building,Floor,Type,Desk,Person,Created by\r\n"
-                        + "2026-11-09,MORNING,HQ,Main,Ground floor,DESK,A-1,Bob Builder,"
+                        + "Date,Slot,Start,End,Floor plan,Building,Floor,Type,Desk,Title,Person,"
+                        + "Created by\r\n"
+                        + "2026-11-09,MORNING,,,HQ,Main,Ground floor,DESK,A-1,,Bob Builder,"
                         + "Alice Admin\r\n");
     }
 
@@ -37,13 +40,28 @@ class DeskBookingsCsvTest {
     void fallsBackToTheFloorIdWithoutFloorPlan() {
         final String csv = DeskBookingsCsv.write(List.of(booking("f9")), List.of());
 
-        assertThat(csv).endsWith("2026-11-09,MORNING,HQ,,f9,DESK,A-1,Bob Builder,Alice Admin\r\n");
+        assertThat(csv)
+                .endsWith("2026-11-09,MORNING,,,HQ,,f9,DESK,A-1,,Bob Builder,Alice Admin\r\n");
     }
 
     @Test
     void writesOnlyTheHeaderWithoutBookings() {
         assertThat(DeskBookingsCsv.write(List.of(), List.of())).isEqualTo(DeskBookingsCsv.BOM
-                + "Date,Slot,Floor plan,Building,Floor,Type,Desk,Person,Created by\r\n");
+                + "Date,Slot,Start,End,Floor plan,Building,Floor,Type,Desk,Title,Person,"
+                + "Created by\r\n");
+    }
+
+    @Test
+    void writesTheTimeRangeAndTitleOfRoomBookings() {
+        final DeskBookingDTO booking = booking("f9");
+        booking.setDeskType(DeskType.MEETING_ROOM);
+        booking.setStartTime(LocalTime.of(9, 0));
+        booking.setEndTime(LocalTime.of(10, 30));
+        booking.setTitle("Planning");
+
+        assertThat(DeskBookingsCsv.write(List.of(booking), List.of())).endsWith(
+                "2026-11-09,MORNING,09:00,10:30,HQ,,f9,MEETING_ROOM,A-1,Planning,Bob Builder,"
+                        + "Alice Admin\r\n");
     }
 
     @Test

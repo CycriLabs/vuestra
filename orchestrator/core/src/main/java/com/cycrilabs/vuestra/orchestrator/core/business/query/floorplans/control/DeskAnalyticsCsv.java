@@ -70,7 +70,7 @@ public final class DeskAnalyticsCsv {
             final List<LocalDate> dates) {
         final Map<LocalDate, String> days = person.entries().stream()
                 .collect(Collectors.groupingBy(PresenceReportEntryDTO::date,
-                        Collectors.mapping(entry -> entry.slot() + " "
+                        Collectors.mapping(entry -> time(entry) + " "
                                         + Objects.toString(entry.deskNumber(), ""),
                                 Collectors.joining("; "))));
         final List<String> row = new ArrayList<>();
@@ -89,5 +89,14 @@ public final class DeskAnalyticsCsv {
         return rows.map(values -> values.stream().map(DeskBookingsCsv::escape)
                         .collect(Collectors.joining(",")))
                 .collect(Collectors.joining(LINE_BREAK, DeskBookingsCsv.BOM, LINE_BREAK));
+    }
+
+    /**
+     * The time range of a room booking, e.g. {@code 09:00-10:30}, or the slot of other bookings.
+     */
+    static String time(final PresenceReportEntryDTO entry) {
+        return entry.startTime() == null || entry.endTime() == null
+                ? Objects.toString(entry.slot(), "")
+                : entry.startTime() + "-" + entry.endTime();
     }
 }

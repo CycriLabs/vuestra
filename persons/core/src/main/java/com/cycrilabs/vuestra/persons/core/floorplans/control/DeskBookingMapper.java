@@ -27,6 +27,7 @@ public interface DeskBookingMapper {
     @Mapping(target = "deskType", source = "desk.type")
     @Mapping(target = "date", source = "bookingDate")
     @Mapping(target = "seriesId", source = "series.id")
+    @Mapping(target = "attending", ignore = true)
     @BeanMapping(ignoreUnmappedSourceProperties = "remindedAt")
     DeskBookingDTO toDTO(DeskBooking entity);
 
