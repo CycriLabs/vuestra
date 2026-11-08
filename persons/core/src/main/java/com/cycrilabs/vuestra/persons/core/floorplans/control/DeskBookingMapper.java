@@ -1,5 +1,10 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -24,6 +29,23 @@ public interface DeskBookingMapper {
     @Mapping(target = "seriesId", source = "series.id")
     @BeanMapping(ignoreUnmappedSourceProperties = "remindedAt")
     DeskBookingDTO toDTO(DeskBooking entity);
+
+    /**
+     * The attendees ordered by name.
+     */
+    default List<BookingPersonDTO> attendees(final Set<Person> attendees) {
+        if (attendees == null) {
+            return List.of();
+        }
+        return attendees.stream()
+                .sorted(Comparator.comparing((Person person) -> Objects.toString(
+                                person.getLastName(), ""), String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(person -> Objects.toString(person.getFirstName(), ""),
+                                String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Person::getId))
+                .map(this::toPersonDTO)
+                .toList();
+    }
 
     default BookingPersonDTO toPersonDTO(final Person person) {
         if (person == null) {

@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskBookingAnalyticsService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.BookingPersonDTO;
+import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.InvalidFloorPlanException;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.OccupancyDTO;
@@ -68,15 +70,21 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
                 .collect(Collectors.groupingBy(closure -> closure.getFloorPlan().getId(),
                         Collectors.mapping(DeskBookingAnalyticsServiceImpl::toClosure,
                                 Collectors.toList())));
+        final boolean rooms = type == DeskType.MEETING_ROOM;
         final List<DeskOccupancy.Plan> plans = floorPlans.stream()
                 .map(floorPlan -> new DeskOccupancy.Plan(floorPlan.getId(), floorPlan.getName(),
                         DeskBookingPolicies.activeDesks(floorPlan, type),
+                        rooms ? (int) DeskOccupancy.quarterHours(floorPlan.getOpensAt(),
+                                floorPlan.getClosesAt()) : DeskOccupancy.slots(
+                                DeskBookingSlot.FULL_DAY),
                         floorPlan.getBookableWeekdays(),
                         closures.getOrDefault(floorPlan.getId(), List.of())))
                 .toList();
-        final List<OccupancyDayDTO> days = DeskOccupancy.days(plans,
-                deskBookingsRepository.countByOrganizationPerDay(organizationId, from, to,
-                        floorPlanId, type), from, to);
+        final List<OccupancyDayDTO> days = rooms
+                ? DeskOccupancy.days(plans, bookedQuarterHours(organizationId, from, to,
+                        floorPlanId), from, to)
+                : DeskOccupancy.days(plans, deskBookingsRepository.countByOrganizationPerDay(
+                        organizationId, from, to, floorPlanId, type), from, to);
 
         final LocalDate today = LocalDate.now();
         final LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -114,6 +122,7 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
                         entry.getValue().stream()
                                 .map(booking -> new PresenceReportEntryDTO(
                                         booking.getBookingDate(), booking.getSlot(),
+                                        booking.getStartTime(), booking.getEndTime(),
                                         booking.getDesk().getFloorPlan().getName(),
                                         booking.getDesk().getDeskNumber()))
                                 .toList()))
@@ -121,6 +130,24 @@ public class DeskBookingAnalyticsServiceImpl implements DeskBookingAnalyticsServ
                         .comparing((PresenceReportPersonDTO person) -> sortName(person.person()))
                         .thenComparing(person -> person.person().id()))
                 .toList());
+    }
+
+    /**
+     * Booked quarter hours of meeting rooms per floor plan and date.
+     */
+    private Map<UUID, Map<LocalDate, Long>> bookedQuarterHours(final UUID organizationId,
+            final LocalDate from, final LocalDate to, final UUID floorPlanId) {
+        final Map<UUID, Map<LocalDate, Long>> booked = new HashMap<>();
+        for (final DeskBooking booking : deskBookingsRepository.findByOrganizationBetween(
+                organizationId, from, to, floorPlanId, DeskType.MEETING_ROOM)) {
+            if (booking.getStartTime() != null && booking.getEndTime() != null) {
+                booked.computeIfAbsent(booking.getDesk().getFloorPlan().getId(),
+                                id -> new HashMap<>())
+                        .merge(booking.getBookingDate(), DeskOccupancy.quarterHours(
+                                booking.getStartTime(), booking.getEndTime()), Long::sum);
+            }
+        }
+        return booked;
     }
 
     /**

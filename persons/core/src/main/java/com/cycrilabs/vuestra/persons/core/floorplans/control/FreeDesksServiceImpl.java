@@ -84,8 +84,10 @@ public class FreeDesksServiceImpl implements FreeDesksService {
         }
 
         final LocalDate date = request.getDate();
-        final DeskBookingSlot slot = request.getSlot();
         final DeskType type = request.getType();
+        final boolean rooms = type == DeskType.MEETING_ROOM;
+        final RoomBookingRules.Range range = rooms ? range(request) : null;
+        final DeskBookingSlot slot = rooms ? RoomBookingRules.slotOf(range) : slot(request);
         final Set<UUID> teams = Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
                 personId));
         final List<FloorPlan> floorPlans = floorPlansRepository.findByOrganizationId(
@@ -104,13 +106,20 @@ public class FreeDesksServiceImpl implements FreeDesksService {
             if (closed.contains(floorPlan.getId())) {
                 continue;
             }
+            if (rooms && (range.start().isBefore(floorPlan.getOpensAt())
+                    || range.end().isAfter(floorPlan.getClosesAt()))) {
+                continue;
+            }
             final List<DeskBooking> bookings = deskBookingsRepository.findByFloorPlanAndDate(
                     floorPlan.getId(), date);
             if (!hasRoom(floorPlan, type, slot, bookings)) {
                 continue;
             }
             final Set<UUID> taken = bookings.stream()
-                    .filter(booking -> booking.getSlot().overlaps(slot))
+                    .filter(booking -> rooms ? booking.getStartTime() != null
+                            && range.overlaps(new RoomBookingRules.Range(booking.getStartTime(),
+                                    booking.getEndTime()))
+                            : booking.getSlot().overlaps(slot))
                     .map(booking -> booking.getDesk().getId())
                     .collect(Collectors.toSet());
             final List<UUID> floorPlanTeams = floorPlan.getTeams().stream().map(Team::getId)
@@ -122,6 +131,7 @@ public class FreeDesksServiceImpl implements FreeDesksService {
             }
             for (final Desk desk : floorPlan.getDesks()) {
                 if (desk.getType() == type && desk.isActive() && !taken.contains(desk.getId())
+                        && (!rooms || fits(desk, request.getMinCapacity()))
                         && DeskAccess.mayBook(teams, floorPlanTeams,
                                 desk.getTeams().stream().map(Team::getId).toList())
                         && filters.matches(desk.getProperties())) {
@@ -144,6 +154,40 @@ public class FreeDesksServiceImpl implements FreeDesksService {
                         .thenComparing(result -> result.desk().number()))
                 .map(Result::desk)
                 .toList();
+    }
+
+    /**
+     * The slot desks and parking spaces are searched for.
+     */
+    private static DeskBookingSlot slot(final FreeDesksRequestDTO request) {
+        if (request.getSlot() == null) {
+            throw new InvalidFloorPlanException(RoomBookingRules.DESK_BOOKING_SLOT_REQUIRED,
+                    "Desks and parking spaces are searched for a slot.");
+        }
+        return request.getSlot();
+    }
+
+    /**
+     * The time range meeting rooms are searched for.
+     */
+    private static RoomBookingRules.Range range(final FreeDesksRequestDTO request) {
+        if (request.getStartTime() == null || request.getEndTime() == null) {
+            throw new InvalidFloorPlanException(RoomBookingRules.ROOM_TIME_REQUIRED,
+                    "Meeting rooms are searched for a time range.");
+        }
+        if (!request.getStartTime().isBefore(request.getEndTime())) {
+            throw new InvalidFloorPlanException(RoomBookingRules.ROOM_TIME_INVALID,
+                    "The time range has to start before it ends.");
+        }
+        return new RoomBookingRules.Range(request.getStartTime(), request.getEndTime());
+    }
+
+    /**
+     * Whether the room has at least the seats.
+     */
+    private static boolean fits(final Desk room, final Integer minCapacity) {
+        return minCapacity == null || room.getCapacity() != null
+                && room.getCapacity().intValue() >= minCapacity.intValue();
     }
 
     /**

@@ -3,6 +3,9 @@ package com.cycrilabs.vuestra.persons.core.floorplans.control;
 import java.text.MessageFormat;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -114,6 +117,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
         applyBookingRules(entity, dto.getBookableWeekdays(), dto.getCapacityPercent());
+        applyOpeningHours(entity, dto.getOpensAt(), dto.getClosesAt());
         floorPlansRepository.persist(entity);
         return toDTO(entity);
     }
@@ -160,6 +164,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         entity.setName(dto.getName());
         entity.setBuilding(dto.getBuilding());
         applyBookingRules(entity, dto.getBookableWeekdays(), dto.getCapacityPercent());
+        applyOpeningHours(entity, dto.getOpensAt(), dto.getClosesAt());
         if (dto.getTeamIds() != null) {
             entity.setTeams(teamsOf(entity.getOrganization().getId(), dto.getTeamIds()));
         }
@@ -314,6 +319,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                     dto.getMaxUpcomingParkingBookings().intValue());
         }
         settings.setCancellationCutoffDays(dto.getCancellationCutoffDays());
+        if (dto.getRoomMaxDurationMinutes() != null) {
+            settings.setRoomMaxDurationMinutes(dto.getRoomMaxDurationMinutes().intValue());
+        }
         if (dto.getRecurringBookingsEnabled() != null) {
             settings.setRecurringBookingsEnabled(dto.getRecurringBookingsEnabled().booleanValue());
         }
@@ -347,23 +355,18 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                         viewedPersonId));
         final List<UUID> floorPlanTeams = teamIds(floorPlan);
         final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
-        final boolean namesVisible = DeskBookingPrivacy.showsBookerNames(settings,
-                organizationAccess.isAdmin(organizationId));
+        final boolean admin = organizationAccess.isAdmin(organizationId);
+        final boolean namesVisible = DeskBookingPrivacy.showsBookerNames(settings, admin);
         final Map<UUID, List<DeskAvailabilityBookingDTO>> bookingsByDesk =
                 deskBookingsRepository.findByFloorPlanAndDate(floorPlanId, date).stream()
                         .filter(booking -> booking.getDesk().getType() == type)
-                        .sorted(Comparator.comparing(DeskBooking::getSlot))
+                        .sorted(Comparator.comparing(DeskBooking::getSlot)
+                                .thenComparing(DeskBooking::getStartTime,
+                                        Comparator.nullsFirst(Comparator.naturalOrder())))
                         .collect(Collectors.groupingBy(booking -> booking.getDesk().getId(),
-                                Collectors.mapping(booking -> {
-                                    final boolean mine = booking.getPerson().getId()
-                                            .equals(currentPersonId);
-                                    return new DeskAvailabilityBookingDTO(booking.getId(),
-                                            booking.getSlot(), mine,
-                                            DeskBookingPrivacy.showsBooker(namesVisible, mine)
-                                                    ? deskBookingMapper.toPersonDTO(
-                                                            booking.getPerson())
-                                                    : null);
-                                }, Collectors.toList())));
+                                Collectors.mapping(booking -> toAvailabilityDTO(booking,
+                                        currentPersonId, namesVisible, admin),
+                                        Collectors.toList())));
         final List<Desk> desks = desksRepository.findByFloorPlanId(floorPlanId).stream()
                 .filter(desk -> desk.getType() == type)
                 .toList();
@@ -387,7 +390,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 currentPersonId == null ? 0
                         : deskBookingsRepository.countUpcoming(currentPersonId, organizationId,
                                 today, type),
-                settings.getCancellationCutoffDays(),
+                settings.getCancellationCutoffDays(), floorPlan.getOpensAt(),
+                floorPlan.getClosesAt(), settings.getRoomMaxDurationMinutes(),
                 desks.stream()
                         .map(desk -> new DeskAvailabilityDTO(desk.getId(), desk.getMarkerId(),
                                 desk.getDeskNumber(), desk.getType(), desk.getCapacity(),
@@ -423,16 +427,29 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
         final LocalDate today = LocalDate.now();
         final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
-        DeskBookingRules.validateBooking(dto.getDate(), dto.getSlot(), new DeskBookingRules.Context(
-                today, settings.getWindowDays(), desk.isActive(),
-                organizationAccess.isEmployed(organizationId, personId, dto.getDate()),
-                slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
-                slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate(),
-                        desk.getType())),
-                deskBookingPolicies.policy(floorPlan, dto.getDate(), settings,
-                        deskBookingsRepository.countUpcoming(personId, organizationId, today,
-                                desk.getType()), desk.getType()),
-                onBehalf));
+        final boolean room = desk.getType() == DeskType.MEETING_ROOM;
+        final RoomBookingRules.Range range = room
+                ? requireRange(dto.getStartTime(), dto.getEndTime())
+                : requireSlot(dto.getSlot(), dto.getStartTime(), dto.getEndTime());
+        final DeskBookingSlot slot = room ? RoomBookingRules.slotOf(range) : dto.getSlot();
+        final Set<Person> attendees = room
+                ? attendees(organizationId, dto.getAttendeeIds(), personId, dto.getDate())
+                : Set.of();
+        if (room) {
+            validateRoomBooking(desk, floorPlan, personId, dto.getDate(), range, dto.getTitle(),
+                    attendees, dto.getAttendeeIds(), settings, onBehalf, null);
+        } else {
+            DeskBookingRules.validateBooking(dto.getDate(), slot, new DeskBookingRules.Context(
+                    today, settings.getWindowDays(), desk.isActive(),
+                    organizationAccess.isEmployed(organizationId, personId, dto.getDate()),
+                    slots(deskBookingsRepository.findByDeskAndDate(desk.getId(), dto.getDate())),
+                    slots(deskBookingsRepository.findByPersonAndDate(personId, dto.getDate(),
+                            desk.getType())),
+                    deskBookingPolicies.policy(floorPlan, dto.getDate(), settings,
+                            deskBookingsRepository.countUpcoming(personId, organizationId, today,
+                                    desk.getType()), desk.getType()),
+                    onBehalf));
+        }
         if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
                 personId)), teamIds(floorPlan), desk.getTeams().stream().map(Team::getId)
                 .toList())) {
@@ -445,7 +462,13 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         entity.setPerson(person);
         entity.setCreatedBy(onBehalf ? personsRepository.readById(currentPersonId) : person);
         entity.setBookingDate(dto.getDate());
-        entity.setSlot(dto.getSlot());
+        entity.setSlot(slot);
+        if (room) {
+            entity.setStartTime(range.start());
+            entity.setEndTime(range.end());
+            entity.setTitle(dto.getTitle().strip());
+            entity.setAttendees(new HashSet<>(attendees));
+        }
         try {
             deskBookingsRepository.persist(entity);
         } catch (final DuplicateEntityKeyException e) {
@@ -487,6 +510,12 @@ public class FloorPlansServiceImpl implements FloorPlansService {
 
     @Override
     public DeskBookingDTO readBooking(final UUID id) throws DataNotFoundException {
+        final DeskBooking booking = deskBookingsRepository.readById(id);
+        final UUID personId = organizationAccess.requireCurrentPersonId();
+        if (booking.getAttendees().stream().anyMatch(attendee -> attendee.getId()
+                .equals(personId))) {
+            return deskBookingMapper.toDTO(booking);
+        }
         return deskBookingMapper.toDTO(readAccessibleBooking(id));
     }
 
@@ -525,6 +554,10 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         if (!requestExecutionContext.isValidateOnly()) {
             deskBookingsRepository.lockForBooking(person, desk, floorPlan);
         }
+        if (desk.getType() == DeskType.MEETING_ROOM) {
+            return updateRoomBooking(booking, desk, floorPlan, dto, settings, own);
+        }
+        requireSlot(dto.getSlot(), dto.getStartTime(), dto.getEndTime());
 
         // the booking itself does not count against the new desk, date and slot
         final DeskBookingRules.Policy policy = deskBookingPolicies.policy(floorPlan,
@@ -597,6 +630,164 @@ public class FloorPlansServiceImpl implements FloorPlansService {
             booking.getSeries().incrementSequence();
         }
         deskBookingsRepository.delete(booking);
+    }
+
+    /**
+     * Moves a meeting room booking to another room, date or time range, and changes its title
+     * and attendees.
+     */
+    private DeskBookingChangeDTO updateRoomBooking(final DeskBooking booking, final Desk desk,
+            final FloorPlan floorPlan, final UpdateDeskBookingDTO dto,
+            final DeskBookingSettings settings, final boolean own) throws DataNotFoundException {
+        final UUID organizationId = floorPlan.getOrganization().getId();
+        final UUID personId = booking.getPerson().getId();
+        final RoomBookingRules.Range range = requireRange(dto.getStartTime(), dto.getEndTime());
+        final Set<Person> attendees = attendees(organizationId, dto.getAttendeeIds(), personId,
+                dto.getDate());
+        validateRoomBooking(desk, floorPlan, personId, dto.getDate(), range, dto.getTitle(),
+                attendees, dto.getAttendeeIds(), settings, !own, booking.getId());
+        if (!DeskAccess.mayBook(Set.copyOf(teamsRepository.findTeamIdsOfPerson(organizationId,
+                personId)), teamIds(floorPlan), desk.getTeams().stream().map(Team::getId)
+                .toList())) {
+            throw new InvalidFloorPlanException(DeskAccess.DESK_RESTRICTED, MessageFormat.format(
+                    "Desk \"{0}\" is reserved for other teams.", desk.getDeskNumber()));
+        }
+
+        final DeskBookingDTO before = deskBookingMapper.toDTO(booking);
+        if (requestExecutionContext.isValidateOnly()) {
+            return new DeskBookingChangeDTO(before, before);
+        }
+        if (!booking.getBookingDate().equals(dto.getDate())) {
+            booking.setRemindedAt(null);
+        }
+        booking.setDesk(desk);
+        booking.setBookingDate(dto.getDate());
+        booking.setSlot(RoomBookingRules.slotOf(range));
+        booking.setStartTime(range.start());
+        booking.setEndTime(range.end());
+        booking.setTitle(dto.getTitle().strip());
+        booking.setAttendees(new HashSet<>(attendees));
+        booking.incrementSequence();
+        try {
+            deskBookingsRepository.update(booking);
+        } catch (final DuplicateEntityKeyException e) {
+            throw new InvalidFloorPlanException(RoomBookingRules.ROOM_ALREADY_BOOKED,
+                    e.getMessage());
+        }
+        return new DeskBookingChangeDTO(before, deskBookingMapper.toDTO(booking));
+    }
+
+    /**
+     * Checks a booking of the room for the range of the date: the rules of every booking without
+     * the capacity cap and the upcoming-booking limits, and the rules of rooms.
+     *
+     * @param excludedBookingId
+     *         the booking that is changed, which does not count against the room
+     * @throws InvalidFloorPlanException
+     *         with all violated rules
+     */
+    private void validateRoomBooking(final Desk desk, final FloorPlan floorPlan,
+            final UUID personId, final LocalDate date, final RoomBookingRules.Range range,
+            final String title, final Set<Person> attendees, final Set<UUID> attendeeIds,
+            final DeskBookingSettings settings, final boolean onBehalf,
+            final UUID excludedBookingId) {
+        final UUID organizationId = floorPlan.getOrganization().getId();
+        final DeskBookingSlot slot = RoomBookingRules.slotOf(range);
+        final List<APIErrorDetailDTO> errors = new ArrayList<>(DeskBookingRules.violations(date,
+                slot, new DeskBookingRules.Context(LocalDate.now(), settings.getWindowDays(),
+                        desk.isActive(), organizationAccess.isEmployed(organizationId, personId,
+                                date), List.of(), List.of(),
+                        new DeskBookingRules.Policy(floorPlan.getBookableWeekdays(),
+                                deskBookingPolicies.closures(floorPlan, date, date), null,
+                                Map.of(), 0, 0), onBehalf)));
+        final Set<UUID> employed = attendees.stream().map(Person::getId)
+                .collect(Collectors.toSet());
+        errors.addAll(RoomBookingRules.violations(date, range, title,
+                new RoomBookingRules.Context(LocalDateTime.now(), floorPlan.getOpensAt(),
+                        floorPlan.getClosesAt(), settings.getRoomMaxDurationMinutes(),
+                        desk.getCapacity(),
+                        deskBookingsRepository.findByDeskAndDate(desk.getId(), date).stream()
+                                .filter(booking -> !booking.getId().equals(excludedBookingId)
+                                        && booking.getStartTime() != null)
+                                .map(booking -> new RoomBookingRules.Range(
+                                        booking.getStartTime(), booking.getEndTime()))
+                                .toList(),
+                        1 + attendees.size(),
+                        attendeeIds == null ? List.of() : attendeeIds.stream()
+                                .filter(id -> !id.equals(personId) && !employed.contains(id))
+                                .toList())));
+        if (!errors.isEmpty()) {
+            throw new InvalidFloorPlanException(errors);
+        }
+    }
+
+    /**
+     * The attendees employed by the organization on the date, without the person the room is
+     * booked for; the others are reported by {@link #validateRoomBooking}.
+     */
+    private Set<Person> attendees(final UUID organizationId, final Set<UUID> attendeeIds,
+            final UUID personId, final LocalDate date) throws DataNotFoundException {
+        final Set<Person> attendees = new HashSet<>();
+        if (attendeeIds == null) {
+            return attendees;
+        }
+        for (final UUID attendeeId : attendeeIds) {
+            if (!attendeeId.equals(personId)
+                    && organizationAccess.isEmployed(organizationId, attendeeId, date)) {
+                attendees.add(personsRepository.readById(attendeeId));
+            }
+        }
+        return attendees;
+    }
+
+    /**
+     * The time range of a meeting room booking.
+     *
+     * @throws InvalidFloorPlanException
+     *         with {@code ROOM_TIME_REQUIRED} if the start or the end is missing
+     */
+    private static RoomBookingRules.Range requireRange(final LocalTime start,
+            final LocalTime end) {
+        if (start == null || end == null) {
+            throw new InvalidFloorPlanException(RoomBookingRules.ROOM_TIME_REQUIRED,
+                    "Meeting rooms are booked for a time range.");
+        }
+        return new RoomBookingRules.Range(start, end);
+    }
+
+    /**
+     * Checks that a booking of a desk or parking space has a slot and no time range.
+     *
+     * @return {@code null}, as desks and parking spaces have no range
+     */
+    private static RoomBookingRules.Range requireSlot(final DeskBookingSlot slot,
+            final LocalTime start, final LocalTime end) {
+        if (start != null || end != null) {
+            throw new InvalidFloorPlanException(RoomBookingRules.TIME_RANGE_NOT_SUPPORTED,
+                    "Only meeting rooms are booked for a time range.");
+        }
+        if (slot == null) {
+            throw new InvalidFloorPlanException(RoomBookingRules.DESK_BOOKING_SLOT_REQUIRED,
+                    "Desks and parking spaces are booked for a slot.");
+        }
+        return null;
+    }
+
+    /**
+     * A booking within the availability; the title of a room booking only for the person it is
+     * booked for, its attendees and admins.
+     */
+    private DeskAvailabilityBookingDTO toAvailabilityDTO(final DeskBooking booking,
+            final UUID currentPersonId, final boolean namesVisible, final boolean admin) {
+        final boolean mine = booking.getPerson().getId().equals(currentPersonId);
+        final boolean attending = currentPersonId != null && booking.getAttendees().stream()
+                .anyMatch(attendee -> attendee.getId().equals(currentPersonId));
+        return new DeskAvailabilityBookingDTO(booking.getId(), booking.getSlot(),
+                booking.getStartTime(), booking.getEndTime(), mine, attending,
+                DeskBookingPrivacy.showsBooker(namesVisible, mine)
+                        ? deskBookingMapper.toPersonDTO(booking.getPerson())
+                        : null,
+                mine || attending || admin ? booking.getTitle() : null);
     }
 
     /**
@@ -744,6 +935,29 @@ public class FloorPlansServiceImpl implements FloorPlansService {
                 .collect(Collectors.groupingBy(FloorPlanClosureDTO::getFloorPlanId));
     }
 
+    /**
+     * Sets the opening hours; each {@code null} keeps the current time.
+     *
+     * @throws InvalidFloorPlanException
+     *         with {@code OPENING_HOURS_INVALID} unless the plan opens before it closes, on
+     *         quarter hours
+     */
+    private static void applyOpeningHours(final FloorPlan floorPlan, final LocalTime opensAt,
+            final LocalTime closesAt) {
+        final LocalTime opens = opensAt == null ? floorPlan.getOpensAt() : opensAt;
+        final LocalTime closes = closesAt == null ? floorPlan.getClosesAt() : closesAt;
+        if (!RoomBookingRules.validOpeningHours(opens, closes)) {
+            throw new InvalidFloorPlanException(List.of(APIErrorDetailDTO.builder()
+                    .errorCode(RoomBookingRules.OPENING_HOURS_INVALID)
+                    .source("closesAt")
+                    .detail("A floor plan opens before it closes, on quarter hours.")
+                    .value(closes)
+                    .build()));
+        }
+        floorPlan.setOpensAt(opens);
+        floorPlan.setClosesAt(closes);
+    }
+
     private static void applyBookingRules(final FloorPlan floorPlan,
             final Set<DayOfWeek> bookableWeekdays, final Integer capacityPercent) {
         if (bookableWeekdays != null) {
@@ -761,6 +975,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         dto.setWindowDays(settings.getWindowDays());
         dto.setMaxUpcomingBookings(settings.getMaxUpcomingBookings());
         dto.setMaxUpcomingParkingBookings(settings.getMaxUpcomingParkingBookings());
+        dto.setRoomMaxDurationMinutes(settings.getRoomMaxDurationMinutes());
         dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
         dto.setRecurringBookingsEnabled(settings.isRecurringBookingsEnabled());
         dto.setSeriesHorizonDays(settings.getSeriesHorizonDays());

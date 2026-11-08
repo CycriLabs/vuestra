@@ -26,6 +26,7 @@ import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
         columnNames = DeskBookingSettings.COLUMN_ORGANIZATION_ID))
 public class DeskBookingSettings extends BaseEntity {
     public static final String COLUMN_ORGANIZATION_ID = "organization_id";
+    public static final int DEFAULT_ROOM_MAX_DURATION_MINUTES = 240;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
@@ -46,6 +47,10 @@ public class DeskBookingSettings extends BaseEntity {
      * unlimited. {@link #maxUpcomingBookings} only counts desk bookings.
      */
     private int maxUpcomingParkingBookings;
+    /**
+     * How long a meeting room can be booked at most.
+     */
+    private int roomMaxDurationMinutes = DEFAULT_ROOM_MAX_DURATION_MINUTES;
     /**
      * How many days before the booking date own bookings can be cancelled at the latest; 0
      * allows cancelling on the day itself.

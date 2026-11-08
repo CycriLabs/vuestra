@@ -18,6 +18,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.AbstractQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
@@ -26,6 +27,7 @@ import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 
@@ -171,8 +173,9 @@ public class DeskBookingsRepository {
     }
 
     /**
-     * Bookings of the person matching the request, with their desk and floor plan, one page in
-     * the order of {@link #range(DeskBookingsRequestDTO, LocalDate)}.
+     * Bookings of the person, and meeting room bookings the person attends, matching the request,
+     * with their desk and floor plan, one page in the order of
+     * {@link #range(DeskBookingsRequestDTO, LocalDate)}.
      */
     public List<DeskBooking> findByPerson(@NotNull final UUID personId,
             @NotNull final DeskBookingsRequestDTO request, @NotNull final LocalDate today) {
@@ -239,11 +242,13 @@ public class DeskBookingsRepository {
                 slotCase.otherwise(Integer.valueOf(DeskBookingSlot.values().length));
         final List<Order> order = range.newestFirst()
                 ? List.of(cb.desc(root.get(DeskBooking_.bookingDate)), cb.desc(slotOrder),
+                        cb.desc(root.get(DeskBooking_.startTime)),
                         cb.desc(root.get(DeskBooking_.id)))
                 : List.of(cb.asc(root.get(DeskBooking_.bookingDate)), cb.asc(slotOrder),
+                        cb.asc(root.get(DeskBooking_.startTime)),
                         cb.asc(root.get(DeskBooking_.id)));
         cq.select(root)
-                .where(createPredicates(cb, root, desk, floorPlan, owner, request, range))
+                .where(createPredicates(cb, cq, root, desk, floorPlan, owner, request, range))
                 .orderBy(order);
 
         final TypedQuery<DeskBooking> query = entityManager.createQuery(cq);
@@ -269,7 +274,7 @@ public class DeskBookingsRepository {
         final Root<DeskBooking> root = cq.from(DeskBooking.class);
         final Join<DeskBooking, Desk> desk = root.join(DeskBooking_.desk);
         final Join<Desk, FloorPlan> floorPlan = desk.join(Desk_.floorPlan);
-        cq.select(cb.count(root)).where(createPredicates(cb, root, desk, floorPlan, owner,
+        cq.select(cb.count(root)).where(createPredicates(cb, cq, root, desk, floorPlan, owner,
                 request, range(request, today)));
         return entityManager.createQuery(cq).getSingleResult().longValue();
     }
@@ -298,13 +303,20 @@ public class DeskBookingsRepository {
     }
 
     private static Predicate[] createPredicates(final CriteriaBuilder cb,
-            final Root<DeskBooking> root, final Join<DeskBooking, Desk> desk,
-            final Join<Desk, FloorPlan> floorPlan, final Owner owner,
+            final AbstractQuery<?> query, final Root<DeskBooking> root,
+            final Join<DeskBooking, Desk> desk, final Join<Desk, FloorPlan> floorPlan, final Owner owner,
             final DeskBookingsRequestDTO request, final DateRange range) {
         final List<Predicate> predicates = new ArrayList<>();
         if (owner.personId() != null) {
-            predicates.add(cb.equal(root.get(DeskBooking_.person).get(Person_.id),
-                    owner.personId()));
+            // the own bookings and the meeting room bookings the person attends
+            final Subquery<UUID> attended = query.subquery(UUID.class);
+            final Root<DeskBooking> attendedRoot = attended.from(DeskBooking.class);
+            final Join<DeskBooking, Person> attendee = attendedRoot.join(DeskBooking_.attendees);
+            attended.select(attendedRoot.get(DeskBooking_.id))
+                    .where(cb.equal(attendee.get(Person_.id), owner.personId()));
+            predicates.add(cb.or(
+                    cb.equal(root.get(DeskBooking_.person).get(Person_.id), owner.personId()),
+                    root.get(DeskBooking_.id).in(attended)));
         }
         if (owner.organizationId() != null) {
             predicates.add(cb.equal(floorPlan.get(FloorPlan_.organization).get(Person_.id),
@@ -534,6 +546,23 @@ public class DeskBookingsRepository {
         return entityManager.createQuery("SELECT db FROM DeskBooking db JOIN FETCH db.person "
                                 + "JOIN FETCH db.createdBy JOIN FETCH db.desk d "
                                 + "JOIN FETCH d.floorPlan fp WHERE db.person.id = :personId "
+                                + "AND db.bookingDate >= :from ORDER BY db.bookingDate",
+                        DeskBooking.class)
+                .setParameter("personId", personId)
+                .setParameter("from", from)
+                .getResultList();
+    }
+
+    /**
+     * Meeting room bookings the person attends on or after the date, with their person, desk and
+     * floor plan, ordered by date.
+     */
+    public List<DeskBooking> findAttendedFrom(@NotNull final UUID personId,
+            @NotNull final LocalDate from) {
+        return entityManager.createQuery("SELECT DISTINCT db FROM DeskBooking db "
+                                + "JOIN FETCH db.person JOIN FETCH db.createdBy "
+                                + "JOIN FETCH db.desk d JOIN FETCH d.floorPlan fp "
+                                + "JOIN db.attendees a WHERE a.id = :personId "
                                 + "AND db.bookingDate >= :from ORDER BY db.bookingDate",
                         DeskBooking.class)
                 .setParameter("personId", personId)

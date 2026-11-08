@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -19,7 +21,8 @@ import com.cycrilabs.vuestra.persons.core.floorplans.entity.DeskBookingCount;
 
 /**
  * Booked against bookable desk slots per day and floor plan: a half day is one slot, a full day
- * two. The capacity cap is not applied, so the occupancy shows the use of the desks themselves.
+ * two. Meeting rooms count quarter hours instead: a slot is a quarter hour of the opening hours.
+ * The capacity cap is not applied, so the occupancy shows the use of the desks themselves.
  */
 public final class DeskOccupancy {
     private static final int SLOTS_PER_DAY = 2;
@@ -33,8 +36,15 @@ public final class DeskOccupancy {
      * @param closures
      *         closed periods, inclusive
      */
-    public record Plan(UUID id, String name, int activeDesks, Set<DayOfWeek> bookableWeekdays,
-                       List<Closure> closures) {
+    public record Plan(UUID id, String name, int activeDesks, int slotsPerDesk,
+                       Set<DayOfWeek> bookableWeekdays, List<Closure> closures) {
+        /**
+         * A floor plan of desks or parking spaces, with two slots per desk and day.
+         */
+        public Plan(final UUID id, final String name, final int activeDesks,
+                final Set<DayOfWeek> bookableWeekdays, final List<Closure> closures) {
+            this(id, name, activeDesks, SLOTS_PER_DAY, bookableWeekdays, closures);
+        }
     }
 
     public record Closure(LocalDate from, LocalDate until) {
@@ -55,7 +65,15 @@ public final class DeskOccupancy {
                 || plan.closures().stream().anyMatch(closure -> closure.contains(date))) {
             return 0;
         }
-        return (long) plan.activeDesks() * SLOTS_PER_DAY;
+        return (long) plan.activeDesks() * plan.slotsPerDesk();
+    }
+
+    /**
+     * The quarter hours from the start until the end.
+     */
+    public static long quarterHours(@NotNull final LocalTime start, @NotNull final LocalTime end) {
+        return Math.max(0, Duration.between(start, end).toMinutes())
+                / RoomBookingRules.STEP_MINUTES;
     }
 
     /**
@@ -70,6 +88,19 @@ public final class DeskOccupancy {
             booked.computeIfAbsent(count.floorPlanId(), id -> new HashMap<>())
                     .merge(count.date(), count.bookings() * slots(count.slot()), Long::sum);
         }
+        return days(plans, booked, from, to);
+    }
+
+    /**
+     * Every day of the range for every floor plan, in the order of the plans.
+     *
+     * @param booked
+     *         booked slots per floor plan and date
+     */
+    @NotNull
+    public static List<OccupancyDayDTO> days(@NotNull final List<Plan> plans,
+            @NotNull final Map<UUID, Map<LocalDate, Long>> booked, @NotNull final LocalDate from,
+            @NotNull final LocalDate to) {
         final List<OccupancyDayDTO> days = new ArrayList<>();
         for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
             for (final Plan plan : plans) {

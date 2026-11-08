@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -47,6 +48,8 @@ import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 @Entity
 public class FloorPlan extends BaseEntity {
     public static final String COLUMN_ORGANIZATION_ID = "organization_id";
+    public static final LocalTime DEFAULT_OPENS_AT = LocalTime.of(7, 0);
+    public static final LocalTime DEFAULT_CLOSES_AT = LocalTime.of(20, 0);
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
@@ -90,6 +93,13 @@ public class FloorPlan extends BaseEntity {
     @Min(1)
     @Max(100)
     private int capacityPercent = 100;
+    /**
+     * Opening hours, in which meeting rooms of the plan can be booked.
+     */
+    @NotNull
+    private LocalTime opensAt = DEFAULT_OPENS_AT;
+    @NotNull
+    private LocalTime closesAt = DEFAULT_CLOSES_AT;
     @OneToMany(mappedBy = "floorPlan")
     @OrderBy("deskNumber")
     private List<Desk> desks = new ArrayList<>();

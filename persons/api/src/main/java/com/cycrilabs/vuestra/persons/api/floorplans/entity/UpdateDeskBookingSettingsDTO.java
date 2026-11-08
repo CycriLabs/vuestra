@@ -14,6 +14,8 @@ import lombok.Setter;
 public class UpdateDeskBookingSettingsDTO {
     public static final int MAX_DAYS = 365;
     public static final int MAX_UPCOMING_BOOKINGS = 999;
+    public static final int MIN_ROOM_DURATION_MINUTES = 15;
+    public static final int MAX_ROOM_DURATION_MINUTES = 1440;
 
     @Min(0)
     @Max(MAX_DAYS)
@@ -30,6 +32,12 @@ public class UpdateDeskBookingSettingsDTO {
     @Min(0)
     @Max(MAX_UPCOMING_BOOKINGS)
     private Integer maxUpcomingParkingBookings;
+    /**
+     * {@code null} keeps the current value.
+     */
+    @Min(MIN_ROOM_DURATION_MINUTES)
+    @Max(MAX_ROOM_DURATION_MINUTES)
+    private Integer roomMaxDurationMinutes;
     /**
      * {@code null} keeps the current value.
      */

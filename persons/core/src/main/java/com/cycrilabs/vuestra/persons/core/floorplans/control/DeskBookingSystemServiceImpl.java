@@ -2,7 +2,10 @@ package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -32,8 +35,14 @@ public class DeskBookingSystemServiceImpl implements DeskBookingSystemService {
             throws DataNotFoundException {
         final var feed = calendarFeedsRepository.findByTokenHash(CalendarFeedTokens.hash(token))
                 .orElseThrow(() -> new DataNotFoundException("No calendar feed found"));
-        return deskBookingsRepository.findByPersonFrom(feed.getPerson().getId(), LocalDate.now())
-                .stream()
+        final UUID personId = feed.getPerson().getId();
+        final LocalDate today = LocalDate.now();
+        // the person's own bookings and the meeting room bookings they attend
+        return Stream.concat(deskBookingsRepository.findByPersonFrom(personId, today).stream(),
+                        deskBookingsRepository.findAttendedFrom(personId, today).stream())
+                .sorted(Comparator.comparing(DeskBooking::getBookingDate)
+                        .thenComparing(DeskBooking::getStartTime,
+                                Comparator.nullsFirst(Comparator.naturalOrder())))
                 .map(deskBookingMapper::toDTO)
                 .toList();
     }
