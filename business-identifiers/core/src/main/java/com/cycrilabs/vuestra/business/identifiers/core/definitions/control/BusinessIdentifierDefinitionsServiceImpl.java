@@ -5,10 +5,12 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.BusinessIdentifierDefinitionsService;
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.InvalidIdentifierPatternException;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.BusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.CreateBusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.business.identifiers.core.definitions.boundary.BusinessIdentifierDefinitionsRepository;
 import com.cycrilabs.vuestra.business.identifiers.core.definitions.entity.BusinessIdentifierDefinition;
+import com.cycrilabs.vuestra.business.identifiers.core.identifiers.control.IdentifierPattern;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -29,12 +31,19 @@ public class BusinessIdentifierDefinitionsServiceImpl
     @Override
     public BusinessIdentifierDefinitionDTO create(
             final CreateBusinessIdentifierDefinitionDTO payload)
-            throws DuplicateEntityKeyException {
+            throws DuplicateEntityKeyException, InvalidIdentifierPatternException {
         final BusinessIdentifierDefinition existingDefinition =
                 repository.getSingleResultOrNull(payload.getPatternId());
         if (existingDefinition != null) {
             throw new DuplicateEntityKeyException("Business identifier definition already exists");
         }
+
+        final String pattern = IdentifierPattern.normalize(payload.getPattern());
+        if (pattern.length() > CreateBusinessIdentifierDefinitionDTO.MAX_IDENTIFIER_LENGTH) {
+            throw new InvalidIdentifierPatternException("The pattern is too long.");
+        }
+        IdentifierPattern.parse(pattern, payload.getFormat());
+        payload.setPattern(pattern);
 
         payload.setCreator(authenticatedUser.getEmail());
         final BusinessIdentifierDefinition entity = mapper.fromDTO(payload);

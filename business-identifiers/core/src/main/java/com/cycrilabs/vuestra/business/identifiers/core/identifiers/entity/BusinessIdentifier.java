@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.business.identifiers.core.identifiers.entity;
 
+import java.time.LocalDate;
+
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.MapsId;
@@ -22,7 +24,18 @@ public class BusinessIdentifier extends BaseEntity {
 
     public static final String COLUMN_ID = "id";
 
-    private double last;
+    /**
+     * The last number handed out.
+     */
+    private long last;
+    /**
+     * The date parts of the last identifier; the number restarts when they change.
+     */
+    private String period;
+    /**
+     * Creation date of the last identifier.
+     */
+    private LocalDate issued;
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId
     private BusinessIdentifierDefinition businessIdentifierDefinition;

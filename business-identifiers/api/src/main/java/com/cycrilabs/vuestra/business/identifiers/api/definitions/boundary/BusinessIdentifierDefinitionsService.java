@@ -6,8 +6,14 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 public interface BusinessIdentifierDefinitionsService {
+    /**
+     * Creates a definition. A pattern without {@code <number>} gets {@code -<number>} appended.
+     *
+     * @throws InvalidIdentifierPatternException
+     *         if the pattern or the number format cannot generate identifiers
+     */
     BusinessIdentifierDefinitionDTO create(CreateBusinessIdentifierDefinitionDTO payload)
-            throws DuplicateEntityKeyException;
+            throws DuplicateEntityKeyException, InvalidIdentifierPatternException;
 
     BusinessIdentifierDefinitionDTO read(String patternId) throws DataNotFoundException;
 

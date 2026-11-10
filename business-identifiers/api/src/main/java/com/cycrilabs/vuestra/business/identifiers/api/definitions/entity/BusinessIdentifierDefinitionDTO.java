@@ -10,8 +10,8 @@ import lombok.Setter;
 public class BusinessIdentifierDefinitionDTO {
     private String patternId;
     private String pattern;
-    private double start = 0;
-    private double step = 1;
+    private long start = 0;
+    private long step = 1;
     private String format;
     private String creator;
     private LocalDateTime created;
