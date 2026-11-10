@@ -8,6 +8,7 @@ import jakarta.ws.rs.core.Response;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.BusinessIdentifierDefinitionsService;
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.InvalidIdentifierPatternException;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.BusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.CreateBusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.business.identifiers.client.rest.definitions.boundary.BusinessIdentifierDefinitionsResource;
@@ -31,7 +32,7 @@ public class BusinessIdentifierDefinitionsResourceImpl
     ) {
         try {
             return service.create(payload);
-        } catch (final DuplicateEntityKeyException e) {
+        } catch (final DuplicateEntityKeyException | InvalidIdentifierPatternException e) {
             throw new BadRequestException(e.getMessage());
         }
     }

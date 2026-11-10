@@ -31,8 +31,8 @@ public class BusinessIdentifierDefinition extends BaseEntity {
     @NotBlank
     @Column(length = CreateBusinessIdentifierDefinitionDTO.MAX_IDENTIFIER_LENGTH)
     private String pattern;
-    private double start;
-    private double step;
+    private long start;
+    private long step;
     private String format;
     private boolean deleted;
 }

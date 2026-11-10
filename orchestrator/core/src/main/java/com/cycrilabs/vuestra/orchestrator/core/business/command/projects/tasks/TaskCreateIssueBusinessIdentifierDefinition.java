@@ -6,11 +6,14 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.BusinessIdentifierDefinitionsService;
+import com.cycrilabs.vuestra.business.identifiers.api.definitions.boundary.InvalidIdentifierPatternException;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.BusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.business.identifiers.api.definitions.entity.CreateBusinessIdentifierDefinitionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 @RequiredArgsConstructor
@@ -39,8 +42,8 @@ public class TaskCreateIssueBusinessIdentifierDefinition extends ServiceTask {
                 setVariable(ProjectProcessConstants.ISSUE_PATTERN_IDENTIFIER,
                         result.getPatternId());
             }
-        } catch (final Exception e) {
-            //TODO
+        } catch (final InvalidIdentifierPatternException | DuplicateEntityKeyException e) {
+            throw new ProcessValidationError(e.getMessage());
         }
     }
 }
