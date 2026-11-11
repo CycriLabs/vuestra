@@ -16,6 +16,11 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  */
 public interface WatchlistGroupsService {
     /**
+     * Reads the group with the number of watched securities in it.
+     */
+    WatchlistGroupDTO read(UUID groupId) throws DataNotFoundException;
+
+    /**
      * Creates the group after all existing groups.
      *
      * @throws DuplicateWatchlistGroupException

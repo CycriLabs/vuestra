@@ -18,6 +18,12 @@ public interface WatchlistService {
     WatchlistDTO read();
 
     /**
+     * Reads the entry of the watched security with its latest price and key figures; an
+     * unwatched security raises a {@link DataNotFoundException}.
+     */
+    WatchlistEntryDTO readEntry(UUID securityId) throws DataNotFoundException;
+
+    /**
      * Adds the security to the watchlist with the given groups and note; a security that is
      * already watched is not added again, its existing entry is returned unchanged instead.
      * Unknown groups raise a {@link DataNotFoundException}.

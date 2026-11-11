@@ -8,6 +8,7 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecuritiesService;
+import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistGroupsService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -21,6 +22,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 public class TaskAddWatchlistEntry extends ServiceTask {
     private final WatchlistService watchlistService;
     private final SecuritiesService securitiesService;
+    private final WatchlistGroupsService watchlistGroupsService;
 
     @Override
     protected void execute() {
@@ -36,6 +38,8 @@ public class TaskAddWatchlistEntry extends ServiceTask {
                     throw new ProcessValidationError(validationResult);
                 }
                 securitiesService.read(payload.getSecurityId());
+                WatchlistTaskValidations.requireGroups(watchlistGroupsService,
+                        payload.getGroupIds());
             } else {
                 generalVariableAccessor.setProcessResult(watchlistService.add(payload));
             }
