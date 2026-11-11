@@ -74,7 +74,7 @@ public class WatchlistRepository {
      */
     public Map<UUID, Long> countEntriesByGroup() {
         final List<Object[]> rows = entityManager.createNativeQuery(
-                        "SELECT group_id, COUNT(*) FROM watchlist_entry_groups GROUP BY group_id",
+                        "SELECT group_id, COUNT(*) FROM {h-schema}watchlist_entry_groups GROUP BY group_id",
                         Object[].class)
                 .getResultList();
         return rows.stream()
