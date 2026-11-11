@@ -1,9 +1,15 @@
 package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
+import org.mapstruct.Named;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
@@ -11,6 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistPriceDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
+import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface WatchlistEntryMapper {
@@ -28,8 +35,21 @@ public interface WatchlistEntryMapper {
     @Mapping(source = "entity.created", target = "created")
     @Mapping(source = "entity.updated", target = "updated")
     @Mapping(source = "entity.created", target = "createdAt")
+    @Mapping(source = "entity.groups", target = "groupIds", qualifiedByName = "groupIds")
     WatchlistEntryDTO toDTO(final WatchlistEntry entity, final SecurityDTO security,
             final WatchlistPriceDTO price, final SecurityFundamentalsDTO keyFigures);
+
+    /**
+     * The ids of the groups in the order of the groups.
+     */
+    @Named("groupIds")
+    default List<UUID> toGroupIds(final Set<WatchlistGroup> groups) {
+        return groups.stream()
+                .sorted(Comparator.comparingInt(WatchlistGroup::getPosition)
+                        .thenComparing(WatchlistGroup::getName))
+                .map(WatchlistGroup::getId)
+                .toList();
+    }
 
     /**
      * Maps the price; {@code null} if no price is known.

@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.watchlist.entity;
 
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
@@ -14,4 +15,8 @@ import lombok.Setter;
 public class AddWatchlistEntryDTO {
     @NotNull
     private UUID securityId;
+    /**
+     * Groups of a newly watched security; ignored if the security is already watched.
+     */
+    private Set<@NotNull UUID> groupIds;
 }

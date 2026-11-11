@@ -3,16 +3,21 @@ package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.DuplicateWatchlistGroupException;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.InvalidWatchlistGroupException;
+import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
+import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 class WatchlistGroupsTest {
     @Test
@@ -115,6 +120,43 @@ class WatchlistGroupsTest {
                 .isInstanceOf(InvalidWatchlistGroupException.class);
         assertThat(a.getPosition()).isZero();
         assertThat(b.getPosition()).isEqualTo(1);
+    }
+
+    @Test
+    void resolvesTheGroupsOfTheIds() throws DataNotFoundException {
+        final WatchlistGroup a = group("A", 0);
+        final WatchlistGroup b = group("B", 1);
+
+        assertThat(WatchlistGroups.resolve(List.of(a, b), Set.of(b.getId()))).containsExactly(b);
+        assertThat(WatchlistGroups.resolve(List.of(a, b), Set.of())).isEmpty();
+    }
+
+    @Test
+    void rejectsAnUnknownGroupId() {
+        final WatchlistGroup a = group("A", 0);
+        final UUID unknown = UUID.randomUUID();
+
+        assertThatThrownBy(() -> WatchlistGroups.resolve(List.of(a), Set.of(a.getId(), unknown)))
+                .isInstanceOf(DataNotFoundException.class)
+                .hasMessageContaining(unknown.toString());
+    }
+
+    @Test
+    void countsTheEntriesPerGroup() {
+        final WatchlistGroup a = group("A", 0);
+        final WatchlistGroup b = group("B", 1);
+        final WatchlistGroup empty = group("C", 2);
+
+        assertThat(WatchlistGroups.countEntries(List.of(watched(a, b), watched(a), watched())))
+                .containsOnly(entry(a.getId(), 2L), entry(b.getId(), 1L))
+                .doesNotContainKey(empty.getId());
+    }
+
+    private static WatchlistEntry watched(final WatchlistGroup... groups) {
+        final WatchlistEntry entry = new WatchlistEntry();
+        entry.setSecurity(new Security());
+        entry.setGroups(Set.of(groups));
+        return entry;
     }
 
     private static WatchlistGroup group(final String name, final int position) {

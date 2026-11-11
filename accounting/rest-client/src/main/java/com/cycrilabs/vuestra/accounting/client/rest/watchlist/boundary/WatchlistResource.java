@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
@@ -43,6 +44,15 @@ public interface WatchlistResource {
     @DELETE
     @Path("{securityId}")
     Response remove(@PathParam("securityId") final UUID securityId);
+
+    /**
+     * Replaces the groups of the watched security and responds with its
+     * {@link WatchlistEntryDTO}; an unwatched security or unknown groups are answered with 404.
+     */
+    @PUT
+    @Path("{securityId}/groups")
+    WatchlistEntryDTO updateEntryGroups(@PathParam("securityId") final UUID securityId,
+            @NotNull @Valid final UpdateWatchlistEntryGroupsDTO payload);
 
     /**
      * Creates the group after all existing groups and responds with the
