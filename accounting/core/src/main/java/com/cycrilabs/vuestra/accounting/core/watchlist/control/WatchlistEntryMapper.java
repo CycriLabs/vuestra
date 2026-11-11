@@ -36,6 +36,8 @@ public interface WatchlistEntryMapper {
     @Mapping(source = "entity.updated", target = "updated")
     @Mapping(source = "entity.created", target = "createdAt")
     @Mapping(source = "entity.groups", target = "groupIds", qualifiedByName = "groupIds")
+    @Mapping(source = "entity.notes", target = "notes")
+    @Mapping(source = "entity.notesUpdated", target = "notesUpdatedAt")
     WatchlistEntryDTO toDTO(final WatchlistEntry entity, final SecurityDTO security,
             final WatchlistPriceDTO price, final SecurityFundamentalsDTO keyFigures);
 

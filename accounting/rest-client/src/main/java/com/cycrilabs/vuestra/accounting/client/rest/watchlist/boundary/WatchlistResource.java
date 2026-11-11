@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDT
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
@@ -35,7 +36,7 @@ public interface WatchlistResource {
     WatchlistDTO read();
 
     /**
-     * Adds the security to the watchlist with the given groups and responds with the
+     * Adds the security to the watchlist with the given groups and note and responds with the
      * {@link WatchlistEntryDTO} (201); a security that is already watched is not added again, its
      * existing entry is returned unchanged. An unknown security or group is answered with 404.
      */
@@ -54,6 +55,15 @@ public interface WatchlistResource {
     @Path("{securityId}/groups")
     WatchlistEntryDTO updateEntryGroups(@PathParam("securityId") final UUID securityId,
             @NotNull @Valid final UpdateWatchlistEntryGroupsDTO payload);
+
+    /**
+     * Replaces the note of the watched security and responds with its {@link WatchlistEntryDTO};
+     * {@code null} or a blank note clears it, and an unwatched security is answered with 404.
+     */
+    @PUT
+    @Path("{securityId}/notes")
+    WatchlistEntryDTO updateEntryNotes(@PathParam("securityId") final UUID securityId,
+            @NotNull @Valid final UpdateWatchlistEntryNotesDTO payload);
 
     /**
      * Creates the group after all existing groups and responds with the

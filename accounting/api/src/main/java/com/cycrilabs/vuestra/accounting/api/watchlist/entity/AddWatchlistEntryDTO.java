@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -19,4 +20,9 @@ public class AddWatchlistEntryDTO {
      * Groups of a newly watched security; ignored if the security is already watched.
      */
     private Set<@NotNull UUID> groupIds;
+    /**
+     * Note of a newly watched security; ignored if the security is already watched.
+     */
+    @Size(max = WatchlistEntryDTO.NOTES_MAX_LENGTH)
+    private String notes;
 }

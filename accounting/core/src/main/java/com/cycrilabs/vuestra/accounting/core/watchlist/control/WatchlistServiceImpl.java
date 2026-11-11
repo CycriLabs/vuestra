@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -98,6 +99,7 @@ public class WatchlistServiceImpl implements WatchlistService {
                 entry.setGroups(WatchlistGroups.resolve(repository.findGroups(),
                         payload.getGroupIds()));
             }
+            WatchlistNotes.apply(entry, payload.getNotes(), LocalDateTime.now());
             repository.persist(entry);
         }
         return toDTO(entry);
@@ -111,6 +113,14 @@ public class WatchlistServiceImpl implements WatchlistService {
                 WatchlistGroups.resolve(repository.findGroups(), payload.getGroupIds());
         entry.getGroups().retainAll(groups);
         entry.getGroups().addAll(groups);
+        return toDTO(entry);
+    }
+
+    @Override
+    public WatchlistEntryDTO updateNotes(final UUID securityId,
+            final UpdateWatchlistEntryNotesDTO payload) throws DataNotFoundException {
+        final WatchlistEntry entry = findEntry(securityId);
+        WatchlistNotes.apply(entry, payload.getNotes(), LocalDateTime.now());
         return toDTO(entry);
     }
 

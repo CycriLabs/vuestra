@@ -21,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.DuplicateWatchlistG
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.InvalidWatchlistGroupException;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
@@ -66,6 +67,16 @@ public class WatchlistResourceImpl implements WatchlistResource {
             final UpdateWatchlistEntryGroupsDTO payload) {
         try {
             return controller.updateGroups(securityId, payload);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public WatchlistEntryDTO updateEntryNotes(final UUID securityId,
+            final UpdateWatchlistEntryNotesDTO payload) {
+        try {
+            return controller.updateNotes(securityId, payload);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

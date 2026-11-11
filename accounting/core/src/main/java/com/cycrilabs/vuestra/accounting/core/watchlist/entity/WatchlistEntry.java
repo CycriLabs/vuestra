@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.watchlist.entity;
 
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -14,10 +15,12 @@ import jakarta.persistence.NamedQuery;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import lombok.Getter;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
@@ -58,4 +61,15 @@ public class WatchlistEntry extends BaseEntity {
             inverseJoinColumns = @JoinColumn(name = "group_id",
                     foreignKey = @ForeignKey(name = "fk_watchlist_entry_groups_group")))
     private Set<WatchlistGroup> groups = new HashSet<>();
+
+    /**
+     * Free-text note, e.g. why the security is watched; {@code null} if none.
+     */
+    @Size(max = WatchlistEntryDTO.NOTES_MAX_LENGTH)
+    private String notes;
+
+    /**
+     * Time the note was last changed; {@code null} if there is no note.
+     */
+    private LocalDateTime notesUpdated;
 }
