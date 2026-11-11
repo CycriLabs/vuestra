@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDT
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -55,6 +56,16 @@ public interface WatchlistCommandResource {
     ProcessResponseDTO<WatchlistEntryDTO> updateEntryGroups(
             @PathParam("securityId") final UUID securityId,
             @NotNull @Valid final ProcessRequestDTO<UpdateWatchlistEntryGroupsDTO> payload);
+
+    /**
+     * Replaces the note of the watched security and responds with its entry; {@code null} or a
+     * blank note clears it. Notes are trimmed and limited to 2,000 characters.
+     */
+    @PUT
+    @Path("{securityId}/notes")
+    ProcessResponseDTO<WatchlistEntryDTO> updateEntryNotes(
+            @PathParam("securityId") final UUID securityId,
+            @NotNull @Valid final ProcessRequestDTO<UpdateWatchlistEntryNotesDTO> payload);
 
     /**
      * Creates the group after all existing groups; a name that another group has regardless of

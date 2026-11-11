@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDT
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -39,6 +40,12 @@ public class WatchlistCommandResourceImpl implements WatchlistCommandResource {
     public ProcessResponseDTO<WatchlistEntryDTO> updateEntryGroups(final UUID securityId,
             final ProcessRequestDTO<UpdateWatchlistEntryGroupsDTO> request) {
         return WatchlistErrors.answer(() -> service.updateEntryGroups(securityId, request));
+    }
+
+    @Override
+    public ProcessResponseDTO<WatchlistEntryDTO> updateEntryNotes(final UUID securityId,
+            final ProcessRequestDTO<UpdateWatchlistEntryNotesDTO> request) {
+        return WatchlistErrors.answer(() -> service.updateEntryNotes(securityId, request));
     }
 
     @Override

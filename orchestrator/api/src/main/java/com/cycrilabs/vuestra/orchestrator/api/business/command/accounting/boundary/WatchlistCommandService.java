@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.DuplicateWatchlistG
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.InvalidWatchlistGroupException;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -31,6 +32,14 @@ public interface WatchlistCommandService {
      */
     ProcessResponseDTO<WatchlistEntryDTO> updateEntryGroups(final UUID securityId,
             @NotNull @Valid final ProcessRequestDTO<UpdateWatchlistEntryGroupsDTO> payload)
+            throws DataNotFoundException;
+
+    /**
+     * Replaces the note of the watched security; {@code null} or a blank note clears it. An
+     * unwatched security raises a {@link DataNotFoundException}.
+     */
+    ProcessResponseDTO<WatchlistEntryDTO> updateEntryNotes(final UUID securityId,
+            @NotNull @Valid final ProcessRequestDTO<UpdateWatchlistEntryNotesDTO> payload)
             throws DataNotFoundException;
 
     /**

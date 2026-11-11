@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDT
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistEntryNotesDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -28,6 +29,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.contr
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.RemoveWatchlistEntryProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ReorderWatchlistGroupsProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateWatchlistEntryGroupsProcess;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateWatchlistEntryNotesProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateWatchlistGroupProcess;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -58,6 +60,15 @@ public class WatchlistCommandServiceImpl implements WatchlistCommandService {
             throws DataNotFoundException {
         watchlistService.readEntry(securityId);
         return processStarter.startProcess(UpdateWatchlistEntryGroupsProcess.class, request,
+                Map.of(ProcessConstants.ENTITY_ID, securityId));
+    }
+
+    @Override
+    public ProcessResponseDTO<WatchlistEntryDTO> updateEntryNotes(final UUID securityId,
+            final ProcessRequestDTO<UpdateWatchlistEntryNotesDTO> request)
+            throws DataNotFoundException {
+        watchlistService.readEntry(securityId);
+        return processStarter.startProcess(UpdateWatchlistEntryNotesProcess.class, request,
                 Map.of(ProcessConstants.ENTITY_ID, securityId));
     }
 
