@@ -37,7 +37,7 @@ public class WatchlistRepository {
     }
 
     /**
-     * Finds all entries with their securities, ordered by ticker.
+     * Finds all entries with their securities and groups, ordered by ticker.
      */
     public List<WatchlistEntry> findAll() {
         return entityManager.createNamedQuery(WatchlistEntry.FIND_ALL, WatchlistEntry.class)
@@ -73,9 +73,9 @@ public class WatchlistRepository {
      * Counts the watched securities per group; groups without securities are left out.
      */
     public Map<UUID, Long> countEntriesByGroup() {
-        final List<Object[]> rows = entityManager.createNativeQuery(
-                        "SELECT group_id, COUNT(*) FROM {h-schema}watchlist_entry_groups GROUP BY group_id",
-                        Object[].class)
+        final List<Object[]> rows = entityManager.createNativeQuery("""
+                        SELECT group_id, COUNT(*) FROM {h-schema}watchlist_entry_groups
+                        GROUP BY group_id""", Object[].class)
                 .getResultList();
         return rows.stream()
                 .collect(Collectors.toMap(row -> (UUID) row[0],

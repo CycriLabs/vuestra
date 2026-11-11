@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -13,7 +14,9 @@ import java.util.stream.Collectors;
 
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.DuplicateWatchlistGroupException;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.InvalidWatchlistGroupException;
+import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
  * Rules for the names and the order of watchlist groups.
@@ -85,5 +88,36 @@ final class WatchlistGroups {
         groupIds.forEach(id -> ordered.add(byId.get(id)));
         renumber(ordered);
         return ordered;
+    }
+
+    /**
+     * The groups with the given ids.
+     *
+     * @throws DataNotFoundException
+     *         if an id is not the id of one of the groups
+     */
+    static Set<WatchlistGroup> resolve(final List<WatchlistGroup> groups,
+            final Set<UUID> groupIds) throws DataNotFoundException {
+        final Map<UUID, WatchlistGroup> byId = groups.stream()
+                .collect(Collectors.toMap(WatchlistGroup::getId, Function.identity()));
+        final Set<WatchlistGroup> resolved = new LinkedHashSet<>();
+        for (final UUID groupId : groupIds) {
+            final WatchlistGroup group = byId.get(groupId);
+            if (group == null) {
+                throw new DataNotFoundException(MessageFormat.format(
+                        "No watchlist group with given ID \"{0}\" found", groupId));
+            }
+            resolved.add(group);
+        }
+        return resolved;
+    }
+
+    /**
+     * Counts the entries per group; groups without entries are left out.
+     */
+    static Map<UUID, Long> countEntries(final List<WatchlistEntry> entries) {
+        return entries.stream()
+                .flatMap(entry -> entry.getGroups().stream())
+                .collect(Collectors.groupingBy(WatchlistGroup::getId, Collectors.counting()));
     }
 }

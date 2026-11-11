@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistPriceDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
+import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
 
 class WatchlistEntryMapperTest {
     private static final LocalDateTime ADDED = LocalDateTime.of(2026, 10, 5, 9, 30);
@@ -65,6 +67,32 @@ class WatchlistEntryMapperTest {
         assertThat(dto.getPrice()).isNull();
         assertThat(dto.getKeyFigures()).isNull();
         assertThat(dto.getLastSyncError()).isNull();
+        assertThat(dto.getGroupIds()).isEmpty();
+    }
+
+    @Test
+    void mapsTheGroupsOfTheEntryToTheirIdsInTheOrderOfTheGroups() {
+        final WatchlistGroup growth = group("Growth", 1);
+        final WatchlistGroup dividends = group("Dividends", 0);
+        final WatchlistGroup tech = group("Tech", 2);
+        final Security security = new Security();
+        security.setId(UUID.randomUUID());
+        final WatchlistEntry entry = new WatchlistEntry();
+        entry.setSecurity(security);
+        entry.setGroups(Set.of(tech, growth, dividends));
+
+        final WatchlistEntryDTO dto = mapper.toDTO(entry, new SecurityDTO(), null, null);
+
+        assertThat(dto.getGroupIds()).containsExactly(dividends.getId(), growth.getId(),
+                tech.getId());
+    }
+
+    private static WatchlistGroup group(final String name, final int position) {
+        final WatchlistGroup group = new WatchlistGroup();
+        group.setId(UUID.randomUUID());
+        group.setName(name);
+        group.setPosition(position);
+        return group;
     }
 
     @Test

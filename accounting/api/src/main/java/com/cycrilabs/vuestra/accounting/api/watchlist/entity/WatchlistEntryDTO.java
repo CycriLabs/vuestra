@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.watchlist.entity;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -36,4 +37,8 @@ public class WatchlistEntryDTO extends BaseDTO {
      * or was never attempted.
      */
     private String lastSyncError;
+    /**
+     * Ids of the groups of the entry in the order of the groups; empty if it belongs to none.
+     */
+    private List<UUID> groupIds;
 }
