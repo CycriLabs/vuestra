@@ -4,6 +4,7 @@ import java.util.List;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Named;
+import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,21 +31,25 @@ public class TaskAddWatchlistEntry extends ServiceTask {
         final AddWatchlistEntryDTO payload =
                 generalVariableAccessor.getPayload(AddWatchlistEntryDTO.class);
 
-        try {
-            if (validateOnly) {
-                final List<APIErrorDetailDTO> validationResult =
-                        beanValidationService.validate(payload);
-                if (!validationResult.isEmpty()) {
-                    throw new ProcessValidationError(validationResult);
-                }
-                securitiesService.read(payload.getSecurityId());
-                WatchlistTaskValidations.requireGroups(watchlistGroupsService,
-                        payload.getGroupIds());
-            } else {
-                generalVariableAccessor.setProcessResult(watchlistService.add(payload));
+        if (validateOnly) {
+            final List<APIErrorDetailDTO> validationResult =
+                    beanValidationService.validate(payload);
+            if (!validationResult.isEmpty()) {
+                throw new ProcessValidationError(validationResult);
             }
+            try {
+                securitiesService.read(payload.getSecurityId());
+            } catch (final DataNotFoundException e) {
+                throw new ProcessValidationError(e.getMessage());
+            }
+            WatchlistTaskValidations.requireGroups(watchlistGroupsService, payload.getGroupIds());
+            return;
+        }
+
+        try {
+            generalVariableAccessor.setProcessResult(watchlistService.add(payload));
         } catch (final DataNotFoundException e) {
-            throw new ProcessValidationError(e.getMessage());
+            throw new NotFoundException(e.getMessage());
         }
     }
 }

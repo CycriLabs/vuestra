@@ -5,16 +5,16 @@
   </bpmn:collaboration>
   <bpmn:process id="create-watchlist-group" isExecutable="true">
     <bpmn:startEvent id="StartEvent_1">
-      <bpmn:outgoing>Flow_dq4zmar</bpmn:outgoing>
+      <bpmn:outgoing>Flow_3wr2k5w</bpmn:outgoing>
     </bpmn:startEvent>
     <bpmn:sequenceFlow id="Flow_3wr2k5w" sourceRef="StartEvent_1" targetRef="Activity_rz182e0" />
     <bpmn:sequenceFlow id="Flow_zahx8uo" sourceRef="Activity_rz182e0" targetRef="Activity_gp3crcx" />
     <bpmn:endEvent id="Event_sy3fqwz">
-      <bpmn:incoming>Flow_v6gyrj4</bpmn:incoming>
+      <bpmn:incoming>Flow_uh9a9cs</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_uh9a9cs" sourceRef="Activity_gp3crcx" targetRef="Event_sy3fqwz" />
     <bpmn:endEvent id="Event_whmkvke">
-      <bpmn:incoming>Flow_5zw5piu</bpmn:incoming>
+      <bpmn:incoming>Flow_ncsa51l</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_ncsa51l" sourceRef="Event_3dx4jlr" targetRef="Event_whmkvke" />
     <bpmn:serviceTask id="Activity_rz182e0" name="Validate group" camunda:delegateExpression="#{taskCreateWatchlistGroup}">
@@ -23,11 +23,11 @@
           <camunda:inputParameter name="validateOnly">true</camunda:inputParameter>
         </camunda:inputOutput>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_dq4zmar</bpmn:incoming>
-      <bpmn:outgoing>Flow_4brn1hv</bpmn:outgoing>
+      <bpmn:incoming>Flow_3wr2k5w</bpmn:incoming>
+      <bpmn:outgoing>Flow_zahx8uo</bpmn:outgoing>
     </bpmn:serviceTask>
     <bpmn:boundaryEvent id="Event_3dx4jlr" attachedToRef="Activity_rz182e0">
-      <bpmn:outgoing>Flow_5zw5piu</bpmn:outgoing>
+      <bpmn:outgoing>Flow_ncsa51l</bpmn:outgoing>
       <bpmn:errorEventDefinition id="ErrorEventDefinition_86osekx" errorRef="Error_hts1a6f" />
     </bpmn:boundaryEvent>
     <bpmn:serviceTask id="Activity_gp3crcx" name="Create group" camunda:delegateExpression="#{taskCreateWatchlistGroup}">
@@ -36,8 +36,8 @@
           <camunda:inputParameter name="validateOnly">false</camunda:inputParameter>
         </camunda:inputOutput>
       </bpmn:extensionElements>
-      <bpmn:incoming>Flow_4brn1hv</bpmn:incoming>
-      <bpmn:outgoing>Flow_v6gyrj4</bpmn:outgoing>
+      <bpmn:incoming>Flow_zahx8uo</bpmn:incoming>
+      <bpmn:outgoing>Flow_uh9a9cs</bpmn:outgoing>
     </bpmn:serviceTask>
   </bpmn:process>
   <bpmn:error id="Error_hts1a6f" name="Validation Error" errorCode="VALIDATION_ERROR" />
