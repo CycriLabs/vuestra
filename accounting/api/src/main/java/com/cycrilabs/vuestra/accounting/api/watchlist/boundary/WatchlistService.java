@@ -10,7 +10,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public interface WatchlistService {
     /**
      * Lists the watched securities ordered by ticker with their latest price, their latest key
-     * figures and the outcome of their last price synchronization.
+     * figures and the outcome of their last price synchronization, together with all groups of
+     * the watchlist in their order.
      */
     WatchlistDTO read();
 

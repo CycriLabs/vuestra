@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.client.rest.watchlist.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -8,6 +9,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -15,14 +17,18 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface WatchlistResource {
     /**
-     * Lists the watched securities ordered by ticker.
+     * Lists the watched securities ordered by ticker, together with all groups in their order.
      */
     @GET
     WatchlistDTO read();
@@ -37,4 +43,36 @@ public interface WatchlistResource {
     @DELETE
     @Path("{securityId}")
     Response remove(@PathParam("securityId") final UUID securityId);
+
+    /**
+     * Creates the group after all existing groups and responds with the
+     * {@link WatchlistGroupDTO} (201); a name that another group has regardless of case is
+     * answered with 409.
+     */
+    @POST
+    @Path("groups")
+    Response createGroup(@NotNull @Valid final CreateWatchlistGroupDTO payload);
+
+    /**
+     * Renames the group; a name that another group has regardless of case is answered with 409.
+     */
+    @PUT
+    @Path("groups/{groupId}")
+    WatchlistGroupDTO updateGroup(@PathParam("groupId") final UUID groupId,
+            @NotNull @Valid final UpdateWatchlistGroupDTO payload);
+
+    /**
+     * Deletes the group (204); its securities stay on the watchlist.
+     */
+    @DELETE
+    @Path("groups/{groupId}")
+    Response deleteGroup(@PathParam("groupId") final UUID groupId);
+
+    /**
+     * Orders the groups as given and responds with all groups in their new order; the ids must
+     * be exactly the ids of the existing groups (400 otherwise).
+     */
+    @PUT
+    @Path("groups/order")
+    List<WatchlistGroupDTO> reorderGroups(@NotNull @Valid final ReorderWatchlistGroupsDTO payload);
 }

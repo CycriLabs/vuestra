@@ -19,6 +19,7 @@ import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.AddWatchlistEntryDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistEntryDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityMapper;
 import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityPriceSynchronizer;
@@ -42,6 +43,7 @@ public class WatchlistServiceImpl implements WatchlistService {
     private final SecurityPriceSynchronizer synchronizer;
     private final WatchlistConfig config;
     private final WatchlistEntryMapper mapper;
+    private final WatchlistGroupMapper groupMapper;
     private final SecurityMapper securityMapper;
     private final SecurityFundamentalsMapper fundamentalsMapper;
     private final SecurityIcons icons;
@@ -66,10 +68,15 @@ public class WatchlistServiceImpl implements WatchlistService {
         final LocalDateTime runLastSuccessAt = synchronizer.current()
                 .map(SecurityPriceSyncDTO::getLastSuccessAt)
                 .orElse(null);
+        final Map<UUID, Long> entryCounts = repository.countEntriesByGroup();
+        final List<WatchlistGroupDTO> groups = repository.findGroups().stream()
+                .map(group -> groupMapper.toDTO(group,
+                        entryCounts.getOrDefault(group.getId(), 0L)))
+                .toList();
         return new WatchlistDTO(data, WatchlistPricePolicy.lastSuccessfulSyncAt(
                 runLastSuccessAt, ZoneId.systemDefault(), entries.stream()
                         .map(entry -> entry.getSecurity().getPriceSyncLastSuccessAt())
-                        .toList()));
+                        .toList()), groups);
     }
 
     @Override

@@ -10,7 +10,8 @@ import lombok.Setter;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 /**
- * Watched securities with the time of the last successful price synchronization.
+ * Watched securities with the groups of the watchlist and the time of the last successful price
+ * synchronization.
  */
 @Getter
 @Setter
@@ -22,9 +23,15 @@ public class WatchlistDTO extends ListDTO<WatchlistEntryDTO> {
      * {@code null} if neither is known.
      */
     private Instant lastSuccessfulSyncAt;
+    /**
+     * All groups of the watchlist in their order.
+     */
+    private List<WatchlistGroupDTO> groups;
 
-    public WatchlistDTO(final List<WatchlistEntryDTO> data, final Instant lastSuccessfulSyncAt) {
+    public WatchlistDTO(final List<WatchlistEntryDTO> data, final Instant lastSuccessfulSyncAt,
+            final List<WatchlistGroupDTO> groups) {
         super(data, Long.valueOf(data.size()));
         this.lastSuccessfulSyncAt = lastSuccessfulSyncAt;
+        this.groups = groups;
     }
 }
