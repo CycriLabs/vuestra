@@ -68,6 +68,24 @@ class WatchlistEntryMapperTest {
         assertThat(dto.getKeyFigures()).isNull();
         assertThat(dto.getLastSyncError()).isNull();
         assertThat(dto.getGroupIds()).isEmpty();
+        assertThat(dto.getNotes()).isNull();
+        assertThat(dto.getNotesUpdatedAt()).isNull();
+    }
+
+    @Test
+    void mapsTheNoteWithTheTimeItWasLastChanged() {
+        final LocalDateTime changed = LocalDateTime.of(2026, 11, 11, 9, 30);
+        final Security security = new Security();
+        security.setId(UUID.randomUUID());
+        final WatchlistEntry entry = new WatchlistEntry();
+        entry.setSecurity(security);
+        entry.setNotes("Buy below 80 €");
+        entry.setNotesUpdated(changed);
+
+        final WatchlistEntryDTO dto = mapper.toDTO(entry, new SecurityDTO(), null, null);
+
+        assertThat(dto.getNotes()).isEqualTo("Buy below 80 €");
+        assertThat(dto.getNotesUpdatedAt()).isEqualTo(changed);
     }
 
     @Test

@@ -19,6 +19,11 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 @Setter
 @NoArgsConstructor
 public class WatchlistEntryDTO extends BaseDTO {
+    /**
+     * Maximum length of the note of an entry.
+     */
+    public static final int NOTES_MAX_LENGTH = 2000;
+
     private UUID id;
     private UUID securityId;
     private SecurityDTO security;
@@ -41,4 +46,12 @@ public class WatchlistEntryDTO extends BaseDTO {
      * Ids of the groups of the entry in the order of the groups; empty if it belongs to none.
      */
     private List<UUID> groupIds;
+    /**
+     * Free-text note on the entry, e.g. why the security is watched; {@code null} if none.
+     */
+    private String notes;
+    /**
+     * Time the note was last changed; {@code null} if the entry has no note.
+     */
+    private LocalDateTime notesUpdatedAt;
 }
