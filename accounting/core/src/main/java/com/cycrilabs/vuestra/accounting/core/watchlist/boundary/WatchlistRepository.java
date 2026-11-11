@@ -37,7 +37,7 @@ public class WatchlistRepository {
     }
 
     /**
-     * Finds all entries with their securities, ordered by ticker.
+     * Finds all entries with their securities and groups, ordered by ticker.
      */
     public List<WatchlistEntry> findAll() {
         return entityManager.createNamedQuery(WatchlistEntry.FIND_ALL, WatchlistEntry.class)

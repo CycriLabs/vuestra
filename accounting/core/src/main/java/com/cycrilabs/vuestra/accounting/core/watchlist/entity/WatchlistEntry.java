@@ -48,8 +48,8 @@ public class WatchlistEntry extends BaseEntity {
     private Security security;
 
     /**
-     * Groups of the entry; the rows of the join table are removed by the database when the
-     * entry or a group is deleted.
+     * Groups of the entry; the rows of the join table are removed by Hibernate when the entry is
+     * removed, and by the database (ON DELETE CASCADE) on bulk deletes and group deletion.
      */
     @ManyToMany
     @JoinTable(name = "watchlist_entry_groups",

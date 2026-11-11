@@ -35,8 +35,9 @@ public interface WatchlistResource {
     WatchlistDTO read();
 
     /**
-     * Adds the security to the watchlist and responds with the {@link WatchlistEntryDTO} (201); a
-     * security that is already watched is not added again, its existing entry is returned.
+     * Adds the security to the watchlist with the given groups and responds with the
+     * {@link WatchlistEntryDTO} (201); a security that is already watched is not added again, its
+     * existing entry is returned unchanged. An unknown security or group is answered with 404.
      */
     @POST
     Response add(@NotNull @Valid final AddWatchlistEntryDTO payload);
