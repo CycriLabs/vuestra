@@ -6,13 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.validation.ConstraintViolation;
@@ -26,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyn
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.InvalidExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportingConfig;
+import com.cycrilabs.vuestra.accounting.core.sync.control.SyncRunGate;
 import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider;
 import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 
@@ -36,10 +32,9 @@ import io.quarkus.logging.Log;
  * time; scheduled and manual runs share the guard. The guard and the result are kept per
  * instance, so the application is expected to run as a single instance.
  * <p>
- * A run executes on a thread of its own, outside of any transaction of its caller, e.g. of a
- * process: the provider is called over the network and must not hold a database transaction
- * open, every rate is saved in a transaction of its own, and a failure must not roll back the
- * caller.
+ * A run executes in the thread of a batch job, outside of any transaction: the provider is
+ * called over the network and must not hold a database transaction open, and every rate is saved
+ * in a transaction of its own.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
@@ -50,9 +45,7 @@ public class ExchangeRateSynchronizer {
     private final ExchangeRateSyncStore store;
     private final Validator validator;
     private final ExchangeRateMapper mapper;
-    private final AtomicBoolean running = new AtomicBoolean();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("exchange-rate-sync").daemon().factory());
+    private final SyncRunGate<ExchangeRateSyncRun> gate = new SyncRunGate<>();
     private volatile ExchangeRateSyncRun current;
 
     /**
@@ -63,7 +56,7 @@ public class ExchangeRateSynchronizer {
     }
 
     public boolean isRunning() {
-        return running.get();
+        return gate.isRunning();
     }
 
     /**
@@ -75,38 +68,82 @@ public class ExchangeRateSynchronizer {
     }
 
     /**
-     * Starts the synchronization of the rates of the date range, both days included, and returns
-     * at once. Failures of the provider or of single rates are logged and reported in the result,
-     * which can be read with {@link #current()}.
+     * Reserves a manual run that a batch job executes later with {@link #run}; the run is
+     * reported as running at once.
      *
-     * @return the state of the started run
+     * @param startDate the first day, included
+     * @param endDate the last day, included
+     * @return the state of the reserved run
+     * @throws com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncUnavailableException
+     *         if the synchronization is disabled
+     * @throws ExchangeRateSyncInProgressException if another run is reserved or in progress
+     */
+    public ExchangeRateSyncDTO reserve(final LocalDate startDate, final LocalDate endDate) {
+        final ExchangeRateProvider provider = providers.require();
+        final ExchangeRateSyncRun run = newRun(ExchangeRateSyncTrigger.MANUAL, provider, startDate,
+                endDate);
+        if (!gate.tryReserve(run)) {
+            throw new ExchangeRateSyncInProgressException();
+        }
+        current = run;
+        return run.snapshot();
+    }
+
+    /**
+     * Ends the reserved run without executing it, e.g. because its batch job was not started.
+     */
+    public void release(final String reason) {
+        gate.takeReserved().ifPresent(run -> {
+            run.abort(reason);
+            log(run.finish(LocalDateTime.now()));
+            gate.exit(run);
+        });
+    }
+
+    /**
+     * Executes a run in the calling thread, which must not be in a transaction, and returns its
+     * result. A manual run takes the reserved run over, if there is one. Failures of the provider
+     * or of single rates are logged and reported in the result.
+     *
+     * @param startDate the first day, included
+     * @param endDate the last day, included
      * @throws com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncUnavailableException
      *         if the synchronization is disabled
      * @throws ExchangeRateSyncInProgressException if another run is in progress
      */
-    public ExchangeRateSyncDTO start(final ExchangeRateSyncTrigger trigger,
-            final LocalDate startDate, final LocalDate endDate) {
-        final ExchangeRateProvider provider = providers.require();
-        if (!running.compareAndSet(false, true)) {
-            throw new ExchangeRateSyncInProgressException();
-        }
-        final ExchangeRateSyncRun run = new ExchangeRateSyncRun(trigger, provider.id(),
-                startDate, endDate, LocalDateTime.now());
-        current = run;
+    public ExchangeRateSyncDTO run(final ExchangeRateSyncTrigger trigger, final LocalDate startDate,
+            final LocalDate endDate) {
+        ExchangeRateSyncRun run = trigger == ExchangeRateSyncTrigger.MANUAL
+                ? gate.takeReserved().orElse(null)
+                : null;
+        final ExchangeRateProvider provider;
         try {
-            executor.execute(() -> execute(run, provider, startDate, endDate));
-        } catch (final RejectedExecutionException e) {
-            run.abort("The synchronization could not be started: " + e.getMessage());
-            run.finish(LocalDateTime.now());
-            running.set(false);
+            provider = providers.require();
+        } catch (final RuntimeException e) {
+            if (run != null) {
+                run.abort(e.getMessage());
+                log(run.finish(LocalDateTime.now()));
+                gate.exit(run);
+            }
             throw e;
         }
+        if (run == null) {
+            final ExchangeRateSyncRun created = newRun(trigger, provider, startDate, endDate);
+            if (!gate.tryEnter(created)) {
+                throw new ExchangeRateSyncInProgressException();
+            }
+            current = created;
+            run = created;
+        }
+        execute(run, provider, startDate, endDate);
         return run.snapshot();
     }
 
-    @PreDestroy
-    void shutdown() {
-        executor.shutdownNow();
+    private ExchangeRateSyncRun newRun(final ExchangeRateSyncTrigger trigger,
+            final ExchangeRateProvider provider,
+            final LocalDate startDate, final LocalDate endDate) {
+        return new ExchangeRateSyncRun(trigger, provider.id(), startDate, endDate,
+                LocalDateTime.now());
     }
 
     @ActivateRequestContext
@@ -122,7 +159,7 @@ public class ExchangeRateSynchronizer {
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
             log(run.finish(LocalDateTime.now()));
-            running.set(false);
+            gate.exit(run);
         }
     }
 

@@ -7,27 +7,46 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
+import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobContext;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.logging.Log;
-import io.quarkus.scheduler.Scheduled;
 
 /**
- * Moves expired scratch notes to the trash. Runs without a user context, so it works on the
- * persistence unit directly instead of using the user-aware repositories.
+ * Batch job that moves expired scratch notes to the trash, by default every 10 minutes. Runs
+ * without a user context, so it works on the persistence unit directly instead of using the
+ * user-aware repositories.
  */
 @ApplicationScoped
-public class NoteExpiryJob {
+public class NoteExpiryJob implements BatchJob {
+    public static final String JOB_NAME = "note-expiry";
+    private static final String DEFAULT_CRON = "0 0/10 * * * ?";
+
     @Inject
     @PersistenceUnit("notes")
     EntityManager entityManager;
 
+    @Override
+    public BatchJobDefinition definition() {
+        return BatchJobDefinition.builder()
+                .jobName(JOB_NAME)
+                .displayName("Note expiry")
+                .description("Moves the expired scratch notes to the trash.")
+                .defaultSchedule(BatchJobDefaultSchedule.builder()
+                        .cronExpression(DEFAULT_CRON)
+                        .timeZone("UTC")
+                        .enabled(true)
+                        .build())
+                .build();
+    }
+
+    @Override
     @Transactional
-    @Scheduled(every = "10m", delayed = "1m",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
-            executeWith = Scheduled.SIMPLE)
-    void expireNotes() {
+    public void execute(final BatchJobContext context) {
         final LocalDateTime now = LocalDateTime.now();
         final int expired = entityManager.createQuery("""
                         UPDATE Note n SET n.status = :deleted, n.updated = :now
@@ -37,6 +56,7 @@ public class NoteExpiryJob {
                 .setParameter("active", NoteStatus.ACTIVE)
                 .setParameter("now", now)
                 .executeUpdate();
+        context.addProcessed(expired);
         if (expired > 0) {
             Log.infof("Moved %d expired note(s) to the trash", Integer.valueOf(expired));
         }

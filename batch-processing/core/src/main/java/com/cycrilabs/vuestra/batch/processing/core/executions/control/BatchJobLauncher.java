@@ -33,6 +33,12 @@ import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry
 @RequiredArgsConstructor
 @ApplicationScoped
 public class BatchJobLauncher {
+    /**
+     * JBeret job property with the {@link BatchExecutionSource} of an execution. Parameter names
+     * start with a letter, so it cannot clash with a parameter.
+     */
+    public static final String SOURCE_PROPERTY = "_source";
+
     private final BatchJobRegistry registry;
     private final BatchExecutionsRepository repository;
     private final JobOperator jobOperator;
@@ -62,6 +68,7 @@ public class BatchJobLauncher {
 
         final Properties properties = new Properties();
         properties.putAll(parameters);
+        properties.setProperty(SOURCE_PROPERTY, origin.source().name());
         final long executionId = ((AbstractJobOperator) jobOperator).start(job, properties);
 
         final BatchExecution execution = new BatchExecution();
@@ -96,7 +103,9 @@ public class BatchJobLauncher {
 
         final long newExecutionId;
         try {
-            newExecutionId = jobOperator.restart(executionId, new Properties());
+            final Properties properties = new Properties();
+            properties.setProperty(SOURCE_PROPERTY, BatchExecutionSource.MANUAL.name());
+            newExecutionId = jobOperator.restart(executionId, properties);
         } catch (final JobExecutionAlreadyCompleteException | JobExecutionNotMostRecentException
                        | JobRestartException e) {
             throw new InvalidBatchRequestException(MessageFormat.format(

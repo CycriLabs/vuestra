@@ -24,9 +24,18 @@ public class DefaultBatchJobParameters implements BatchJobParameters {
         final Map<String, String> map = new LinkedHashMap<>();
         if (properties != null) {
             properties.stringPropertyNames()
+                    .stream()
+                    .filter(name -> !isReserved(name))
                     .forEach(name -> map.put(name, properties.getProperty(name)));
         }
         this.values = Collections.unmodifiableMap(map);
+    }
+
+    /**
+     * Whether a JBeret job property is set by the batch management instead of being a parameter.
+     */
+    public static boolean isReserved(final String name) {
+        return name.startsWith("_");
     }
 
     @Override

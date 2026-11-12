@@ -11,8 +11,6 @@ import io.smallrye.config.WithDefault;
  */
 @ConfigMapping(prefix = "vuestra.accounting.dividends.sync")
 public interface DividendSyncConfig {
-    String CRON_PROPERTY = "vuestra.accounting.dividends.sync.cron";
-    String TIME_ZONE_PROPERTY = "vuestra.accounting.dividends.sync.time-zone";
     /**
      * Daily at 06:00; dividends are declared weeks before they are paid, so a daily run is
      * enough.
@@ -21,8 +19,8 @@ public interface DividendSyncConfig {
     String DEFAULT_TIME_ZONE = "Europe/Berlin";
 
     /**
-     * Quartz cron expression of the scheduled synchronization; {@code off} disables only the
-     * schedule, a synchronization can still be started through the API.
+     * Quartz cron expression of the default schedule of the batch job, created once at its first
+     * start; {@code off} creates it disabled.
      */
     @WithDefault(DEFAULT_CRON)
     String cron();

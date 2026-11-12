@@ -6,13 +6,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
@@ -21,6 +16,7 @@ import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncTrigger;
+import com.cycrilabs.vuestra.accounting.core.sync.control.SyncRunGate;
 import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
 import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
 
@@ -38,7 +34,7 @@ import io.quarkus.logging.Log;
  * request quota of the provider stops it, since further requests would be rejected as well, and
  * leaves the remaining securities to the next run. Every attempt is recorded per security.
  * <p>
- * A run executes on a thread of its own, outside of any transaction of its caller: the provider is
+ * A run executes in the thread of a batch job, outside of any transaction: the provider is
  * called over the network and must not hold a database transaction open, and the earnings of
  * every security are saved in a transaction of their own.
  */
@@ -49,9 +45,7 @@ public class EarningsSynchronizer {
     private final EarningsSyncConfig config;
     private final EarningsEventMapper mapper;
     private final Clock clock;
-    private final AtomicBoolean running = new AtomicBoolean();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("earnings-sync").daemon().factory());
+    private final SyncRunGate<EarningsSyncRun> gate = new SyncRunGate<>();
     private volatile EarningsSyncRun current;
 
     @Inject
@@ -70,7 +64,7 @@ public class EarningsSynchronizer {
     }
 
     public boolean isRunning() {
-        return running.get();
+        return gate.isRunning();
     }
 
     /**
@@ -82,45 +76,80 @@ public class EarningsSynchronizer {
     }
 
     /**
-     * Starts the synchronization of the earnings and returns at once. Failures of the provider
-     * or of single securities are logged and reported in the result, which can be read with
-     * {@link #current()}.
+     * Reserves a manual run that a batch job executes later with {@link #run}; the run is
+     * reported as running at once.
      *
      * @param force whether securities synchronized within the refresh interval are synchronized
      *         as well
-     * @return the state of the started run
+     * @return the state of the reserved run
+     * @throws com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException
+     *         if earnings data is disabled or the provider is not configured
+     * @throws EarningsSyncInProgressException if another run is reserved or in progress
+     */
+    public EarningsSyncDTO reserve(final boolean force) {
+        final EarningsDataProvider provider = providers.require();
+        final EarningsSyncRun run = newRun(EarningsSyncTrigger.MANUAL, provider, force);
+        if (!gate.tryReserve(run)) {
+            throw new EarningsSyncInProgressException();
+        }
+        current = run;
+        return run.snapshot();
+    }
+
+    /**
+     * Ends the reserved run without executing it, e.g. because its batch job was not started.
+     */
+    public void release(final String reason) {
+        gate.takeReserved().ifPresent(run -> {
+            run.abort(reason);
+            log(run.finish(LocalDateTime.now(clock)));
+            gate.exit(run);
+        });
+    }
+
+    /**
+     * Executes a run in the calling thread, which must not be in a transaction, and returns its
+     * result. A manual run takes the reserved run over, if there is one. Failures of the provider
+     * or of single securities are logged and reported in the result.
+     *
+     * @param force whether securities synchronized within the refresh interval are synchronized
+     *         as well
      * @throws com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException
      *         if earnings data is disabled or the provider is not configured
      * @throws EarningsSyncInProgressException if another run is in progress
      */
-    public EarningsSyncDTO start(final EarningsSyncTrigger trigger, final boolean force) {
-        final EarningsDataProvider provider = providers.require();
-        if (!running.compareAndSet(false, true)) {
-            throw new EarningsSyncInProgressException();
-        }
-        final EarningsSyncRun run;
+    public EarningsSyncDTO run(final EarningsSyncTrigger trigger, final boolean force) {
+        EarningsSyncRun run = trigger == EarningsSyncTrigger.MANUAL
+                ? gate.takeReserved().orElse(null)
+                : null;
+        final EarningsDataProvider provider;
         try {
-            run = new EarningsSyncRun(trigger, provider.id(), force, LocalDateTime.now(clock),
-                    toLocal(store.lastSuccessAt()));
+            provider = providers.require();
         } catch (final RuntimeException e) {
-            running.set(false);
+            if (run != null) {
+                run.abort(e.getMessage());
+                log(run.finish(LocalDateTime.now(clock)));
+                gate.exit(run);
+            }
             throw e;
         }
-        current = run;
-        try {
-            executor.execute(() -> execute(run, provider, force));
-        } catch (final RejectedExecutionException e) {
-            run.abort("The synchronization could not be started: " + e.getMessage());
-            run.finish(LocalDateTime.now(clock));
-            running.set(false);
-            throw e;
+        if (run == null) {
+            final EarningsSyncRun created = newRun(trigger, provider, force);
+            if (!gate.tryEnter(created)) {
+                throw new EarningsSyncInProgressException();
+            }
+            current = created;
+            run = created;
         }
+        execute(run, provider, force);
         return run.snapshot();
     }
 
-    @PreDestroy
-    void shutdown() {
-        executor.shutdownNow();
+    private EarningsSyncRun newRun(final EarningsSyncTrigger trigger,
+            final EarningsDataProvider provider,
+            final boolean force) {
+        return new EarningsSyncRun(trigger, provider.id(), force, LocalDateTime.now(clock),
+                toLocal(store.lastSuccessAt()));
     }
 
     @ActivateRequestContext
@@ -133,7 +162,7 @@ public class EarningsSynchronizer {
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
             log(run.finish(LocalDateTime.now(clock)));
-            running.set(false);
+            gate.exit(run);
         }
     }
 

@@ -9,8 +9,6 @@ import io.smallrye.config.WithDefault;
  */
 @ConfigMapping(prefix = "vuestra.accounting.securities.prices.sync")
 public interface SecurityPriceSyncConfig {
-    String CRON_PROPERTY = "vuestra.accounting.securities.prices.sync.cron";
-    String TIME_ZONE_PROPERTY = "vuestra.accounting.securities.prices.sync.time-zone";
     /**
      * Working days at 22:30, after the close of the European and the US exchanges.
      */
@@ -18,8 +16,8 @@ public interface SecurityPriceSyncConfig {
     String DEFAULT_TIME_ZONE = "Europe/Berlin";
 
     /**
-     * Quartz cron expression of the scheduled synchronization; {@code off} disables only the
-     * schedule, a synchronization can still be started through the API.
+     * Quartz cron expression of the default schedule of the batch job, created once at its first
+     * start; {@code off} creates it disabled.
      */
     @WithDefault(DEFAULT_CRON)
     String cron();

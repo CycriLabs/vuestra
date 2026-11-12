@@ -10,8 +10,6 @@ import io.smallrye.config.WithDefault;
 
 @ConfigMapping(prefix = "vuestra.accounting.exchange-rates.sync")
 public interface ExchangeRateSyncConfig {
-    String CRON_PROPERTY = "vuestra.accounting.exchange-rates.sync.cron";
-    String TIME_ZONE_PROPERTY = "vuestra.accounting.exchange-rates.sync.time-zone";
     /**
      * Working days at 17:00, after the ECB published the reference rates of the day.
      */
@@ -26,8 +24,8 @@ public interface ExchangeRateSyncConfig {
     String provider();
 
     /**
-     * Quartz cron expression of the scheduled synchronization; {@code off} disables only the
-     * schedule, a synchronization can still be started through the API.
+     * Quartz cron expression of the default schedule of the batch job, created once at its first
+     * start; {@code off} creates it disabled.
      */
     @WithDefault(DEFAULT_CRON)
     String cron();

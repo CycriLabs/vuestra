@@ -68,6 +68,7 @@ public class BatchExecutionAssembler {
         if (parameters != null) {
             parameters.stringPropertyNames()
                     .stream()
+                    .filter(name -> !DefaultBatchJobParameters.isReserved(name))
                     .sorted()
                     .forEach(name -> values.put(name, parameters.getProperty(name)));
         }

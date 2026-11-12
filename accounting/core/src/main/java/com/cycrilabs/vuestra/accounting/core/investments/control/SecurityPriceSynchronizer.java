@@ -9,13 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 
@@ -29,6 +24,7 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataMapper;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
+import com.cycrilabs.vuestra.accounting.core.sync.control.SyncRunGate;
 import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
 import com.cycrilabs.vuestra.integrations.marketdata.api.entity.SecurityMarketData;
 import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
@@ -47,7 +43,7 @@ import io.quarkus.logging.Log;
  * A failing security does not stop the run; the provider limiting the request rate does, since
  * further requests would be rejected as well. Every attempt is recorded at the security.
  * <p>
- * A run executes on a thread of its own, outside of any transaction of its caller: the provider is
+ * A run executes in the thread of a batch job, outside of any transaction: the provider is
  * called over the network and must not hold a database transaction open, and every price is saved
  * in a transaction of its own.
  */
@@ -57,13 +53,11 @@ public class SecurityPriceSynchronizer {
     private final MarketDataProviders providers;
     private final SecurityPriceSyncStore store;
     private final MarketDataMapper mapper;
-    private final AtomicBoolean running = new AtomicBoolean();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("security-price-sync").daemon().factory());
+    private final SyncRunGate<SecurityPriceSyncRun> gate = new SyncRunGate<>();
     private volatile SecurityPriceSyncRun current;
 
     public boolean isRunning() {
-        return running.get();
+        return gate.isRunning();
     }
 
     /**
@@ -75,43 +69,81 @@ public class SecurityPriceSynchronizer {
     }
 
     /**
-     * Starts the synchronization of the prices and returns at once. Failures of the provider or of
-     * single securities are logged and reported in the result, which can be read with
-     * {@link #current()}.
+     * Reserves a manual run that a batch job executes later with {@link #run}; the run is
+     * reported as running at once.
      *
-     * @param securityIds the securities to synchronize; {@code null} for the securities of all
-     *         {@link SecurityPriceSyncSelection selections}, e.g. the watched ones
-     * @return the state of the started run
+     * @param securityIds the securities to synchronize; {@code null} for all watched ones
+     * @return the state of the reserved run
+     * @throws com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException
+     *         if market data is disabled
+     * @throws SecurityPriceSyncInProgressException if another run is reserved or in progress
+     */
+    public SecurityPriceSyncDTO reserve(final Collection<UUID> securityIds) {
+        final MarketDataProvider provider = providers.require();
+        final SecurityPriceSyncRun run = newRun(SecurityPriceSyncTrigger.MANUAL, provider,
+                securityIds);
+        if (!gate.tryReserve(run)) {
+            throw new SecurityPriceSyncInProgressException();
+        }
+        current = run;
+        return run.snapshot();
+    }
+
+    /**
+     * Ends the reserved run without executing it, e.g. because its batch job was not started.
+     */
+    public void release(final String reason) {
+        gate.takeReserved().ifPresent(run -> {
+            run.abort(reason);
+            log(run.finish(LocalDateTime.now()));
+            gate.exit(run);
+        });
+    }
+
+    /**
+     * Executes a run in the calling thread, which must not be in a transaction, and returns its
+     * result. A manual run takes the reserved run over, if there is one. Failures of the provider
+     * or of single securities are logged and reported in the result.
+     *
+     * @param securityIds the securities to synchronize; {@code null} for all watched ones
      * @throws com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException
      *         if market data is disabled
      * @throws SecurityPriceSyncInProgressException if another run is in progress
      */
-    public SecurityPriceSyncDTO start(final SecurityPriceSyncTrigger trigger,
+    public SecurityPriceSyncDTO run(final SecurityPriceSyncTrigger trigger,
             final Collection<UUID> securityIds) {
-        final MarketDataProvider provider = providers.require();
-        if (!running.compareAndSet(false, true)) {
-            throw new SecurityPriceSyncInProgressException();
-        }
-        final SecurityPriceSyncRun previous = current;
-        final SecurityPriceSyncRun run = new SecurityPriceSyncRun(trigger, provider.id(),
-                LocalDateTime.now(),
-                previous == null ? null : previous.snapshot().getLastSuccessAt());
-        current = run;
-        final Set<UUID> requested = securityIds == null ? null : new LinkedHashSet<>(securityIds);
+        SecurityPriceSyncRun run = trigger == SecurityPriceSyncTrigger.MANUAL
+                ? gate.takeReserved().orElse(null)
+                : null;
+        final MarketDataProvider provider;
         try {
-            executor.execute(() -> execute(run, provider, requested));
-        } catch (final RejectedExecutionException e) {
-            run.abort("The synchronization could not be started: " + e.getMessage());
-            run.finish(LocalDateTime.now());
-            running.set(false);
+            provider = providers.require();
+        } catch (final RuntimeException e) {
+            if (run != null) {
+                run.abort(e.getMessage());
+                log(run.finish(LocalDateTime.now()));
+                gate.exit(run);
+            }
             throw e;
         }
+        if (run == null) {
+            final SecurityPriceSyncRun created = newRun(trigger, provider, securityIds);
+            if (!gate.tryEnter(created)) {
+                throw new SecurityPriceSyncInProgressException();
+            }
+            current = created;
+            run = created;
+        }
+        execute(run, provider, securityIds == null ? null : new LinkedHashSet<>(securityIds));
         return run.snapshot();
     }
 
-    @PreDestroy
-    void shutdown() {
-        executor.shutdownNow();
+    private SecurityPriceSyncRun newRun(final SecurityPriceSyncTrigger trigger,
+            final MarketDataProvider provider,
+            final Collection<UUID> securityIds) {
+        final SecurityPriceSyncRun previous = current;
+        return new SecurityPriceSyncRun(trigger, provider.id(), LocalDateTime.now(),
+                previous == null ? null : previous.snapshot().getLastSuccessAt());
     }
 
     @ActivateRequestContext
@@ -124,7 +156,7 @@ public class SecurityPriceSynchronizer {
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
             log(run.finish(LocalDateTime.now()));
-            running.set(false);
+            gate.exit(run);
         }
     }
 
