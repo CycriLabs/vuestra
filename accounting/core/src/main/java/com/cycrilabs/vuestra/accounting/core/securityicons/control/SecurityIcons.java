@@ -23,6 +23,9 @@ import jakarta.inject.Inject;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityCreated;
+import com.cycrilabs.vuestra.integrations.securityicons.api.boundary.SecurityIconProvider;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIconImage;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIdentifiers;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 import io.quarkus.logging.Log;

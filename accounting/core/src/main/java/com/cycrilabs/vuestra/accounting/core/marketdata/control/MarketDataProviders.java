@@ -8,6 +8,7 @@ import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
 
 /**
  * Selects the configured {@link MarketDataProvider}.

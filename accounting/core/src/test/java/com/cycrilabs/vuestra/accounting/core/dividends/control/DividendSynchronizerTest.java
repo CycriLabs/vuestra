@@ -23,15 +23,16 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendEventDTO;
-import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendStatus;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncFailureDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncTrigger;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.dividends.api.entity.DividendEvent;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 
 class DividendSynchronizerTest {
     private static final Instant NOW = Instant.parse("2026-10-25T06:00:00Z");
@@ -40,7 +41,7 @@ class DividendSynchronizerTest {
     private final InMemoryDividendDataProvider provider = new InMemoryDividendDataProvider();
     private final FakeStore store = new FakeStore();
     private final DividendSynchronizer synchronizer = new DividendSynchronizer(null, store,
-            new FakeConfig(), Clock.fixed(NOW, ZoneOffset.UTC));
+            new FakeConfig(), new DividendEventMapperImpl(), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private DividendSyncDTO synchronize(final boolean force) {
         final DividendSyncRun run = new DividendSyncRun(DividendSyncTrigger.MANUAL,
@@ -49,7 +50,7 @@ class DividendSynchronizerTest {
         return run.finish(STARTED.plusSeconds(5));
     }
 
-    private static DividendEventDTO paid(final String exDate, final String amount) {
+    private static DividendEvent paid(final String exDate, final String amount) {
         final LocalDate date = LocalDate.parse(exDate);
         return event(date, date.plusDays(4), amount, DividendStatus.PAID);
     }
@@ -112,7 +113,7 @@ class DividendSynchronizerTest {
     void recordsAFailingSecurityAndContinuesWithTheOthers() {
         final DividendSyncTarget alv = store.add("ALV", null);
         store.add("IBM", null);
-        provider.failures.put("ALV", new DividendDataUnavailableException("provider down"));
+        provider.failures.put("ALV", new ProviderUnavailableException("provider down"));
         provider.add("IBM", paid("2026-08-10", "1.69"));
 
         final DividendSyncDTO result = synchronize(false);
@@ -132,7 +133,7 @@ class DividendSynchronizerTest {
         final DividendSyncTarget alv = store.add("ALV", null);
         provider.add("ALV", paid("2026-05-07", "15.40"));
         synchronize(false);
-        provider.failures.put("ALV", new DividendDataUnavailableException("provider down"));
+        provider.failures.put("ALV", new ProviderUnavailableException("provider down"));
 
         final DividendSyncDTO result = synchronize(true);
 
@@ -145,7 +146,7 @@ class DividendSynchronizerTest {
         store.add("ALV", null);
         final DividendSyncTarget bmw = store.add("BMW", null);
         store.add("IBM", null);
-        provider.failures.put("BMW", new DividendRateLimitException("25 requests per day"));
+        provider.failures.put("BMW", new ProviderRateLimitException("25 requests per day"));
 
         final DividendSyncDTO result = synchronize(false);
 
@@ -162,7 +163,7 @@ class DividendSynchronizerTest {
     @Test
     void failsIfTheQuotaIsExhaustedAtTheFirstSecurity() {
         store.add("ALV", null);
-        provider.failures.put("ALV", new DividendRateLimitException("25 requests per day"));
+        provider.failures.put("ALV", new ProviderRateLimitException("25 requests per day"));
 
         assertThat(synchronize(false).getStatus()).isEqualTo(DividendSyncStatus.FAILED);
     }

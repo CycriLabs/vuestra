@@ -2,7 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.investments.control;
 
 import java.util.UUID;
 
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 /**
  * Security whose price is synchronized, detached from the database.

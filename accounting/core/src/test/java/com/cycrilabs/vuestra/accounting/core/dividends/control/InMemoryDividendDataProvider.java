@@ -9,7 +9,9 @@ import java.util.Map;
 
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendEventDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendStatus;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.dividends.api.boundary.DividendDataProvider;
+import com.cycrilabs.vuestra.integrations.dividends.api.entity.DividendEvent;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 /**
  * Dividend data provider of tests: answers with the events added per ticker, or fails with the
@@ -17,8 +19,9 @@ import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdenti
  */
 class InMemoryDividendDataProvider implements DividendDataProvider {
     static final String ID = "in-memory";
+    private static final DividendEventMapper MAPPER = new DividendEventMapperImpl();
 
-    final Map<String, List<DividendEventDTO>> events = new HashMap<>();
+    final Map<String, List<DividendEvent>> events = new HashMap<>();
     final Map<String, RuntimeException> failures = new HashMap<>();
     /**
      * Requests as ticker and {@code since} date, in the order they were made.
@@ -26,17 +29,26 @@ class InMemoryDividendDataProvider implements DividendDataProvider {
     final List<Map.Entry<String, LocalDate>> requests = new ArrayList<>();
     boolean available = true;
 
-    static DividendEventDTO event(final LocalDate exDate, final LocalDate paymentDate,
+    static DividendEvent event(final LocalDate exDate, final LocalDate paymentDate,
             final String amountPerShare, final DividendStatus status) {
-        final DividendEventDTO event = new DividendEventDTO();
+        final DividendEvent event = new DividendEvent();
         event.setExDate(exDate);
         event.setPaymentDate(paymentDate);
         event.setAmountPerShare(new BigDecimal(amountPerShare));
-        event.setStatus(status);
+        event.setStatus(com.cycrilabs.vuestra.integrations.dividends.api.entity.DividendStatus
+                .valueOf(status.name()));
         return event;
     }
 
-    InMemoryDividendDataProvider add(final String ticker, final DividendEventDTO event) {
+    /**
+     * The {@link #event} as read by the synchronization.
+     */
+    static DividendEventDTO dto(final LocalDate exDate, final LocalDate paymentDate,
+            final String amountPerShare, final DividendStatus status) {
+        return MAPPER.toDTO(event(exDate, paymentDate, amountPerShare, status));
+    }
+
+    InMemoryDividendDataProvider add(final String ticker, final DividendEvent event) {
         events.computeIfAbsent(ticker, key -> new ArrayList<>()).add(event);
         return this;
     }
@@ -52,7 +64,7 @@ class InMemoryDividendDataProvider implements DividendDataProvider {
     }
 
     @Override
-    public List<DividendEventDTO> dividends(final InstrumentIdentity identity,
+    public List<DividendEvent> dividends(final InstrumentIdentity identity,
             final LocalDate since) {
         requests.add(Map.entry(identity.ticker(), since));
         final RuntimeException failure = failures.get(identity.ticker());

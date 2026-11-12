@@ -3,6 +3,8 @@ package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 import java.util.Optional;
 import java.util.Set;
 
+import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 

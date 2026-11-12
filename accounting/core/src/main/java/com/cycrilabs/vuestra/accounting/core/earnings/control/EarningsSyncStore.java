@@ -20,7 +20,7 @@ import com.cycrilabs.vuestra.accounting.core.earnings.boundary.EarningsRepositor
 import com.cycrilabs.vuestra.accounting.core.earnings.entity.EarningsEvent;
 import com.cycrilabs.vuestra.accounting.core.earnings.entity.EarningsSyncState;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 /**
  * Database access of the earnings synchronization; every call runs in a transaction of its own.

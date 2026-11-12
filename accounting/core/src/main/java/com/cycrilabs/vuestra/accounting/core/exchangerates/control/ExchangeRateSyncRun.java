@@ -11,7 +11,8 @@ import java.util.TreeSet;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
-import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.entity.ExchangeRate;
 
 /**
  * Counts the outcome of a synchronization run. The run is updated by the synchronizing thread
@@ -58,7 +59,7 @@ public final class ExchangeRateSyncRun {
      */
     public synchronized void retrieved(final ExchangeRateProvider.Rates retrieved,
             final LocalDate today, final int maxPublicationGapWeekdays) {
-        final List<SetExchangeRateDTO> rates = retrieved.rates();
+        final List<ExchangeRate> rates = retrieved.rates();
         result.setRetrieved(rates.size());
         final LocalDate latestDate = retrieved.latestDate();
         if (latestDate != null) {

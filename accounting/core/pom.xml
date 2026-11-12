@@ -78,6 +78,26 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>accounting-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>dividends-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>earnings-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>exchange-rates-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>market-data-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>security-icons-api</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.assertj</groupId>

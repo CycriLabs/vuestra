@@ -7,6 +7,8 @@ import jakarta.enterprise.inject.Instance;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.integrations.securityicons.api.boundary.SecurityIconProvider;
+
 /**
  * Selects the configured {@link SecurityIconProvider}.
  */

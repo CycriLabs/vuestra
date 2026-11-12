@@ -30,27 +30,33 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataMapper;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataMapperImpl;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.Instrument;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.Quote;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.SecurityFundamentals;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 
 class SecurityPriceSynchronizerTest {
     private static final LocalDate DAY = LocalDate.of(2026, 10, 16);
     private static final Instant CLOSE = Instant.parse("2026-10-16T15:30:00Z");
     private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 18, 0);
+    private static final MarketDataMapper MAPPER = new MarketDataMapperImpl();
 
     private final FakeProvider provider = new FakeProvider();
     private final FakeStore store = new FakeStore();
     private final SecurityPriceSynchronizer synchronizer =
-            new SecurityPriceSynchronizer(null, store);
+            new SecurityPriceSynchronizer(null, store, MAPPER);
 
-    private static QuoteDTO quote(final String price, final String currency) {
-        final QuoteDTO quote = new QuoteDTO();
+    private static Quote quote(final String price, final String currency) {
+        final Quote quote = new Quote();
         quote.setPrice(new BigDecimal(price));
         quote.setCurrency(currency);
         quote.setPriceDate(DAY);
@@ -59,8 +65,8 @@ class SecurityPriceSynchronizerTest {
         return quote;
     }
 
-    private static SecurityFundamentalsDTO fundamentals(final String trailingPe) {
-        final SecurityFundamentalsDTO fundamentals = new SecurityFundamentalsDTO();
+    private static SecurityFundamentals fundamentals(final String trailingPe) {
+        final SecurityFundamentals fundamentals = new SecurityFundamentals();
         fundamentals.setProvider(FakeProvider.ID);
         fundamentals.setTrailingPe(new BigDecimal(trailingPe));
         fundamentals.setRetrievedAt(CLOSE);
@@ -133,7 +139,7 @@ class SecurityPriceSynchronizerTest {
         final SecurityPriceSyncTarget bmw = store.add(target("BMW"), true);
         final SecurityPriceSyncTarget vow = store.add(target("VOW3"), true);
         provider.failures.put("SAP",
-                new MarketDataUnavailableException("Yahoo Finance is not reachable"));
+                new ProviderUnavailableException("Yahoo Finance is not reachable"));
         provider.quotes.put("VOW3", quote("95.00", "EUR"));
 
         final SecurityPriceSyncDTO result = synchronize(null);
@@ -160,7 +166,7 @@ class SecurityPriceSynchronizerTest {
         store.add(target("BMW"), true);
         store.add(target("VOW3"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
-        provider.failures.put("BMW", new MarketDataRateLimitException(
+        provider.failures.put("BMW", new ProviderRateLimitException(
                 "Yahoo Finance rejected the lookup because of too many requests"));
         provider.quotes.put("VOW3", quote("95.00", "EUR"));
 
@@ -178,7 +184,7 @@ class SecurityPriceSynchronizerTest {
     @Test
     void failsIfTheFirstSecurityIsRateLimited() {
         store.add(target("SAP"), true);
-        provider.failures.put("SAP", new MarketDataRateLimitException("too many requests"));
+        provider.failures.put("SAP", new ProviderRateLimitException("too many requests"));
 
         assertThat(synchronize(null).getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
     }
@@ -264,7 +270,8 @@ class SecurityPriceSynchronizerTest {
         final SecurityPriceSyncTarget sap = target("SAP");
 
         final SetProviderSecurityPriceDTO price =
-                SecurityPriceSynchronizer.toPrice(quote("201.50", "EUR"), sap, "yfinance");
+                SecurityPriceSynchronizer.toPrice(MAPPER.toDTO(quote("201.50", "EUR")), sap,
+                        "yfinance");
 
         assertThat(price.getDate()).isEqualTo(DAY);
         assertThat(price.getPrice()).isEqualByComparingTo("201.50");
@@ -275,8 +282,8 @@ class SecurityPriceSynchronizerTest {
     @Test
     void rejectsQuotesWithoutPositivePriceOrTime() {
         final SecurityPriceSyncTarget sap = target("SAP");
-        final QuoteDTO zero = quote("0", "EUR");
-        final QuoteDTO withoutTime = quote("201.50", "EUR");
+        final QuoteDTO zero = MAPPER.toDTO(quote("0", "EUR"));
+        final QuoteDTO withoutTime = MAPPER.toDTO(quote("201.50", "EUR"));
         withoutTime.setPriceTime(null);
 
         assertThatThrownBy(() -> SecurityPriceSynchronizer.toPrice(zero, sap, "yfinance"))
@@ -297,7 +304,7 @@ class SecurityPriceSynchronizerTest {
     @Test
     void startsARunInTheBackgroundAndKeepsTheLastSuccess() throws InterruptedException {
         final SecurityPriceSynchronizer started =
-                new SecurityPriceSynchronizer(new FakeProviders(provider), store);
+                new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
         final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
         try {
@@ -328,7 +335,7 @@ class SecurityPriceSynchronizerTest {
     @Test
     void rejectsAStartWhileARunIsInProgress() throws InterruptedException {
         final SecurityPriceSynchronizer started =
-                new SecurityPriceSynchronizer(new FakeProviders(provider), store);
+                new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
         store.add(target("SAP"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
         provider.gate = new CountDownLatch(1);
@@ -351,7 +358,7 @@ class SecurityPriceSynchronizerTest {
     @Test
     void startsNoRunIfMarketDataIsDisabled() {
         final SecurityPriceSynchronizer started =
-                new SecurityPriceSynchronizer(new FakeProviders(null), store);
+                new SecurityPriceSynchronizer(new FakeProviders(null), store, MAPPER);
         try {
             assertThatThrownBy(() -> started.start(SecurityPriceSyncTrigger.MANUAL, null))
                     .isInstanceOf(MarketDataUnavailableException.class);
@@ -382,8 +389,8 @@ class SecurityPriceSynchronizerTest {
     private static class FakeProvider implements MarketDataProvider {
         static final String ID = "fake";
 
-        private final Map<String, QuoteDTO> quotes = new HashMap<>();
-        private final Map<String, SecurityFundamentalsDTO> fundamentals = new HashMap<>();
+        private final Map<String, Quote> quotes = new HashMap<>();
+        private final Map<String, SecurityFundamentals> fundamentals = new HashMap<>();
         private final Map<String, RuntimeException> failures = new HashMap<>();
         private final List<String> requested = new ArrayList<>();
         /**
@@ -397,22 +404,22 @@ class SecurityPriceSynchronizerTest {
         }
 
         @Override
-        public List<InstrumentDTO> search(final String query, final int limit) {
+        public List<Instrument> search(final String query, final int limit) {
             return List.of();
         }
 
         @Override
-        public Optional<InstrumentDTO> instrument(final String symbol) {
+        public Optional<Instrument> instrument(final String symbol) {
             return Optional.empty();
         }
 
         @Override
-        public Optional<SecurityFundamentalsDTO> fundamentals(final InstrumentIdentity identity) {
+        public Optional<SecurityFundamentals> fundamentals(final InstrumentIdentity identity) {
             return Optional.ofNullable(fundamentals.get(identity.ticker()));
         }
 
         @Override
-        public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
+        public Optional<Quote> quote(final InstrumentIdentity identity) {
             requested.add(identity.ticker());
             final CountDownLatch latch = gate;
             if (latch != null) {

@@ -18,10 +18,11 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventDTO;
-import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncTrigger;
+import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
 
 import io.quarkus.logging.Log;
 
@@ -46,6 +47,7 @@ public class EarningsSynchronizer {
     private final EarningsProviders providers;
     private final EarningsSyncStore store;
     private final EarningsSyncConfig config;
+    private final EarningsEventMapper mapper;
     private final Clock clock;
     private final AtomicBoolean running = new AtomicBoolean();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
@@ -54,15 +56,16 @@ public class EarningsSynchronizer {
 
     @Inject
     public EarningsSynchronizer(final EarningsProviders providers, final EarningsSyncStore store,
-            final EarningsSyncConfig config) {
-        this(providers, store, config, Clock.systemDefaultZone());
+            final EarningsSyncConfig config, final EarningsEventMapper mapper) {
+        this(providers, store, config, mapper, Clock.systemDefaultZone());
     }
 
     EarningsSynchronizer(final EarningsProviders providers, final EarningsSyncStore store,
-            final EarningsSyncConfig config, final Clock clock) {
+            final EarningsSyncConfig config, final EarningsEventMapper mapper, final Clock clock) {
         this.providers = providers;
         this.store = store;
         this.config = config;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -154,7 +157,7 @@ public class EarningsSynchronizer {
             }
             try {
                 synchronize(run, provider, target, since);
-            } catch (final EarningsRateLimitException e) {
+            } catch (final ProviderRateLimitException e) {
                 final int remaining = targets.size() - i - 1;
                 Log.warnf("Stopped the earnings synchronization at %s: %s", target.ticker(),
                         e.getMessage());
@@ -168,7 +171,7 @@ public class EarningsSynchronizer {
     /**
      * Synchronizes the earnings of a security and records the attempt.
      *
-     * @throws EarningsRateLimitException if the request quota of the provider is exhausted
+     * @throws ProviderRateLimitException if the request quota of the provider is exhausted
      */
     private void synchronize(final EarningsSyncRun run, final EarningsDataProvider provider,
             final EarningsSyncTarget target, final LocalDate since) {
@@ -176,12 +179,13 @@ public class EarningsSynchronizer {
         try {
             final List<EarningsEventDTO> events = provider.earnings(target.identity(), since)
                     .stream()
+                    .map(mapper::toDTO)
                     .filter(EarningsSynchronizer::isValid)
                     .toList();
             final EarningsSyncStore.Saved saved = store.save(target.securityId(), events,
                     provider.id(), attemptedAt);
             run.succeed(saved, toLocal(attemptedAt));
-        } catch (final EarningsRateLimitException e) {
+        } catch (final ProviderRateLimitException e) {
             recordFailure(target, attemptedAt, e.getMessage());
             run.fail(target.securityId(), target.ticker(), e.getMessage());
             throw e;

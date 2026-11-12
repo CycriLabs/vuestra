@@ -9,6 +9,7 @@ import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException;
+import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
 
 /**
  * Selects the configured {@link EarningsDataProvider}.

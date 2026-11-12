@@ -12,7 +12,9 @@ import org.junit.jupiter.api.Test;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendEventDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendStatus;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.dividends.api.boundary.DividendDataProvider;
+import com.cycrilabs.vuestra.integrations.dividends.api.entity.DividendEvent;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 class DividendProvidersTest {
     private final InMemoryDividendDataProvider provider = new InMemoryDividendDataProvider();
@@ -49,15 +51,15 @@ class DividendProvidersTest {
 
     @Test
     void inMemoryProviderAnswersTheEventsSinceTheGivenDay() {
-        final DividendEventDTO old = InMemoryDividendDataProvider.event(
+        final DividendEvent old = InMemoryDividendDataProvider.event(
                 LocalDate.of(2025, 5, 8), LocalDate.of(2025, 5, 12), "13.80",
                 DividendStatus.PAID);
-        final DividendEventDTO recent = InMemoryDividendDataProvider.event(
+        final DividendEvent recent = InMemoryDividendDataProvider.event(
                 LocalDate.of(2026, 5, 7), LocalDate.of(2026, 5, 11), "15.40",
                 DividendStatus.PAID);
         provider.add("ALV", old).add("ALV", recent);
 
-        final List<DividendEventDTO> result = provider.dividends(
+        final List<DividendEvent> result = provider.dividends(
                 new InstrumentIdentity("ALV", "XETR", null), LocalDate.of(2026, 1, 1));
 
         assertThat(result).containsExactly(recent);
@@ -66,7 +68,7 @@ class DividendProvidersTest {
 
     @Test
     void expectedPaymentDateFallsBackToTheExDate() {
-        final DividendEventDTO event = InMemoryDividendDataProvider.event(
+        final DividendEventDTO event = InMemoryDividendDataProvider.dto(
                 LocalDate.of(2026, 5, 7), null, "15.40", DividendStatus.ANNOUNCED);
 
         assertThat(event.expectedPaymentDate()).isEqualTo(LocalDate.of(2026, 5, 7));
@@ -81,7 +83,7 @@ class DividendProvidersTest {
         }
 
         @Override
-        public List<DividendEventDTO> dividends(final InstrumentIdentity identity,
+        public List<DividendEvent> dividends(final InstrumentIdentity identity,
                 final LocalDate since) {
             return List.of();
         }

@@ -8,6 +8,7 @@ import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncUnavailableException;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider;
 
 /**
  * Selects the configured {@link ExchangeRateProvider}.

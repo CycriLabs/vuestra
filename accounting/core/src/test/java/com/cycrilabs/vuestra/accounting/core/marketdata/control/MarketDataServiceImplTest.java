@@ -17,12 +17,16 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.InstrumentDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.Instrument;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.Quote;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.SecurityFundamentals;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 class MarketDataServiceImplTest {
@@ -34,7 +38,7 @@ class MarketDataServiceImplTest {
     private final FakeProviders providers = new FakeProviders(provider);
     private final FakeStore store = new FakeStore();
     private final MarketDataServiceImpl service = new MarketDataServiceImpl(providers,
-            new FakeConfig(), new FakeRepository(security), store,
+            new FakeConfig(), new FakeRepository(security), store, new MarketDataMapperImpl(),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     private static Security security() {
@@ -56,10 +60,18 @@ class MarketDataServiceImplTest {
         return fundamentals;
     }
 
+    private static SecurityFundamentals read(final String trailingPe) {
+        final SecurityFundamentals fundamentals = new SecurityFundamentals();
+        fundamentals.setProvider(FakeProvider.ID);
+        fundamentals.setTrailingPe(new BigDecimal(trailingPe));
+        fundamentals.setRetrievedAt(NOW);
+        return fundamentals;
+    }
+
     @Test
     void servesStoredKeyFiguresYoungerThanTheMaximumAge() throws DataNotFoundException {
         store.stored.put(security.getId(), fundamentals("28.93", NOW.minus(Duration.ofHours(11))));
-        provider.fundamentals = fundamentals("30.00", NOW);
+        provider.fundamentals = read("30.00");
 
         final SecurityFundamentalsDTO result = service.readFundamentals(security.getId());
 
@@ -71,8 +83,7 @@ class MarketDataServiceImplTest {
     @Test
     void readsAndStoresKeyFiguresOlderThanTheMaximumAge() throws DataNotFoundException {
         store.stored.put(security.getId(), fundamentals("28.93", NOW.minus(MAX_AGE)));
-        provider.fundamentals = fundamentals("30.00", NOW);
-        provider.fundamentals.setSecurityId(null);
+        provider.fundamentals = read("30.00");
 
         final SecurityFundamentalsDTO result = service.readFundamentals(security.getId());
 
@@ -83,7 +94,7 @@ class MarketDataServiceImplTest {
 
     @Test
     void readsAndStoresKeyFiguresIfNoneAreStored() throws DataNotFoundException {
-        provider.fundamentals = fundamentals("30.00", NOW);
+        provider.fundamentals = read("30.00");
 
         final SecurityFundamentalsDTO result = service.readFundamentals(security.getId());
 
@@ -95,7 +106,7 @@ class MarketDataServiceImplTest {
     @Test
     void servesStoredKeyFiguresIfTheProviderIsUnavailable() throws DataNotFoundException {
         store.stored.put(security.getId(), fundamentals("28.93", NOW.minus(Duration.ofDays(3))));
-        provider.failure = new MarketDataUnavailableException("Yahoo Finance is not reachable");
+        provider.failure = new ProviderUnavailableException("Yahoo Finance is not reachable");
 
         final SecurityFundamentalsDTO result = service.readFundamentals(security.getId());
 
@@ -114,7 +125,7 @@ class MarketDataServiceImplTest {
 
     @Test
     void failsIfTheProviderIsUnavailableAndNoKeyFiguresAreStored() {
-        provider.failure = new MarketDataUnavailableException("Yahoo Finance is not reachable");
+        provider.failure = new ProviderUnavailableException("Yahoo Finance is not reachable");
 
         assertThatThrownBy(() -> service.readFundamentals(security.getId()))
                 .isInstanceOf(MarketDataUnavailableException.class);
@@ -128,7 +139,7 @@ class MarketDataServiceImplTest {
 
     @Test
     void servesTheReadKeyFiguresIfTheyCannotBeStored() throws DataNotFoundException {
-        provider.fundamentals = fundamentals("30.00", NOW);
+        provider.fundamentals = read("30.00");
         store.saveFailure = new IllegalStateException("database unavailable");
 
         assertThat(service.readFundamentals(security.getId()).getTrailingPe())
@@ -155,7 +166,7 @@ class MarketDataServiceImplTest {
     private static class FakeProvider implements MarketDataProvider {
         static final String ID = "fake";
 
-        private SecurityFundamentalsDTO fundamentals;
+        private SecurityFundamentals fundamentals;
         private RuntimeException failure;
         private int requests;
 
@@ -165,17 +176,17 @@ class MarketDataServiceImplTest {
         }
 
         @Override
-        public List<InstrumentDTO> search(final String query, final int limit) {
+        public List<Instrument> search(final String query, final int limit) {
             return List.of();
         }
 
         @Override
-        public Optional<InstrumentDTO> instrument(final String symbol) {
+        public Optional<Instrument> instrument(final String symbol) {
             return Optional.empty();
         }
 
         @Override
-        public Optional<SecurityFundamentalsDTO> fundamentals(final InstrumentIdentity identity) {
+        public Optional<SecurityFundamentals> fundamentals(final InstrumentIdentity identity) {
             requests++;
             if (failure != null) {
                 throw failure;
@@ -184,7 +195,7 @@ class MarketDataServiceImplTest {
         }
 
         @Override
-        public Optional<QuoteDTO> quote(final InstrumentIdentity identity) {
+        public Optional<Quote> quote(final InstrumentIdentity identity) {
             return Optional.empty();
         }
     }

@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -15,6 +16,9 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavaila
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -30,22 +34,25 @@ public class MarketDataServiceImpl implements MarketDataService {
     private final MarketDataConfig config;
     private final InvestmentsRepository repository;
     private final SecurityFundamentalsStore fundamentalsStore;
+    private final MarketDataMapper mapper;
     private final Clock clock;
 
     @Inject
     public MarketDataServiceImpl(final MarketDataProviders providers,
             final MarketDataConfig config, final InvestmentsRepository repository,
-            final SecurityFundamentalsStore fundamentalsStore) {
-        this(providers, config, repository, fundamentalsStore, Clock.systemUTC());
+            final SecurityFundamentalsStore fundamentalsStore, final MarketDataMapper mapper) {
+        this(providers, config, repository, fundamentalsStore, mapper, Clock.systemUTC());
     }
 
     MarketDataServiceImpl(final MarketDataProviders providers, final MarketDataConfig config,
             final InvestmentsRepository repository,
-            final SecurityFundamentalsStore fundamentalsStore, final Clock clock) {
+            final SecurityFundamentalsStore fundamentalsStore, final MarketDataMapper mapper,
+            final Clock clock) {
         this.providers = providers;
         this.config = config;
         this.repository = repository;
         this.fundamentalsStore = fundamentalsStore;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -55,15 +62,19 @@ public class MarketDataServiceImpl implements MarketDataService {
         final List<InstrumentDTO> data = text.isEmpty()
                 ? List.of()
                 : providers.active()
-                        .map(provider -> provider.search(text, config.searchLimit()))
-                        .orElse(List.of());
+                        .map(provider -> call(() -> provider.search(text, config.searchLimit())))
+                        .orElse(List.of())
+                        .stream()
+                        .map(mapper::toDTO)
+                        .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
 
     @Override
     public InstrumentDTO readInstrument(final String symbol) throws DataNotFoundException {
-        return providers.require()
-                .instrument(symbol.trim())
+        final MarketDataProvider provider = providers.require();
+        return call(() -> provider.instrument(symbol.trim()))
+                .map(mapper::toDTO)
                 .orElseThrow(() -> new DataNotFoundException("No instrument " + symbol
                         + " found"));
     }
@@ -86,7 +97,8 @@ public class MarketDataServiceImpl implements MarketDataService {
                 security.getExchangeOperatingMic(), security.getIsin());
         final Optional<SecurityFundamentalsDTO> live;
         try {
-            live = providers.require().fundamentals(identity);
+            final MarketDataProvider provider = providers.require();
+            live = call(() -> provider.fundamentals(identity)).map(mapper::toDTO);
         } catch (final MarketDataUnavailableException e) {
             if (stored.isPresent()) {
                 Log.warnf("Serving the stored key figures of %s: %s", security.getTicker(),
@@ -105,6 +117,17 @@ public class MarketDataServiceImpl implements MarketDataService {
             Log.errorf(e, "The key figures of %s could not be stored", security.getTicker());
         }
         return fundamentals;
+    }
+
+    /**
+     * Calls the provider and reports its failures as {@link MarketDataUnavailableException}.
+     */
+    private static <T> T call(final Supplier<T> request) {
+        try {
+            return request.get();
+        } catch (final ProviderUnavailableException e) {
+            throw new MarketDataUnavailableException(e.getMessage(), e);
+        }
     }
 
     private boolean isFresh(final SecurityFundamentalsDTO fundamentals, final Instant now) {

@@ -18,6 +18,36 @@
             <artifactId>quarkus-container-image-jib</artifactId>
         </dependency>
 
+        <!-- Providers of the integrations; the services select one by configuration -->
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>dividends-alpha-vantage</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>dividends-eulerpool</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>earnings-alpha-vantage</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>earnings-eulerpool</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>exchange-rates-frankfurter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>market-data-yfinance</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>security-icons-logo-dev</artifactId>
+        </dependency>
+
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>accounting-core</artifactId>
