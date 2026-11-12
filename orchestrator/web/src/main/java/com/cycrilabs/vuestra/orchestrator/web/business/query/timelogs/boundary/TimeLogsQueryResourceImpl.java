@@ -6,12 +6,12 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.timelogs.boundary.TimeLogsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.boundary.TimeLogsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogRequestDTO;
+import com.cycrilabs.vuestra.timelogs.client.rest.logs.entity.TimeLogRequestParamMapper;
 import com.cycrilabs.vuestra.timelogs.client.rest.logs.entity.TimeLogRequestParamsDTO;
 
 @RequiredArgsConstructor
@@ -26,14 +26,10 @@ public class TimeLogsQueryResourceImpl implements TimeLogsQueryResource {
 
     @Override
     public ListDTO<TimeLogDTO> getTimeLogs(final TimeLogRequestParamsDTO queryParams) {
-        return service.getTimeLogs(
-                ListRequestParamMapper.apply(TimeLogRequestDTO.builder(), queryParams)
-                        .businessIdentifier(queryParams.getBusinessIdentifier())
-                        .businessType(queryParams.getBusinessType())
-                        .businessModule(queryParams.getBusinessModule())
-                        .startTime(queryParams.getStartTime())
-                        .endTime(queryParams.getEndTime())
-                        .build());
+        final TimeLogRequestDTO request = TimeLogRequestParamMapper.toRequest(queryParams);
+        // the orchestrator does not filter by user
+        request.setUserId(null);
+        return service.getTimeLogs(request);
     }
 
     @Override

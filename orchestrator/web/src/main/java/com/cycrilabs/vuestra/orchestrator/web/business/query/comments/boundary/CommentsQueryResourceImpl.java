@@ -5,9 +5,8 @@ import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
 
 import com.cycrilabs.vuestra.comments.api.comments.entity.CommentDTO;
-import com.cycrilabs.vuestra.comments.api.comments.entity.CommentRequestDTO;
 import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.comments.boundary.CommentsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -30,13 +29,6 @@ public class CommentsQueryResourceImpl implements CommentsQueryResource {
 
     @Override
     public ListDTO<CommentDTO> read(final CommentRequestParamDTO listRequestParam) {
-        return service.read(
-                ListRequestParamMapper.apply(CommentRequestDTO.builder(), listRequestParam)
-                        .businessType(listRequestParam.getBusinessType())
-                        .businessIdentifier(listRequestParam.getBusinessIdentifier())
-                        .relatedEntityBusinessType(listRequestParam.getRelatedEntityBusinessType())
-                        .relatedEntityBusinessIdentifier(
-                                listRequestParam.getRelatedEntityBusinessIdentifier())
-                        .build());
+        return service.read(CommentRequestParamMapper.toRequest(listRequestParam));
     }
 }

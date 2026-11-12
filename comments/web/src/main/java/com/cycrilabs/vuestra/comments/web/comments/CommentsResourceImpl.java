@@ -12,12 +12,11 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.comments.api.comments.boundary.CommentsService;
 import com.cycrilabs.vuestra.comments.api.comments.entity.CommentDTO;
-import com.cycrilabs.vuestra.comments.api.comments.entity.CommentRequestDTO;
 import com.cycrilabs.vuestra.comments.api.comments.entity.CreateCommentDTO;
 import com.cycrilabs.vuestra.comments.api.comments.entity.UpdateCommentDTO;
 import com.cycrilabs.vuestra.comments.client.rest.comments.boundary.CommentsResource;
 import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.comments.client.rest.comments.entity.CommentRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
@@ -48,15 +47,7 @@ public class CommentsResourceImpl implements CommentsResource {
 
     @Override
     public ListDTO<CommentDTO> read(final CommentRequestParamDTO commentRequestParam) {
-        return controller.read(
-                ListRequestParamMapper.apply(CommentRequestDTO.builder(), commentRequestParam)
-                        .businessIdentifier(commentRequestParam.getBusinessIdentifier())
-                        .businessType(commentRequestParam.getBusinessType())
-                        .relatedEntityBusinessIdentifier(
-                                commentRequestParam.getRelatedEntityBusinessIdentifier())
-                        .relatedEntityBusinessType(
-                                commentRequestParam.getRelatedEntityBusinessType())
-                        .build());
+        return controller.read(CommentRequestParamMapper.toRequest(commentRequestParam));
     }
 
     @Override

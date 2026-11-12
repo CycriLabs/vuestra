@@ -17,14 +17,13 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
-import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentsFilterRequestDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.InvalidStatusTransition;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.boundary.AttachmentsResource;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.AttachmentsFilterParamDTO;
+import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.AttachmentsFilterParamMapper;
 import com.cycrilabs.vuestra.attachments.client.rest.attachments.entity.CreateAttachmentMultipartFormDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -36,22 +35,7 @@ public class AttachmentsResourceImpl implements AttachmentsResource {
 
     @Override
     public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterParamDTO filter) {
-        return controller.find(
-                ListRequestParamMapper.apply(AttachmentsFilterRequestDTO.builder(), filter)
-                        .businessModule(filter.getBusinessModule())
-                        .businessType(filter.getBusinessType())
-                        .businessIdentifier(filter.getBusinessIdentifier())
-                        .status(filter.getStatus())
-                        .excludeDeleted(filter.isExcludeDeleted())
-                        .search(filter.getSearch())
-                        .documentType(filter.getDocumentType())
-                        .tag(filter.getTag())
-                        .fileType(filter.getFileType())
-                        .contentHash(filter.getContentHash())
-                        .folderId(filter.getFolderId())
-                        .unfiled(filter.isUnfiled())
-                        .unclassified(filter.isUnclassified())
-                        .build());
+        return controller.find(AttachmentsFilterParamMapper.toFilter(filter));
     }
 
     @Override

@@ -8,7 +8,6 @@ import jakarta.ws.rs.core.SecurityContext;
 
 import lombok.RequiredArgsConstructor;
 
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.boundary.TimeLogService;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.CreateTimeLogDTO;
@@ -16,6 +15,7 @@ import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogRequestDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.UpdateTimeLogDTO;
 import com.cycrilabs.vuestra.timelogs.client.rest.logs.boundary.TimeLogsResource;
+import com.cycrilabs.vuestra.timelogs.client.rest.logs.entity.TimeLogRequestParamMapper;
 import com.cycrilabs.vuestra.timelogs.client.rest.logs.entity.TimeLogRequestParamsDTO;
 
 /**
@@ -58,33 +58,14 @@ public class TimeLogsResourceImpl implements TimeLogsResource {
 
     @Override
     public ListDTO<TimeLogDTO> getTimeLogs(final TimeLogRequestParamsDTO queryParams) {
-        return timeLogController.getTimeLogs(
-                ListRequestParamMapper.apply(TimeLogRequestDTO.builder(), queryParams)
-                        .userId(queryParams.getUserId())
-                        .businessIdentifier(queryParams.getBusinessIdentifier())
-                        .businessType(queryParams.getBusinessType())
-                        .businessModule(queryParams.getBusinessModule())
-                        .startTime(queryParams.getStartTime())
-                        .endTime(queryParams.getEndTime())
-                        .build()
-        );
+        return timeLogController.getTimeLogs(TimeLogRequestParamMapper.toRequest(queryParams));
     }
 
     @Override
     public ListDTO<TimeLogDTO> getMyTimeLogs(final TimeLogRequestParamsDTO queryParams) {
-        final String userId = getUserId();
-        queryParams.setUserId(userId);
-        return timeLogController.getTimeLogs(
-                ListRequestParamMapper.apply(TimeLogRequestDTO.builder(), queryParams)
-                        .userId(queryParams.getUserId())
-                        .businessIdentifier(queryParams.getBusinessIdentifier())
-                        .businessType(queryParams.getBusinessType())
-                        .businessModule(queryParams.getBusinessModule())
-                        .startTime(queryParams.getStartTime())
-                        .endTime(queryParams.getEndTime())
-                        .build()
-
-        );
+        final TimeLogRequestDTO request = TimeLogRequestParamMapper.toRequest(queryParams);
+        request.setUserId(getUserId());
+        return timeLogController.getTimeLogs(request);
     }
 
     /**

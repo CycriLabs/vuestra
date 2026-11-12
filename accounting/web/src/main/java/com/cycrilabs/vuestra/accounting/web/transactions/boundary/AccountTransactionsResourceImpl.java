@@ -10,18 +10,17 @@ import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
-import com.cycrilabs.vuestra.accounting.api.accounts.entity.DataFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.DataPointDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsDataService;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
-import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.shared.entity.DataFilterParamDTO;
+import com.cycrilabs.vuestra.accounting.client.rest.shared.entity.DataFilterParamMapper;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.boundary.AccountTransactionsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
-import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -46,13 +45,7 @@ public class AccountTransactionsResourceImpl implements AccountTransactionsResou
     public ListDTO<TransactionDTO> readAll(final UUID accountId,
             final TransactionsFilterParamDTO filterParams) {
         return controller.read(accountId,
-                ListRequestParamMapper.apply(TransactionsFilterDTO.builder(), filterParams)
-                        .startDate(filterParams.getStartDate())
-                        .endDate(filterParams.getEndDate())
-                        .category(filterParams.getCategory())
-                        .description(filterParams.getDescription())
-                        .status(filterParams.getStatus())
-                        .build());
+                TransactionsFilterParamMapper.toFilter(filterParams));
     }
 
     @Override
@@ -69,12 +62,7 @@ public class AccountTransactionsResourceImpl implements AccountTransactionsResou
     public ListDTO<DataPointDTO> readData(final UUID accountId,
             final DataFilterParamDTO filterParams) {
         try {
-            return dataController.readData(accountId, DataFilterDTO.builder()
-                    .startDate(filterParams.getStartDate())
-                    .endDate(filterParams.getEndDate())
-                    .desiredDataPoints(filterParams.getDesiredDataPoints())
-                    .build()
-            );
+            return dataController.readData(accountId, DataFilterParamMapper.toFilter(filterParams));
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

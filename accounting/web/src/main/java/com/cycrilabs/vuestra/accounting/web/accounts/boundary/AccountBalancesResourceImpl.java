@@ -8,10 +8,10 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountBalancesService;
-import com.cycrilabs.vuestra.accounting.api.accounts.entity.DataFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.DataPointDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountBalancesResource;
 import com.cycrilabs.vuestra.accounting.client.rest.shared.entity.DataFilterParamDTO;
+import com.cycrilabs.vuestra.accounting.client.rest.shared.entity.DataFilterParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -24,12 +24,7 @@ public class AccountBalancesResourceImpl implements AccountBalancesResource {
     public ListDTO<DataPointDTO> read(final UUID accountId,
             final DataFilterParamDTO filterParams) {
         try {
-            return controller.read(accountId, DataFilterDTO.builder()
-                    .startDate(filterParams.getStartDate())
-                    .endDate(filterParams.getEndDate())
-                    .desiredDataPoints(filterParams.getDesiredDataPoints())
-                    .build()
-            );
+            return controller.read(accountId, DataFilterParamMapper.toFilter(filterParams));
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }
