@@ -29,7 +29,6 @@ import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.sprints.boundary.SprintsRepository;
 import com.cycrilabs.vuestra.projects.core.sprints.entity.Sprint;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
-import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -278,23 +277,12 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
             return;
         }
 
-        final WorkflowState newState = workflow.getStates()
-                .stream()
-                .filter(state -> state.getId().equals(newWorkflowStateId))
-                .findFirst()
-                .orElseThrow(() -> new BadRequestException(
-                        "Workflow state not found in the project's workflow: '"
-                                + newWorkflowStateId + "'"));
-
-        final WorkflowState currentState = entity.getWorkflowState();
-        if (currentState != null && !workflow.isTransitionValid(currentState, newState)) {
-            throw new BadRequestException(MessageFormat.format(
-                    "Invalid state transition from ''{0}'' to ''{1}''. "
-                            + "No valid transition exists for this state change.",
-                    currentState.getName(), newState.getName()));
+        try {
+            entity.setWorkflowState(IssueWorkflowStates.resolveTransition(
+                    entity.getWorkflowState(), newWorkflowStateId, workflow));
+        } catch (final InvalidWorkflowStateException e) {
+            throw new BadRequestException(e.getMessage());
         }
-
-        entity.setWorkflowState(newState);
     }
 
     private void setParentFromId(final Issue entity, final String parentId)

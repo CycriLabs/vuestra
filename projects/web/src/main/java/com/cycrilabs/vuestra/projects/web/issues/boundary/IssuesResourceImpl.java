@@ -5,7 +5,6 @@ import java.util.UUID;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
@@ -13,6 +12,8 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkUpdateIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.boundary.IssuesResource;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
@@ -40,9 +41,13 @@ public class IssuesResourceImpl implements IssuesResource {
     }
 
     @Override
-    public Response bulkDelete(final BulkDeleteIssuesDTO bulkDeleteRequest) {
-        controller.bulkDelete(bulkDeleteRequest);
-        return Response.noContent().build();
+    public BulkIssuesResultDTO bulkUpdate(final BulkUpdateIssuesDTO bulkUpdateRequest) {
+        return controller.bulkUpdate(bulkUpdateRequest);
+    }
+
+    @Override
+    public BulkIssuesResultDTO bulkDelete(final BulkDeleteIssuesDTO bulkDeleteRequest) {
+        return controller.bulkDelete(bulkDeleteRequest);
     }
 
     @Override

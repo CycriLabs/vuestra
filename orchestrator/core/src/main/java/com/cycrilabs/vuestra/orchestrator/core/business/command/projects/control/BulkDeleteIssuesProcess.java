@@ -8,9 +8,11 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
 
 @RequestScoped
-public class BulkDeleteIssuesProcess extends BpmnProcess<BulkDeleteIssuesDTO, String> {
+public class BulkDeleteIssuesProcess
+        extends BpmnProcess<BulkDeleteIssuesDTO, BulkIssuesResultDTO> {
     public static final String BPMN_PROCESS_ID = "bulk-delete-issues";
 
     @Override
@@ -19,8 +21,9 @@ public class BulkDeleteIssuesProcess extends BpmnProcess<BulkDeleteIssuesDTO, St
     }
 
     @Override
-    public String createResponseData(final ProcessInstanceResult processResult) {
+    public BulkIssuesResultDTO createResponseData(final ProcessInstanceResult processResult) {
         final Map<String, Object> variables = processResult.getVariablesAsMap();
-        return String.valueOf(variables.get(ProcessConstants.PROCESS_RESULT));
+        return processVariableConverter.deserialize(variables.get(ProcessConstants.PROCESS_RESULT),
+                BulkIssuesResultDTO.class);
     }
 }

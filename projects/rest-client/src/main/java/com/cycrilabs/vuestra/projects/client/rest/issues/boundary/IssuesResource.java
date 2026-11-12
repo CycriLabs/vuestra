@@ -12,10 +12,11 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
-import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkUpdateIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.client.rest.issues.entity.IssuesRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -45,16 +46,28 @@ public interface IssuesResource {
     IssueDTO read(@PathParam("id") final UUID id);
 
     /**
+     * Change the workflow state and/or assignee of multiple issues, which may belong to different
+     * projects. Issues the change is invalid for are left unchanged and listed as failed with the
+     * reason. Maximum of 1000 issues can be changed in a single request.
+     *
+     * @param bulkUpdateRequest The request containing the issue IDs and the change.
+     * @return The issues that were changed and the ones that failed.
+     */
+    @POST
+    @Path("bulk-update")
+    BulkIssuesResultDTO bulkUpdate(@NotNull @Valid final BulkUpdateIssuesDTO bulkUpdateRequest);
+
+    /**
      * Delete multiple issues. This operation performs a soft delete by marking issues as deleted.
-     * Issues that do not exist are silently ignored. The operation returns a 204 status code on
-     * success. Maximum of 1000 issues can be deleted in a single request.
+     * Issues that do not exist are listed as failed. Maximum of 1000 issues can be deleted in a
+     * single request.
      *
      * @param bulkDeleteRequest The request containing the list of issue IDs to delete.
-     * @return 204 No Content on success.
+     * @return The issues that were deleted and the ones that failed.
      */
     @POST
     @Path("bulk-delete")
-    Response bulkDelete(@NotNull @Valid final BulkDeleteIssuesDTO bulkDeleteRequest);
+    BulkIssuesResultDTO bulkDelete(@NotNull @Valid final BulkDeleteIssuesDTO bulkDeleteRequest);
 
     /**
      * Get all child issues for a given parent issue.

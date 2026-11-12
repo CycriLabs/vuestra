@@ -3,6 +3,8 @@ package com.cycrilabs.vuestra.projects.api.issues.boundary;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkUpdateIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -14,7 +16,16 @@ public interface IssuesService {
 
     IssueDTO read(UUID id) throws DataNotFoundException;
 
-    void bulkDelete(BulkDeleteIssuesDTO bulkDeleteRequest);
+    /**
+     * Changes the workflow state and/or assignee of the issues. Issues the change is invalid for
+     * are left unchanged and reported as failed, the others are changed.
+     */
+    BulkIssuesResultDTO bulkUpdate(BulkUpdateIssuesDTO bulkUpdateRequest);
+
+    /**
+     * Soft deletes the issues. Issues that do not exist (anymore) are reported as failed.
+     */
+    BulkIssuesResultDTO bulkDelete(BulkDeleteIssuesDTO bulkDeleteRequest);
 
     ListDTO<IssueDTO> readChildren(UUID id, PageRequestDTO pageRequest)
             throws DataNotFoundException;
