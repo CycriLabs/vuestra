@@ -11,20 +11,35 @@ import jakarta.ws.rs.core.MediaType;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
+import com.cycrilabs.vuestra.projects.api.issues.entity.BulkUpdateIssuesDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface IssuesCommandResource {
     /**
-     * Delete multiple issues. This operation performs a soft delete by marking issues as deleted.
-     * Issues that do not exist are silently ignored. The operation returns a 204 status code on
-     * success. Maximum of 1000 issues can be deleted in a single request.
+     * Change the workflow state and/or assignee of multiple issues, which may belong to different
+     * projects, in one process. Issues the change is invalid for are left unchanged and listed as
+     * failed with the reason. Maximum of 1000 issues can be changed in a single request.
+     *
+     * @param request The request containing the issue IDs and the change.
+     * @return The issues that were changed and the ones that failed.
+     */
+    @POST
+    @Path("bulk-update")
+    ProcessResponseDTO<BulkIssuesResultDTO> bulkUpdate(
+            @NotNull @Valid final ProcessRequestDTO<BulkUpdateIssuesDTO> request);
+
+    /**
+     * Delete multiple issues in one process. This operation performs a soft delete by marking
+     * issues as deleted. Issues that do not exist are listed as failed. Maximum of 1000 issues can
+     * be deleted in a single request.
      *
      * @param request The request containing the list of issue IDs to delete.
-     * @return 204 No Content on success.
+     * @return The issues that were deleted and the ones that failed.
      */
     @POST
     @Path("bulk-delete")
-    ProcessResponseDTO<String> bulkDelete(
+    ProcessResponseDTO<BulkIssuesResultDTO> bulkDelete(
             @NotNull @Valid final ProcessRequestDTO<BulkDeleteIssuesDTO> request);
 }

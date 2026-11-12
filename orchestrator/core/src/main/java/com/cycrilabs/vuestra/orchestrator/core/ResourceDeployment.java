@@ -127,6 +127,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/projects/update-issue.bpmn")
                 .addClasspathResource("bpmn-7/projects/delete-issue.bpmn")
                 .addClasspathResource("bpmn-7/projects/bulk-delete-issues.bpmn")
+                .addClasspathResource("bpmn-7/projects/bulk-update-issues.bpmn")
                 .addClasspathResource("bpmn-7/projects/create-issue-relationship.bpmn")
                 .addClasspathResource("bpmn-7/projects/delete-issue-relationship.bpmn")
                 .addClasspathResource("bpmn-7/projects/create-issue-comment.bpmn")

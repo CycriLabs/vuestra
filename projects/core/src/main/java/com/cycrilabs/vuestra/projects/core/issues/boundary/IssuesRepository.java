@@ -46,7 +46,7 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class IssuesRepository {
-    private static final int BULK_DELETE_BATCH_SIZE = 500;
+    private static final int FIND_BY_IDS_BATCH_SIZE = 500;
 
     private final ProjectsRepository projectsRepository;
     private final RequestExecutionContext requestExecutionContext;
@@ -314,32 +314,22 @@ public class IssuesRepository {
     }
 
     /**
-     * Performs a bulk soft delete on issues by their business IDs.
-     * Issues that do not exist are silently ignored.
-     * Processes the list in batches to avoid SQL parameter limit issues.
-     *
-     * @param issueIds List of issue business IDs (UUIDs as strings) to delete
+     * Finds the issues, except deleted ones, with the given IDs. Looks them up in batches to stay
+     * below the SQL parameter limit.
      */
-    public void bulkDelete(@NotNull final List<UUID> issueIds) {
-        if (issueIds.isEmpty()) {
-            return;
-        }
-
-        final List<UUID> uuidList = issueIds.stream()
-                .filter(Objects::nonNull)
-                .toList();
-        if (uuidList.isEmpty()) {
-            return;
-        }
-
-        // Process in batches to avoid SQL parameter limits
-        for (int i = 0; i < uuidList.size(); i += BULK_DELETE_BATCH_SIZE) {
-            final int end = Math.min(i + BULK_DELETE_BATCH_SIZE, uuidList.size());
-            final List<UUID> batch = uuidList.subList(i, end);
-            entityManager.createQuery(
-                            "UPDATE Issue i SET i.deleted = true WHERE i.id IN :ids AND i.deleted = false")
+    @NotNull
+    public List<Issue> findAllByIds(@NotNull final Collection<UUID> ids) {
+        final List<UUID> idList = ids.stream().filter(Objects::nonNull).distinct().toList();
+        final List<Issue> issues = new ArrayList<>();
+        for (int i = 0; i < idList.size(); i += FIND_BY_IDS_BATCH_SIZE) {
+            final List<UUID> batch =
+                    idList.subList(i, Math.min(i + FIND_BY_IDS_BATCH_SIZE, idList.size()));
+            issues.addAll(entityManager.createQuery(
+                            "SELECT i FROM Issue i WHERE i.id IN :ids AND i.deleted = false",
+                            Issue.class)
                     .setParameter("ids", batch)
-                    .executeUpdate();
+                    .getResultList());
         }
+        return issues;
     }
 }
