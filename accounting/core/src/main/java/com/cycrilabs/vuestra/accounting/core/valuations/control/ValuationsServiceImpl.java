@@ -73,18 +73,7 @@ public class ValuationsServiceImpl implements ValuationsService {
             throws DataNotFoundException {
         final Valuation valuation = repository.findById(id);
         final LocalDate previousDate = valuation.getDate();
-        if (payload.getDate() != null) {
-            valuation.setDate(payload.getDate());
-        }
-        if (payload.getAmount() != null) {
-            valuation.setAmount(payload.getAmount());
-        }
-        if (payload.getName() != null) {
-            valuation.setName(payload.getName());
-        }
-        if (payload.getNotes() != null) {
-            valuation.setNotes(payload.getNotes());
-        }
+        mapper.patchDTO(payload, valuation);
         balanceSync.recalculate(valuation.getAccountId(),
                 previousDate.isBefore(valuation.getDate()) ? previousDate : valuation.getDate());
     }

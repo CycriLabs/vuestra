@@ -57,7 +57,6 @@ public class AttachmentsServiceImpl implements AttachmentsService {
                                    ? payload.getOriginalName()
                                    : "which?");
         attachment.setSize(payload.getSize() != null ? payload.getSize().longValue() : 100);
-        attachment.setFileType(payload.getMimeType());
         attachment.setDescription(blankToNull(payload.getDescription()));
         attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
         attachment.setContentCreator(attachment.getCreator());
