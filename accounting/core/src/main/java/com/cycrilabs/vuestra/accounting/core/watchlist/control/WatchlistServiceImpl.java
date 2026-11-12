@@ -85,6 +85,11 @@ public class WatchlistServiceImpl implements WatchlistService {
     }
 
     @Override
+    public WatchlistEntryDTO readEntry(final UUID securityId) throws DataNotFoundException {
+        return toDTO(findEntry(securityId));
+    }
+
+    @Override
     public WatchlistEntryDTO add(final AddWatchlistEntryDTO payload)
             throws DataNotFoundException {
         final Security security = investmentsRepository.findSecurity(payload.getSecurityId());

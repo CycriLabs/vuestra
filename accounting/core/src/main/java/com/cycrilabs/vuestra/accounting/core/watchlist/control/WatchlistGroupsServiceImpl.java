@@ -12,6 +12,8 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.watchlist.boundary.WatchlistGroupsService;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.CreateWatchlistGroupDTO;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.DuplicateWatchlistGroupException;
+import com.cycrilabs.vuestra.accounting.api.watchlist.entity.InvalidWatchlistGroupException;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.ReorderWatchlistGroupsDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.UpdateWatchlistGroupDTO;
 import com.cycrilabs.vuestra.accounting.api.watchlist.entity.WatchlistGroupDTO;
@@ -19,12 +21,21 @@ import com.cycrilabs.vuestra.accounting.core.watchlist.boundary.WatchlistReposit
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+// the domain exceptions must not mark a surrounding transaction, e.g. of a process of the
+// orchestrator, for rollback, so they reach the caller instead of a failing commit
 @RequiredArgsConstructor
-@Transactional
+@Transactional(dontRollbackOn = { DuplicateWatchlistGroupException.class,
+        InvalidWatchlistGroupException.class })
 @RequestScoped
 public class WatchlistGroupsServiceImpl implements WatchlistGroupsService {
     private final WatchlistRepository repository;
     private final WatchlistGroupMapper mapper;
+
+    @Override
+    public WatchlistGroupDTO read(final UUID groupId) throws DataNotFoundException {
+        final WatchlistGroup group = find(repository.findGroups(), groupId);
+        return mapper.toDTO(group, repository.countEntriesByGroup().getOrDefault(groupId, 0L));
+    }
 
     @Override
     public WatchlistGroupDTO create(final CreateWatchlistGroupDTO payload) {
