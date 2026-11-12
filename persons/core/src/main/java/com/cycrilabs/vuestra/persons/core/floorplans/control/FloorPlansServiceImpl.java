@@ -94,6 +94,7 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     private final DeskMapper deskMapper;
     private final DeskBookingMapper deskBookingMapper;
     private final FloorPlanClosureMapper floorPlanClosureMapper;
+    private final DeskBookingSettingsMapper deskBookingSettingsMapper;
     private final FloorPlansRepository floorPlansRepository;
     private final DesksRepository desksRepository;
     private final DeskBookingsRepository deskBookingsRepository;
@@ -302,7 +303,8 @@ public class FloorPlansServiceImpl implements FloorPlansService {
     public DeskBookingSettingsDTO readDeskBookingSettings(final UUID organizationId)
             throws DataNotFoundException {
         organizationAccess.requireMember(organizationId);
-        return toDTO(organizationId, deskBookingPolicies.settingsOf(organizationId));
+        return deskBookingSettingsMapper.toDTO(deskBookingPolicies.settingsOf(organizationId),
+                organizationId);
     }
 
     @Override
@@ -312,30 +314,9 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         OrganizationsServiceImpl.requireActive(employment.getOrganization());
         final DeskBookingSettings settings = deskBookingPolicies.settingsOf(organizationId);
         settings.setOrganization(employment.getOrganization());
-        settings.setWindowDays(dto.getWindowDays());
-        settings.setMaxUpcomingBookings(dto.getMaxUpcomingBookings());
-        if (dto.getMaxUpcomingParkingBookings() != null) {
-            settings.setMaxUpcomingParkingBookings(
-                    dto.getMaxUpcomingParkingBookings().intValue());
-        }
-        settings.setCancellationCutoffDays(dto.getCancellationCutoffDays());
-        if (dto.getRoomMaxDurationMinutes() != null) {
-            settings.setRoomMaxDurationMinutes(dto.getRoomMaxDurationMinutes().intValue());
-        }
-        if (dto.getRecurringBookingsEnabled() != null) {
-            settings.setRecurringBookingsEnabled(dto.getRecurringBookingsEnabled().booleanValue());
-        }
-        if (dto.getSeriesHorizonDays() != null) {
-            settings.setSeriesHorizonDays(dto.getSeriesHorizonDays().intValue());
-        }
-        if (dto.getBookerNamesVisible() != null) {
-            settings.setBookerNamesVisible(dto.getBookerNamesVisible().booleanValue());
-        }
-        if (dto.getPresenceReportEnabled() != null) {
-            settings.setPresenceReportEnabled(dto.getPresenceReportEnabled().booleanValue());
-        }
+        deskBookingSettingsMapper.update(dto, settings);
         deskBookingSettingsRepository.save(settings);
-        return toDTO(organizationId, settings);
+        return deskBookingSettingsMapper.toDTO(settings, organizationId);
     }
 
     // Desk Availability
@@ -978,22 +959,6 @@ public class FloorPlansServiceImpl implements FloorPlansService {
         if (capacityPercent != null) {
             floorPlan.setCapacityPercent(capacityPercent.intValue());
         }
-    }
-
-    private static DeskBookingSettingsDTO toDTO(final UUID organizationId,
-            final DeskBookingSettings settings) {
-        final DeskBookingSettingsDTO dto = new DeskBookingSettingsDTO();
-        dto.setOrganizationId(organizationId);
-        dto.setWindowDays(settings.getWindowDays());
-        dto.setMaxUpcomingBookings(settings.getMaxUpcomingBookings());
-        dto.setMaxUpcomingParkingBookings(settings.getMaxUpcomingParkingBookings());
-        dto.setRoomMaxDurationMinutes(settings.getRoomMaxDurationMinutes());
-        dto.setCancellationCutoffDays(settings.getCancellationCutoffDays());
-        dto.setRecurringBookingsEnabled(settings.isRecurringBookingsEnabled());
-        dto.setSeriesHorizonDays(settings.getSeriesHorizonDays());
-        dto.setBookerNamesVisible(settings.isBookerNamesVisible());
-        dto.setPresenceReportEnabled(settings.isPresenceReportEnabled());
-        return dto;
     }
 
     /**

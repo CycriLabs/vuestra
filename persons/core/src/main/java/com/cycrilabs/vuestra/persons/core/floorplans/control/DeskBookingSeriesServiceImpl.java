@@ -65,6 +65,7 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
     public static final String SERIES_HAS_NO_VALID_OCCURRENCE = "SERIES_HAS_NO_VALID_OCCURRENCE";
 
     private final DeskBookingMapper deskBookingMapper;
+    private final DeskBookingSeriesMapper deskBookingSeriesMapper;
     private final DesksRepository desksRepository;
     private final DeskBookingsRepository deskBookingsRepository;
     private final DeskBookingSeriesRepository deskBookingSeriesRepository;
@@ -139,7 +140,7 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
             }
             bookings.add(booking);
         }
-        final DeskBookingSeriesDTO result = toDTO(series, bookings);
+        final DeskBookingSeriesDTO result = deskBookingSeriesMapper.toDTO(series, bookings);
         result.setSkipped(occurrences.stream()
                 .filter(occurrence -> !occurrence.isBookable())
                 .toList());
@@ -149,7 +150,8 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
     @Override
     public DeskBookingSeriesDTO readSeries(final UUID id) throws DataNotFoundException {
         final DeskBookingSeries series = readAccessibleSeries(id);
-        return toDTO(series, deskBookingsRepository.findBySeries(id, null));
+        return deskBookingSeriesMapper.toDTO(series,
+                deskBookingsRepository.findBySeries(id, null));
     }
 
     @Override
@@ -312,32 +314,6 @@ public class DeskBookingSeriesServiceImpl implements DeskBookingSeriesService {
             final List<DeskBooking> bookings) {
         return bookings.stream().collect(Collectors.groupingBy(DeskBooking::getBookingDate,
                 Collectors.mapping(DeskBooking::getSlot, Collectors.toList())));
-    }
-
-    private DeskBookingSeriesDTO toDTO(final DeskBookingSeries series,
-            final List<DeskBooking> occurrences) {
-        final Desk desk = series.getDesk();
-        final DeskBookingSeriesDTO dto = new DeskBookingSeriesDTO();
-        dto.setId(series.getId());
-        dto.setCreated(series.getCreated());
-        dto.setUpdated(series.getUpdated());
-        dto.setOrganizationId(desk.getFloorPlan().getOrganization().getId());
-        dto.setFloorPlanId(desk.getFloorPlan().getId());
-        dto.setFloorPlanName(desk.getFloorPlan().getName());
-        dto.setDeskId(desk.getId());
-        dto.setDeskNumber(desk.getDeskNumber());
-        dto.setDeskType(desk.getType());
-        dto.setSlot(series.getSlot());
-        dto.setStartDate(series.getStartDate());
-        dto.setEndDate(series.getEndDate());
-        dto.setFrequency(series.getFrequency());
-        dto.setInterval(series.getInterval());
-        dto.setWeekdays(series.getWeekdays());
-        dto.setPerson(deskBookingMapper.toPersonDTO(series.getPerson()));
-        dto.setCreatedBy(deskBookingMapper.toPersonDTO(series.getCreatedBy()));
-        dto.setSequence(series.getSequence());
-        dto.setOccurrences(occurrences.stream().map(deskBookingMapper::toDTO).toList());
-        return dto;
     }
 
     private static APIErrorDetailDTO error(final String errorCode, final String source,

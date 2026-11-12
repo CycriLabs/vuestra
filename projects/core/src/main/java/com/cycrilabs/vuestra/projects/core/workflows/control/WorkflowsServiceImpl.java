@@ -65,7 +65,7 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         }
 
         repository.persistWorkflow(entity);
-        return toDTO(entity);
+        return mapper.toDTO(entity);
     }
 
     @Override
@@ -73,7 +73,7 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         final List<WorkflowDTO> workflows =
                 repository.findByFilter(requestParams)
                         .stream()
-                        .map(this::toDTO)
+                        .map(mapper::toDTO)
                         .toList();
         final Long workflowsCount = repository.countByFilter(requestParams);
         return new ListDTO<>(workflows, workflowsCount);
@@ -82,7 +82,7 @@ public class WorkflowsServiceImpl implements WorkflowsService {
     @Override
     public WorkflowDTO read(@NotNull final UUID id) throws DataNotFoundException {
         final Workflow workflow = repository.findById(id);
-        return toDTO(workflow);
+        return mapper.toDTO(workflow);
     }
 
     @Override
@@ -152,16 +152,5 @@ public class WorkflowsServiceImpl implements WorkflowsService {
                 .map(mapper::toDTO)
                 .toList();
         return new ListDTO<>(transitions, Long.valueOf(transitions.size()));
-    }
-
-    private WorkflowDTO toDTO(final Workflow entity) {
-        final WorkflowDTO dto = mapper.toDTO(entity);
-        dto.setStates(entity.getStates().stream().map(mapper::toDTO).toList());
-        final List<WorkflowTransitionDTO> transitions = entity.getTransitions()
-                .stream()
-                .map(mapper::toDTO)
-                .toList();
-        dto.setTransitions(transitions);
-        return dto;
     }
 }
