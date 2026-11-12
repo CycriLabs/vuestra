@@ -34,6 +34,6 @@ public class TimeLogsQueryResourceImpl implements TimeLogsQueryResource {
 
     @Override
     public ListDTO<TimeLogDTO> getMyTimeLogs(final TimeLogRequestParamsDTO queryParams) {
-        return getTimeLogs(queryParams);
+        return service.getMyTimeLogs(TimeLogRequestParamMapper.toRequest(queryParams));
     }
 }
