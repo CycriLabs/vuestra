@@ -1,0 +1,32 @@
+package com.cycrilabs.vuestra.batch.processing.api.jobs.entity;
+
+import java.util.List;
+
+import lombok.Builder;
+import lombok.NonNull;
+import lombok.Singular;
+import lombok.Value;
+
+/**
+ * Describes a batch job of the catalog: its name, texts, parameters and concurrency policy.
+ */
+@Value
+@Builder
+public class BatchJobDefinition {
+    /**
+     * Unique technical name of the job in kebab case, e.g. {@code exchange-rate-sync}. Executions
+     * in the history keep it, so it must not change.
+     */
+    @NonNull
+    String jobName;
+    @NonNull
+    String displayName;
+    String description;
+    @Singular
+    List<BatchJobParameterDefinition> parameters;
+    /**
+     * Whether executions of the job may run at the same time, also when started by different
+     * schedules. Off by default: a start is rejected while an execution of the job is running.
+     */
+    boolean concurrentExecutionAllowed;
+}

@@ -7,6 +7,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.batches.boundary.BatchesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
@@ -33,6 +34,9 @@ public interface QueryResource {
 
     @Path("attachments")
     AttachmentsQueryResource attachments();
+
+    @Path("batches")
+    BatchesQueryResource batches();
 
     @Path("blog")
     BlogQueryResource blog();
