@@ -43,7 +43,8 @@ public class DeskBookingReminderJob {
     @Scheduled(identity = "desk-booking-reminders",
             cron = "${vuestra.orchestrator.desk-booking.reminder.cron:0 0 17 * * ?}",
             timeZone = "${vuestra.orchestrator.desk-booking.reminder.time-zone:Europe/Berlin}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void remind() {
         final LocalDate tomorrow = LocalDate.now(zone).plusDays(1);
         final List<DeskBookingDTO> bookings = deskBookingSystemService.claimReminders(tomorrow);

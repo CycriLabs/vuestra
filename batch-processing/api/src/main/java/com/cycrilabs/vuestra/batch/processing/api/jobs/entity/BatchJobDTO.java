@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.batch.processing.api.jobs.entity;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -25,4 +26,10 @@ public class BatchJobDTO {
      * Newest execution of the job, {@code null} if it never ran.
      */
     private BatchExecutionDTO lastExecution;
+    private int scheduleCount;
+    private int enabledScheduleCount;
+    /**
+     * Earliest next execution of the enabled schedules of the job, {@code null} if none fires.
+     */
+    private Instant nextExecutionAt;
 }

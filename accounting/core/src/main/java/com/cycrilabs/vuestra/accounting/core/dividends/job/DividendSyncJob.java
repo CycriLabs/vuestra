@@ -33,7 +33,8 @@ public class DividendSyncJob {
                     + DividendSyncConfig.DEFAULT_CRON + "}",
             timeZone = "${" + DividendSyncConfig.TIME_ZONE_PROPERTY + ":"
                     + DividendSyncConfig.DEFAULT_TIME_ZONE + "}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void synchronize() {
         try {
             if (providers.active().isEmpty()) {

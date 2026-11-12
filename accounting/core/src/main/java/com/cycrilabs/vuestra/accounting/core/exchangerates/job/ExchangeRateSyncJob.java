@@ -34,7 +34,8 @@ public class ExchangeRateSyncJob {
                     + ExchangeRateSyncConfig.DEFAULT_CRON + "}",
             timeZone = "${" + ExchangeRateSyncConfig.TIME_ZONE_PROPERTY + ":"
                     + ExchangeRateSyncConfig.DEFAULT_TIME_ZONE + "}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void synchronize() {
         try {
             if (providers.active().isEmpty()) {

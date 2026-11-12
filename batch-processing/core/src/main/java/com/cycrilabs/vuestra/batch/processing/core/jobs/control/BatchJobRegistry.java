@@ -43,7 +43,10 @@ public class BatchJobRegistry {
 
     private final Instance<BatchJob> beans;
     private final JobOperator jobOperator;
-    private final Map<String, Entry> jobs = new TreeMap<>();
+    /**
+     * The registered jobs by name, {@code null} until they are registered.
+     */
+    private Map<String, Entry> jobs;
 
     public BatchJobRegistry(final Instance<BatchJob> beans, final JobOperator jobOperator) {
         this.beans = beans;
@@ -51,6 +54,22 @@ public class BatchJobRegistry {
     }
 
     void register(@Observes final StartupEvent event) {
+        jobs();
+    }
+
+    /**
+     * The registered jobs; registers them on first use. That is at startup, unless a Quartz
+     * trigger fires before, since Quartz starts first.
+     */
+    private synchronized Map<String, Entry> jobs() {
+        if (jobs == null) {
+            jobs = registerJobs();
+        }
+        return jobs;
+    }
+
+    private Map<String, Entry> registerJobs() {
+        final Map<String, Entry> registered = new TreeMap<>();
         final AbstractJobOperator operator = (AbstractJobOperator) jobOperator;
         final String applicationName = operator.getBatchEnvironment().getApplicationName();
         for (final BatchJob bean : beans) {
@@ -61,7 +80,7 @@ public class BatchJobRegistry {
                         "Batch job \"{0}\" is invalid: {1}", definition.getJobName(),
                         String.join(" ", errors)));
             }
-            if (jobs.containsKey(definition.getJobName())) {
+            if (registered.containsKey(definition.getJobName())) {
                 throw new IllegalStateException(MessageFormat.format(
                         "Batch job \"{0}\" is defined twice.", definition.getJobName()));
             }
@@ -70,16 +89,18 @@ public class BatchJobRegistry {
             // the application, since the JDBC repository does not store job definitions.
             operator.getJobRepository()
                     .addJob(new ApplicationAndJobName(applicationName, job.getId()), job);
-            jobs.put(definition.getJobName(), new Entry(bean, definition, job));
+            registered.put(definition.getJobName(), new Entry(bean, definition, job));
         }
-        Log.infof("Registered %d batch jobs: %s", Integer.valueOf(jobs.size()), jobs.keySet());
+        Log.infof("Registered %d batch jobs: %s", Integer.valueOf(registered.size()),
+                registered.keySet());
+        return registered;
     }
 
     /**
      * All jobs, sorted by display name.
      */
     public List<BatchJobDefinition> definitions() {
-        return jobs.values()
+        return jobs().values()
                 .stream()
                 .map(Entry::definition)
                 .sorted(Comparator.comparing(BatchJobDefinition::getDisplayName,
@@ -88,11 +109,11 @@ public class BatchJobRegistry {
     }
 
     public Optional<BatchJobDefinition> findDefinition(final String jobName) {
-        return Optional.ofNullable(jobs.get(jobName)).map(Entry::definition);
+        return Optional.ofNullable(jobs().get(jobName)).map(Entry::definition);
     }
 
     public Optional<BatchJob> findJob(final String jobName) {
-        return Optional.ofNullable(jobs.get(jobName)).map(Entry::bean);
+        return Optional.ofNullable(jobs().get(jobName)).map(Entry::bean);
     }
 
     /**
@@ -100,11 +121,11 @@ public class BatchJobRegistry {
      * {@link AbstractJobOperator#start(Job, java.util.Properties, String)}.
      */
     public Optional<Job> findJBeretJob(final String jobName) {
-        return Optional.ofNullable(jobs.get(jobName)).map(Entry::job);
+        return Optional.ofNullable(jobs().get(jobName)).map(Entry::job);
     }
 
     public Collection<String> jobNames() {
-        return jobs.keySet();
+        return jobs().keySet();
     }
 
     private static Job createJob(final String jobName) {

@@ -1,0 +1,54 @@
+package com.cycrilabs.vuestra.batch.processing.core.schedules.control;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
+
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.InvalidBatchJobParametersException;
+
+class BatchSchedulesTest {
+    private static final BatchJobDefinition JOB = BatchJobDefinition.builder()
+            .jobName("sample-job")
+            .displayName("Sample job")
+            .parameter(BatchJobParameterDefinition.builder()
+                    .name("days")
+                    .label("Days")
+                    .type(BatchJobParameterType.INTEGER)
+                    .defaultValue("7")
+                    .build())
+            .parameter(BatchJobParameterDefinition.builder()
+                    .name("dryRun")
+                    .label("Dry run")
+                    .type(BatchJobParameterType.BOOLEAN)
+                    .defaultValue("false")
+                    .schedulable(false)
+                    .build())
+            .build();
+
+    @Test
+    void storesOnlyGivenValuesNormalized() {
+        assertThat(BatchSchedules.storedParameters(JOB, Map.of("days", " 14")))
+                .containsExactly(Map.entry("days", "14"));
+        assertThat(BatchSchedules.storedParameters(JOB, Map.of("days", ""))).isEmpty();
+        assertThat(BatchSchedules.storedParameters(JOB, null)).isEmpty();
+    }
+
+    @Test
+    void rejectsParametersThatCannotBeScheduled() {
+        assertThatThrownBy(() -> BatchSchedules.storedParameters(JOB, Map.of("dryRun", "true")))
+                .isInstanceOf(InvalidBatchJobParametersException.class)
+                .hasMessage("Parameter \"dryRun\" cannot be set for schedules.");
+    }
+
+    @Test
+    void firesWithDefaultsForMissingValues() {
+        assertThat(BatchSchedules.resolveParameters(JOB, Map.of()))
+                .containsExactly(Map.entry("days", "7"), Map.entry("dryRun", "false"));
+    }
+}
