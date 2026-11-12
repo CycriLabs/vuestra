@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.core.securityicons.control;
 
 import java.time.Duration;
 
+import com.cycrilabs.vuestra.integrations.securityicons.api.boundary.SecurityIconProvider;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 

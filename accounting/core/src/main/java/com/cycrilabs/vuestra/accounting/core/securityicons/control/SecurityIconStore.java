@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
 import com.cycrilabs.vuestra.accounting.core.securityicons.boundary.SecurityIconsRepository;
 import com.cycrilabs.vuestra.accounting.core.securityicons.entity.SecurityIcon;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIconImage;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIdentifiers;
 
 /**
  * Stored icons of securities; reading and saving a single icon runs in a transaction of its own,
@@ -23,13 +25,14 @@ import com.cycrilabs.vuestra.accounting.core.securityicons.entity.SecurityIcon;
 @ApplicationScoped
 public class SecurityIconStore {
     private final SecurityIconsRepository repository;
+    private final SecurityIdentifiersMapper mapper;
 
     /**
      * The identifiers of the security; empty if it does not exist.
      */
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public Optional<SecurityIdentifiers> findIdentifiers(final UUID securityId) {
-        return repository.findSecurity(securityId).map(SecurityIdentifiers::of);
+        return repository.findSecurity(securityId).map(mapper::toIdentifiers);
     }
 
     /**

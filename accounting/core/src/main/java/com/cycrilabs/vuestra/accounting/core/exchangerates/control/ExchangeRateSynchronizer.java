@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -25,6 +26,8 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyn
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.InvalidExchangeRateException;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportingConfig;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 
 import io.quarkus.logging.Log;
 
@@ -46,6 +49,7 @@ public class ExchangeRateSynchronizer {
     private final ExchangeRateProviders providers;
     private final ExchangeRateSyncStore store;
     private final Validator validator;
+    private final ExchangeRateMapper mapper;
     private final AtomicBoolean running = new AtomicBoolean();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().name("exchange-rate-sync").daemon().factory());
@@ -110,7 +114,7 @@ public class ExchangeRateSynchronizer {
             final LocalDate startDate, final LocalDate endDate) {
         try {
             synchronize(run, provider, startDate, endDate);
-        } catch (final ExchangeRateProviderException e) {
+        } catch (final ProviderUnavailableException e) {
             Log.errorf(e, "Exchange rates could not be read from %s", provider.id());
             run.abort(e.getMessage());
         } catch (final RuntimeException e) {
@@ -141,7 +145,11 @@ public class ExchangeRateSynchronizer {
         final ExchangeRateProvider.Rates retrieved =
                 provider.rates(baseCurrency, currencies, startDate, endDate);
         run.retrieved(retrieved, LocalDate.now(), config.maxPublicationGapWeekdays());
-        for (final SetExchangeRateDTO rate : retrieved.rates()) {
+        final List<SetExchangeRateDTO> rates = retrieved.rates()
+                .stream()
+                .map(mapper::toDTO)
+                .toList();
+        for (final SetExchangeRateDTO rate : rates) {
             final String violation = validate(rate);
             if (violation != null) {
                 Log.warnf("Skipped the invalid exchange rate %s: %s", describe(rate), violation);

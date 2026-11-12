@@ -25,12 +25,13 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecurityPriceDTO;
-import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.QuoteDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProvider;
+import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataMapper;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityMarketData;
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
+import com.cycrilabs.vuestra.integrations.marketdata.api.entity.SecurityMarketData;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 import io.quarkus.logging.Log;
@@ -55,6 +56,7 @@ import io.quarkus.logging.Log;
 public class SecurityPriceSynchronizer {
     private final MarketDataProviders providers;
     private final SecurityPriceSyncStore store;
+    private final MarketDataMapper mapper;
     private final AtomicBoolean running = new AtomicBoolean();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
             Thread.ofPlatform().name("security-price-sync").daemon().factory());
@@ -147,7 +149,7 @@ public class SecurityPriceSynchronizer {
             final SecurityPriceSyncTarget target = targets.get(i);
             try {
                 synchronize(run, provider, target);
-            } catch (final MarketDataRateLimitException e) {
+            } catch (final ProviderRateLimitException e) {
                 final int remaining = targets.size() - i - 1;
                 Log.warnf("Stopped the security-price synchronization at %s: %s",
                         target.ticker(), e.getMessage());
@@ -161,7 +163,7 @@ public class SecurityPriceSynchronizer {
     /**
      * Synchronizes the price of a security and records the attempt.
      *
-     * @throws MarketDataRateLimitException if the provider limits the request rate
+     * @throws ProviderRateLimitException if the provider limits the request rate
      */
     private void synchronize(final SecurityPriceSyncRun run, final MarketDataProvider provider,
             final SecurityPriceSyncTarget target) {
@@ -170,14 +172,15 @@ public class SecurityPriceSynchronizer {
         try {
             final SecurityMarketData data = provider.marketData(target.identity());
             if (data.fundamentals() != null) {
-                setFundamentals(target, data.fundamentals());
+                setFundamentals(target, mapper.toDTO(data.fundamentals()));
             }
             final QuoteDTO quote = Optional.ofNullable(data.quote())
+                    .map(mapper::toDTO)
                     .orElseThrow(() -> new InvalidQuoteException(
                             provider.id() + " returned no price"));
             store.setPrice(target.securityId(), toPrice(quote, target, provider.id()));
             error = null;
-        } catch (final MarketDataRateLimitException e) {
+        } catch (final ProviderRateLimitException e) {
             record(target, attemptedAt, e.getMessage());
             run.fail(target.securityId(), target.ticker(), e.getMessage());
             throw e;

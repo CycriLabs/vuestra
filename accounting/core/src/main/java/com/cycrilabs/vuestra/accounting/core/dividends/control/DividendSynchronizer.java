@@ -18,10 +18,11 @@ import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendEventDTO;
-import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncTrigger;
+import com.cycrilabs.vuestra.integrations.dividends.api.boundary.DividendDataProvider;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
 
 import io.quarkus.logging.Log;
 
@@ -46,6 +47,7 @@ public class DividendSynchronizer {
     private final DividendProviders providers;
     private final DividendSyncStore store;
     private final DividendSyncConfig config;
+    private final DividendEventMapper mapper;
     private final Clock clock;
     private final AtomicBoolean running = new AtomicBoolean();
     private final ExecutorService executor = Executors.newSingleThreadExecutor(
@@ -54,15 +56,16 @@ public class DividendSynchronizer {
 
     @Inject
     public DividendSynchronizer(final DividendProviders providers, final DividendSyncStore store,
-            final DividendSyncConfig config) {
-        this(providers, store, config, Clock.systemDefaultZone());
+            final DividendSyncConfig config, final DividendEventMapper mapper) {
+        this(providers, store, config, mapper, Clock.systemDefaultZone());
     }
 
     DividendSynchronizer(final DividendProviders providers, final DividendSyncStore store,
-            final DividendSyncConfig config, final Clock clock) {
+            final DividendSyncConfig config, final DividendEventMapper mapper, final Clock clock) {
         this.providers = providers;
         this.store = store;
         this.config = config;
+        this.mapper = mapper;
         this.clock = clock;
     }
 
@@ -154,7 +157,7 @@ public class DividendSynchronizer {
             }
             try {
                 synchronize(run, provider, target, since);
-            } catch (final DividendRateLimitException e) {
+            } catch (final ProviderRateLimitException e) {
                 final int remaining = targets.size() - i - 1;
                 Log.warnf("Stopped the dividend synchronization at %s: %s", target.ticker(),
                         e.getMessage());
@@ -168,7 +171,7 @@ public class DividendSynchronizer {
     /**
      * Synchronizes the dividends of a security and records the attempt.
      *
-     * @throws DividendRateLimitException if the request quota of the provider is exhausted
+     * @throws ProviderRateLimitException if the request quota of the provider is exhausted
      */
     private void synchronize(final DividendSyncRun run, final DividendDataProvider provider,
             final DividendSyncTarget target, final LocalDate since) {
@@ -176,12 +179,13 @@ public class DividendSynchronizer {
         try {
             final List<DividendEventDTO> events = provider.dividends(target.identity(), since)
                     .stream()
+                    .map(mapper::toDTO)
                     .filter(DividendSynchronizer::isValid)
                     .toList();
             final DividendSyncStore.Saved saved = store.save(target.securityId(), events,
                     provider.id(), attemptedAt);
             run.succeed(saved, toLocal(attemptedAt));
-        } catch (final DividendRateLimitException e) {
+        } catch (final ProviderRateLimitException e) {
             recordFailure(target, attemptedAt, e.getMessage());
             run.fail(target.securityId(), target.ticker(), e.getMessage());
             throw e;

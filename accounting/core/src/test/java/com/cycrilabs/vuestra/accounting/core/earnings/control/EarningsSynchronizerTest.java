@@ -24,15 +24,16 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventStatus;
-import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsRateLimitException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncFailureDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncTrigger;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.earnings.api.entity.EarningsEvent;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderRateLimitException;
+import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableException;
 
 class EarningsSynchronizerTest {
     private static final Instant NOW = Instant.parse("2026-10-26T06:30:00Z");
@@ -41,7 +42,7 @@ class EarningsSynchronizerTest {
     private final InMemoryEarningsDataProvider provider = new InMemoryEarningsDataProvider();
     private final FakeStore store = new FakeStore();
     private final EarningsSynchronizer synchronizer = new EarningsSynchronizer(null, store,
-            new FakeConfig(), Clock.fixed(NOW, ZoneOffset.UTC));
+            new FakeConfig(), new EarningsEventMapperImpl(), Clock.fixed(NOW, ZoneOffset.UTC));
 
     private EarningsSyncDTO synchronize(final boolean force) {
         final EarningsSyncRun run = new EarningsSyncRun(EarningsSyncTrigger.MANUAL,
@@ -50,7 +51,7 @@ class EarningsSynchronizerTest {
         return run.finish(STARTED.plusSeconds(5));
     }
 
-    private static EarningsEventDTO reported(final String announced, final String eps) {
+    private static EarningsEvent reported(final String announced, final String eps) {
         final LocalDate date = LocalDate.parse(announced);
         return event(date.minusDays(25), date, eps, eps);
     }
@@ -123,7 +124,7 @@ class EarningsSynchronizerTest {
     void recordsAFailingSecurityAndContinuesWithTheOthers() {
         final EarningsSyncTarget ibm = store.add("IBM", null);
         store.add("SAP", null);
-        provider.failures.put("IBM", new EarningsDataUnavailableException("provider down"));
+        provider.failures.put("IBM", new ProviderUnavailableException("provider down"));
         provider.add("SAP", reported("2026-10-22", "1.78"));
 
         final EarningsSyncDTO result = synchronize(false);
@@ -143,7 +144,7 @@ class EarningsSynchronizerTest {
         final EarningsSyncTarget ibm = store.add("IBM", null);
         provider.add("IBM", reported("2026-10-21", "2.95"));
         synchronize(false);
-        provider.failures.put("IBM", new EarningsDataUnavailableException("provider down"));
+        provider.failures.put("IBM", new ProviderUnavailableException("provider down"));
 
         final EarningsSyncDTO result = synchronize(true);
 
@@ -156,7 +157,7 @@ class EarningsSynchronizerTest {
         store.add("IBM", null);
         final EarningsSyncTarget msft = store.add("MSFT", null);
         store.add("SAP", null);
-        provider.failures.put("MSFT", new EarningsRateLimitException("25 requests per day"));
+        provider.failures.put("MSFT", new ProviderRateLimitException("25 requests per day"));
 
         final EarningsSyncDTO result = synchronize(false);
 
@@ -173,7 +174,7 @@ class EarningsSynchronizerTest {
     @Test
     void failsIfTheQuotaIsExhaustedAtTheFirstSecurity() {
         store.add("IBM", null);
-        provider.failures.put("IBM", new EarningsRateLimitException("25 requests per day"));
+        provider.failures.put("IBM", new ProviderRateLimitException("25 requests per day"));
 
         assertThat(synchronize(false).getStatus()).isEqualTo(EarningsSyncStatus.FAILED);
     }
@@ -181,9 +182,9 @@ class EarningsSynchronizerTest {
     @Test
     void skipsInvalidEvents() {
         final EarningsSyncTarget ibm = store.add("IBM", null);
-        final EarningsEventDTO withoutStatus = reported("2026-07-22", "2.93");
+        final EarningsEvent withoutStatus = reported("2026-07-22", "2.93");
         withoutStatus.setStatus(null);
-        final EarningsEventDTO invalidQuarter = reported("2026-04-22", "1.91");
+        final EarningsEvent invalidQuarter = reported("2026-04-22", "1.91");
         invalidQuarter.setFiscalQuarter(5);
         provider.add("IBM", withoutStatus)
                 .add("IBM", invalidQuarter)

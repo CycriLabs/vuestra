@@ -20,8 +20,8 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SetProviderSecuri
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.SecurityFundamentalsDTO;
 import com.cycrilabs.vuestra.accounting.core.investments.boundary.InvestmentsRepository;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
 import com.cycrilabs.vuestra.accounting.core.marketdata.control.SecurityFundamentalsStore;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**

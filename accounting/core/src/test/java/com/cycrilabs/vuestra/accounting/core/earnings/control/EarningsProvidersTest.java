@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventDTO;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
+import com.cycrilabs.vuestra.integrations.earnings.api.entity.EarningsEvent;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 class EarningsProvidersTest {
     private final InMemoryEarningsDataProvider provider = new InMemoryEarningsDataProvider();
@@ -48,13 +50,13 @@ class EarningsProvidersTest {
 
     @Test
     void inMemoryProviderAnswersTheEventsAnnouncedSinceTheGivenDay() {
-        final EarningsEventDTO old = InMemoryEarningsDataProvider.event(
+        final EarningsEvent old = InMemoryEarningsDataProvider.event(
                 LocalDate.of(2025, 9, 30), LocalDate.of(2025, 10, 22), "2.45", "2.65");
-        final EarningsEventDTO upcoming = InMemoryEarningsDataProvider.event(
+        final EarningsEvent upcoming = InMemoryEarningsDataProvider.event(
                 LocalDate.of(2026, 12, 31), LocalDate.of(2027, 1, 27), "4.31", null);
         provider.add("IBM", old).add("IBM", upcoming);
 
-        final List<EarningsEventDTO> result = provider.earnings(
+        final List<EarningsEvent> result = provider.earnings(
                 new InstrumentIdentity("IBM", "XNYS", null), LocalDate.of(2026, 1, 1));
 
         assertThat(result).containsExactly(upcoming);
@@ -63,7 +65,7 @@ class EarningsProvidersTest {
 
     @Test
     void labelsTheFiscalPeriodIfYearAndQuarterAreKnown() {
-        final EarningsEventDTO event = InMemoryEarningsDataProvider.event(
+        final EarningsEventDTO event = InMemoryEarningsDataProvider.dto(
                 LocalDate.of(2026, 9, 30), LocalDate.of(2026, 10, 21), "2.88", "2.95");
 
         assertThat(event.fiscalPeriod()).isNull();
@@ -80,7 +82,7 @@ class EarningsProvidersTest {
         }
 
         @Override
-        public List<EarningsEventDTO> earnings(final InstrumentIdentity identity,
+        public List<EarningsEvent> earnings(final InstrumentIdentity identity,
                 final LocalDate since) {
             return List.of();
         }

@@ -9,6 +9,7 @@ import jakarta.enterprise.inject.Instance;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendDataUnavailableException;
+import com.cycrilabs.vuestra.integrations.dividends.api.boundary.DividendDataProvider;
 
 /**
  * Selects the configured {@link DividendDataProvider}.

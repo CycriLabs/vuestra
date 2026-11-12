@@ -14,9 +14,9 @@ import org.junit.jupiter.api.Test;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
-import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SetExchangeRateDTO;
-import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProvider.Rates;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSyncPolicy.Decision;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.boundary.ExchangeRateProvider.Rates;
+import com.cycrilabs.vuestra.integrations.exchangerates.api.entity.ExchangeRate;
 
 class ExchangeRateSyncRunTest {
     private static final LocalDate END = LocalDate.of(2026, 10, 16);
@@ -45,9 +45,9 @@ class ExchangeRateSyncRunTest {
         return new Rates(rateList(currencies), END);
     }
 
-    private static List<SetExchangeRateDTO> rateList(final String... currencies) {
+    private static List<ExchangeRate> rateList(final String... currencies) {
         return Stream.of(currencies).map(currency -> {
-            final SetExchangeRateDTO rate = new SetExchangeRateDTO();
+            final ExchangeRate rate = new ExchangeRate();
             rate.setFromCurrency("EUR");
             rate.setToCurrency(currency);
             rate.setDate(END);

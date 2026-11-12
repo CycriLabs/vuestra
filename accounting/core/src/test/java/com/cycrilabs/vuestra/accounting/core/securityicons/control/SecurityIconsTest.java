@@ -18,8 +18,11 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityIconDTO;
-import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
 import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityCreated;
+import com.cycrilabs.vuestra.integrations.securityicons.api.boundary.SecurityIconProvider;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIconImage;
+import com.cycrilabs.vuestra.integrations.securityicons.api.entity.SecurityIdentifiers;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentType;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 class SecurityIconsTest {
@@ -217,7 +220,7 @@ class SecurityIconsTest {
         private final Map<UUID, SecurityIconDTO> icons = new HashMap<>();
 
         FakeStore(final UUID... securities) {
-            super(null);
+            super(null, null);
             this.securities.addAll(List.of(securities));
         }
 
@@ -225,7 +228,7 @@ class SecurityIconsTest {
         public Optional<SecurityIdentifiers> findIdentifiers(final UUID securityId) {
             return securities.contains(securityId)
                    ? Optional.of(new SecurityIdentifiers("SAP", "XETR", "DE0007164600",
-                    AssetSubClass.STOCK))
+                    InstrumentType.STOCK))
                    : Optional.empty();
         }
 

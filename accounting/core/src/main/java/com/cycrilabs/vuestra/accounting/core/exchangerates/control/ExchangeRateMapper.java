@@ -21,4 +21,7 @@ public interface ExchangeRateMapper {
     @Mapping(target = "updated", ignore = true)
     @Mapping(target = "source", ignore = true)
     ExchangeRate fromDTO(final SetExchangeRateDTO payload);
+
+    SetExchangeRateDTO toDTO(
+            final com.cycrilabs.vuestra.integrations.exchangerates.api.entity.ExchangeRate rate);
 }

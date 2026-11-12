@@ -45,7 +45,7 @@ class EarningsMergeTest {
 
     private static EarningsEventDTO event(final LocalDate announcementDate,
             final String estimatedEps, final String reportedEps) {
-        final EarningsEventDTO event = InMemoryEarningsDataProvider.event(PERIOD_END,
+        final EarningsEventDTO event = InMemoryEarningsDataProvider.dto(PERIOD_END,
                 announcementDate, estimatedEps, reportedEps);
         event.setAnnouncementTiming(EarningsAnnouncementTiming.AFTER_MARKET_CLOSE);
         return event;
@@ -192,7 +192,7 @@ class EarningsMergeTest {
     @Test
     void separatesEventsOfOtherQuarters() {
         final EarningsEvent stored = upcoming();
-        final EarningsEventDTO next = InMemoryEarningsDataProvider.event(
+        final EarningsEventDTO next = InMemoryEarningsDataProvider.dto(
                 LocalDate.of(2026, 12, 31), ANNOUNCED.plusDays(20), "4.31", null);
 
         assertThat(EarningsMerge.find(List.of(stored), next)).isEmpty();

@@ -29,6 +29,7 @@
 
     <modules>
         <module>extensions</module>
+        <module>integrations</module>
 
         <module>accounting</module>
         <module>ai-nexus</module>
@@ -208,6 +209,84 @@
                 <version>${project.version}</version>
             </dependency>
             <!-- /Vuestra: Extensions -->
+
+            <!-- Vuestra: Integrations -->
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>integrations-shared</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>alpha-vantage-client</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>eulerpool-client</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>exchange-rates-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>exchange-rates-frankfurter</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>market-data-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>market-data-yfinance</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>security-icons-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>security-icons-logo-dev</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>dividends-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>dividends-alpha-vantage</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>dividends-eulerpool</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>earnings-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>earnings-alpha-vantage</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>earnings-eulerpool</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <!-- /Vuestra: Integrations -->
 
             <!-- Vuestra: Accounting -->
             <dependency>

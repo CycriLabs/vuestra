@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.core.marketdata.control;
 
 import java.time.Duration;
 
+import com.cycrilabs.vuestra.integrations.marketdata.api.boundary.MarketDataProvider;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 

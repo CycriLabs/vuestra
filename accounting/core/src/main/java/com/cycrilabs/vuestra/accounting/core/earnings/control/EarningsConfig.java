@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.earnings.control;
 
+import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 

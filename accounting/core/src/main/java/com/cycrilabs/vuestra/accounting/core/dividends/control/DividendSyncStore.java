@@ -19,7 +19,7 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendEventDTO;
 import com.cycrilabs.vuestra.accounting.core.dividends.boundary.DividendsRepository;
 import com.cycrilabs.vuestra.accounting.core.dividends.entity.DividendSyncState;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 /**
  * Database access of the dividend synchronization; every call runs in a transaction of its own.

@@ -8,8 +8,10 @@ import java.util.List;
 import java.util.Map;
 
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventDTO;
-import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsEventStatus;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdentity;
+import com.cycrilabs.vuestra.integrations.earnings.api.boundary.EarningsDataProvider;
+import com.cycrilabs.vuestra.integrations.earnings.api.entity.EarningsEvent;
+import com.cycrilabs.vuestra.integrations.earnings.api.entity.EarningsEventStatus;
+import com.cycrilabs.vuestra.integrations.shared.entity.InstrumentIdentity;
 
 /**
  * Earnings data provider of tests: answers with the events added per ticker, or fails with the
@@ -17,8 +19,9 @@ import com.cycrilabs.vuestra.accounting.core.marketdata.control.InstrumentIdenti
  */
 class InMemoryEarningsDataProvider implements EarningsDataProvider {
     static final String ID = "in-memory";
+    private static final EarningsEventMapper MAPPER = new EarningsEventMapperImpl();
 
-    final Map<String, List<EarningsEventDTO>> events = new HashMap<>();
+    final Map<String, List<EarningsEvent>> events = new HashMap<>();
     final Map<String, RuntimeException> failures = new HashMap<>();
     /**
      * Requests as ticker and {@code since} date, in the order they were made.
@@ -29,10 +32,10 @@ class InMemoryEarningsDataProvider implements EarningsDataProvider {
     /**
      * A reported event if the reported EPS is given, an upcoming one otherwise.
      */
-    static EarningsEventDTO event(final LocalDate fiscalPeriodEnd,
+    static EarningsEvent event(final LocalDate fiscalPeriodEnd,
             final LocalDate announcementDate, final String estimatedEps,
             final String reportedEps) {
-        final EarningsEventDTO event = new EarningsEventDTO();
+        final EarningsEvent event = new EarningsEvent();
         event.setFiscalPeriodEnd(fiscalPeriodEnd);
         event.setAnnouncementDate(announcementDate);
         event.setEstimatedEps(estimatedEps == null ? null : new BigDecimal(estimatedEps));
@@ -43,7 +46,16 @@ class InMemoryEarningsDataProvider implements EarningsDataProvider {
         return event;
     }
 
-    InMemoryEarningsDataProvider add(final String ticker, final EarningsEventDTO event) {
+    /**
+     * The {@link #event} as read by the synchronization.
+     */
+    static EarningsEventDTO dto(final LocalDate fiscalPeriodEnd,
+            final LocalDate announcementDate, final String estimatedEps,
+            final String reportedEps) {
+        return MAPPER.toDTO(event(fiscalPeriodEnd, announcementDate, estimatedEps, reportedEps));
+    }
+
+    InMemoryEarningsDataProvider add(final String ticker, final EarningsEvent event) {
         events.computeIfAbsent(ticker, key -> new ArrayList<>()).add(event);
         return this;
     }
@@ -59,7 +71,7 @@ class InMemoryEarningsDataProvider implements EarningsDataProvider {
     }
 
     @Override
-    public List<EarningsEventDTO> earnings(final InstrumentIdentity identity,
+    public List<EarningsEvent> earnings(final InstrumentIdentity identity,
             final LocalDate since) {
         requests.add(Map.entry(identity.ticker(), since));
         final RuntimeException failure = failures.get(identity.ticker());

@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.dividends.control;
 
+import com.cycrilabs.vuestra.integrations.dividends.api.boundary.DividendDataProvider;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
