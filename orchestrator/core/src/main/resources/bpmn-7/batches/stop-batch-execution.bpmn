@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_78cbb66" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.40.1" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="Collaboration_7c01088">
+    <bpmn:participant id="Participant_8d3d4fc" name="Stop batch execution" processRef="stop-batch-execution" />
+  </bpmn:collaboration>
+  <bpmn:process id="stop-batch-execution" isExecutable="true">
+    <bpmn:startEvent id="StartEvent_1">
+      <bpmn:outgoing>Flow_15dd783</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sequenceFlow id="Flow_15dd783" sourceRef="StartEvent_1" targetRef="Activity_34a4794" />
+    <bpmn:sequenceFlow id="Flow_2a9af26" sourceRef="Activity_34a4794" targetRef="Activity_871259d" />
+    <bpmn:endEvent id="Event_ee4b8aa">
+      <bpmn:incoming>Flow_cd3a7a2</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_cd3a7a2" sourceRef="Activity_871259d" targetRef="Event_ee4b8aa" />
+    <bpmn:serviceTask id="Activity_34a4794" name="Validate stop" camunda:delegateExpression="#{taskStopBatchExecution}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="validateOnly">true</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_15dd783</bpmn:incoming>
+      <bpmn:outgoing>Flow_2a9af26</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Activity_871259d" name="Stop batch execution" camunda:delegateExpression="#{taskStopBatchExecution}">
+      <bpmn:extensionElements>
+        <camunda:inputOutput>
+          <camunda:inputParameter name="validateOnly">false</camunda:inputParameter>
+        </camunda:inputOutput>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_2a9af26</bpmn:incoming>
+      <bpmn:outgoing>Flow_cd3a7a2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Event_c2e7463">
+      <bpmn:incoming>Flow_43680c7</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_43680c7" sourceRef="Event_5224bae" targetRef="Event_c2e7463" />
+    <bpmn:boundaryEvent id="Event_5224bae" attachedToRef="Activity_34a4794">
+      <bpmn:outgoing>Flow_43680c7</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_faf153b" errorRef="Error_816b480" />
+    </bpmn:boundaryEvent>
+  </bpmn:process>
+  <bpmn:error id="Error_816b480" name="Validation Error" errorCode="VALIDATION_ERROR" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_7c01088">
+      <bpmndi:BPMNShape id="Participant_8d3d4fc_di" bpmnElement="Participant_8d3d4fc" isHorizontal="true">
+        <dc:Bounds x="132" y="55" width="518" height="323" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="StartEvent_1">
+        <dc:Bounds x="182" y="162" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ee4b8aa_di" bpmnElement="Event_ee4b8aa">
+        <dc:Bounds x="592" y="162" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_82i1lr3_di" bpmnElement="Activity_34a4794">
+        <dc:Bounds x="270" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_pe29gd8_di" bpmnElement="Activity_871259d">
+        <dc:Bounds x="430" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_c2e7463_di" bpmnElement="Event_c2e7463">
+        <dc:Bounds x="412" y="282" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_afpk054_di" bpmnElement="Event_5224bae">
+        <dc:Bounds x="322" y="202" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_15dd783_di" bpmnElement="Flow_15dd783">
+        <di:waypoint x="218" y="180" />
+        <di:waypoint x="270" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_2a9af26_di" bpmnElement="Flow_2a9af26">
+        <di:waypoint x="370" y="180" />
+        <di:waypoint x="430" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_cd3a7a2_di" bpmnElement="Flow_cd3a7a2">
+        <di:waypoint x="530" y="180" />
+        <di:waypoint x="592" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_43680c7_di" bpmnElement="Flow_43680c7">
+        <di:waypoint x="340" y="238" />
+        <di:waypoint x="340" y="300" />
+        <di:waypoint x="412" y="300" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

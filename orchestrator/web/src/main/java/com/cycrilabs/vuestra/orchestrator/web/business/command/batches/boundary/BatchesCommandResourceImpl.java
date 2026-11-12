@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
+import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.batches.boundary.BatchesCommandService;
@@ -20,5 +21,17 @@ public class BatchesCommandResourceImpl implements BatchesCommandResource {
     public ProcessResponseDTO<BatchExecutionDTO> start(final String jobName,
             final ProcessRequestDTO<StartBatchJobDTO> request) {
         return BatchErrors.answer(() -> service.start(jobName, request));
+    }
+
+    @Override
+    public ProcessResponseDTO<Void> stop(final long executionId,
+            final ProcessRequestDTO<EmptyDataDTO> request) {
+        return BatchErrors.answer(() -> service.stop(executionId, request));
+    }
+
+    @Override
+    public ProcessResponseDTO<BatchExecutionDTO> restart(final long executionId,
+            final ProcessRequestDTO<EmptyDataDTO> request) {
+        return BatchErrors.answer(() -> service.restart(executionId, request));
     }
 }

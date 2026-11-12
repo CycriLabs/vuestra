@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.web.business.command.batches.boundary
 
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
+import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
@@ -9,6 +10,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseMetadataDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 /**
  * Answers the exceptions the executing task of a batch command passes on: unknown jobs,
@@ -36,6 +38,22 @@ public final class BatchErrors {
                     .entity(errorResponse)
                     .build());
         }
+    }
+
+    /**
+     * Answers an invalid query with 400 and one detail per problem, like the other query errors
+     * of the platform; a single problem becomes the message shown to the user.
+     */
+    public static WebApplicationException badRequest(final InvalidBatchRequestException e) {
+        return new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
+                .entity(APIErrorDTO.builder()
+                        .status(Response.Status.BAD_REQUEST)
+                        .errorCode(InvalidBatchRequestException.ERROR_CODE)
+                        .message(e.getMessage())
+                        .details(e.getDetails())
+                        .build())
+                .type(MediaType.APPLICATION_JSON)
+                .build());
     }
 
     @FunctionalInterface

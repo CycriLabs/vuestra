@@ -6,6 +6,10 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.batch.processing.api.executions.boundary.BatchExecutionsService;
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionsFilterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobsService;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.batches.boundary.BatchesQueryService;
@@ -16,6 +20,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class BatchesQueryServiceImpl implements BatchesQueryService {
     private final BatchJobsService jobsService;
+    private final BatchExecutionsService executionsService;
 
     @Override
     public ListDTO<BatchJobDTO> readJobs() {
@@ -26,5 +31,16 @@ public class BatchesQueryServiceImpl implements BatchesQueryService {
     @Override
     public BatchJobDTO readJob(final String jobName) throws DataNotFoundException {
         return jobsService.read(jobName);
+    }
+
+    @Override
+    public ListDTO<BatchExecutionDTO> readExecutions(final BatchExecutionsFilterDTO filter) {
+        return executionsService.read(filter);
+    }
+
+    @Override
+    public BatchExecutionDetailsDTO readExecution(final long executionId)
+            throws DataNotFoundException {
+        return executionsService.read(executionId);
     }
 }
