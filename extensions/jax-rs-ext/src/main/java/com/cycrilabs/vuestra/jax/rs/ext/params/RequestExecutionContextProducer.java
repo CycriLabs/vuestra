@@ -34,7 +34,13 @@ public class RequestExecutionContextProducer {
     }
 
     private Map<String, String> createQueryParams() {
-        final MultivaluedMap<String, String> queryParams = uriInfo.getQueryParameters();
+        final MultivaluedMap<String, String> queryParams;
+        try {
+            queryParams = uriInfo.getQueryParameters();
+        } catch (final IllegalStateException e) {
+            // no REST request in progress, e.g. in a batch job: the defaults apply
+            return Map.of();
+        }
 
         // Convert MultivaluedMap to a regular Map (taking first value if multiple exist)
         final Map<String, String> params = new HashMap<>();
