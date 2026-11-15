@@ -21,6 +21,7 @@ public class DeskBookingRemindersJob implements BatchJob {
     static final String DEFAULT_CRON = "0 0 17 * * ?";
 
     private final DeskBookingRemindersService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -28,7 +29,7 @@ public class DeskBookingRemindersJob implements BatchJob {
                 .jobName(DeskBookingReminders.JOB_NAME)
                 .displayName("Desk booking reminders")
                 .description("Notifies the bookers of the desks booked for tomorrow.")
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(
+                .defaultSchedule(schedules.defaultSchedule(
                         DeskBookingReminders.JOB_NAME, DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }

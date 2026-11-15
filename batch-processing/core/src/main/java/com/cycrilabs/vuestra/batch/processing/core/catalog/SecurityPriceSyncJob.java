@@ -44,6 +44,7 @@ public class SecurityPriceSyncJob implements BatchJob {
             UUID_PATTERN + "(\\s*,\\s*" + UUID_PATTERN + ")*";
 
     private final SecurityPriceSyncService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -60,7 +61,7 @@ public class SecurityPriceSyncJob implements BatchJob {
                         .type(BatchJobParameterType.STRING)
                         .pattern(UUIDS_PATTERN)
                         .build())
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(SecurityPriceSync.JOB_NAME,
+                .defaultSchedule(schedules.defaultSchedule(SecurityPriceSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }

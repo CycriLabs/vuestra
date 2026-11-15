@@ -31,6 +31,7 @@ public class EarningsSyncJob implements BatchJob {
     static final String DEFAULT_CRON = "0 30 6 * * ?";
 
     private final EarningsSyncService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -47,7 +48,7 @@ public class EarningsSyncJob implements BatchJob {
                         .type(BatchJobParameterType.BOOLEAN)
                         .defaultValue("false")
                         .build())
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(EarningsSync.JOB_NAME,
+                .defaultSchedule(schedules.defaultSchedule(EarningsSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }

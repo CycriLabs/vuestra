@@ -20,6 +20,7 @@ public class NoteExpiryJob implements BatchJob {
     static final String DEFAULT_CRON = "0 0/10 * * * ?";
 
     private final NoteExpiryService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -27,7 +28,7 @@ public class NoteExpiryJob implements BatchJob {
                 .jobName(NoteExpiry.JOB_NAME)
                 .displayName("Note expiry")
                 .description("Moves the expired scratch notes to the trash.")
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(NoteExpiry.JOB_NAME,
+                .defaultSchedule(schedules.defaultSchedule(NoteExpiry.JOB_NAME,
                         DEFAULT_CRON, "UTC"))
                 .build();
     }

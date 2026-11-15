@@ -31,6 +31,7 @@ public class DividendSyncJob implements BatchJob {
     static final String DEFAULT_CRON = "0 0 6 * * ?";
 
     private final DividendSyncService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -47,7 +48,7 @@ public class DividendSyncJob implements BatchJob {
                         .type(BatchJobParameterType.BOOLEAN)
                         .defaultValue("false")
                         .build())
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(DividendSync.JOB_NAME,
+                .defaultSchedule(schedules.defaultSchedule(DividendSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }

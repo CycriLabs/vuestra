@@ -33,6 +33,7 @@ public class ExchangeRateSyncJob implements BatchJob {
     static final String DEFAULT_CRON = "0 0 17 ? * MON-FRI";
 
     private final ExchangeRateSyncService service;
+    private final CatalogJobSchedules schedules;
 
     @Override
     public BatchJobDefinition definition() {
@@ -56,7 +57,7 @@ public class ExchangeRateSyncJob implements BatchJob {
                         .type(BatchJobParameterType.DATE)
                         .schedulable(false)
                         .build())
-                .defaultSchedule(CatalogJobSchedules.defaultSchedule(ExchangeRateSync.JOB_NAME,
+                .defaultSchedule(schedules.defaultSchedule(ExchangeRateSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }

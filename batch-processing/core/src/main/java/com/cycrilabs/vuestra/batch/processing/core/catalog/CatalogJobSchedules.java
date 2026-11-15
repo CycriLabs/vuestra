@@ -1,28 +1,30 @@
 package com.cycrilabs.vuestra.batch.processing.core.catalog;
 
-import org.eclipse.microprofile.config.Config;
-import org.eclipse.microprofile.config.ConfigProvider;
+import java.util.Optional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+
+import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.core.shared.control.BatchProcessingConfig;
 
 /**
- * Reads the default schedule of a catalog job from {@code vuestra.batch-processing.jobs.<job>.cron}
- * and {@code .time-zone}; {@code off} as cron expression creates the schedule disabled.
+ * The default schedules of the catalog jobs, configurable with
+ * {@code vuestra.batch-processing.jobs.<job>.cron} and {@code .time-zone}; {@code off} as cron
+ * expression creates the schedule disabled.
  */
-final class CatalogJobSchedules {
-    private static final String PREFIX = "vuestra.batch-processing.jobs.";
+@RequiredArgsConstructor
+@ApplicationScoped
+public class CatalogJobSchedules {
+    private final BatchProcessingConfig config;
 
-    private CatalogJobSchedules() {
-    }
-
-    static BatchJobDefaultSchedule defaultSchedule(final String jobName, final String defaultCron,
+    BatchJobDefaultSchedule defaultSchedule(final String jobName, final String defaultCron,
             final String defaultTimeZone) {
-        final Config config = ConfigProvider.getConfig();
-        final String cron = config.getOptionalValue(PREFIX + jobName + ".cron", String.class)
-                .orElse(defaultCron);
-        final String timeZone = config
-                .getOptionalValue(PREFIX + jobName + ".time-zone", String.class)
-                .orElse(defaultTimeZone);
-        return BatchJobDefaultSchedule.of(cron, defaultCron, timeZone);
+        final Optional<BatchProcessingConfig.Job> job =
+                Optional.ofNullable(config.jobs().get(jobName));
+        return BatchJobDefaultSchedule.of(
+                job.flatMap(BatchProcessingConfig.Job::cron).orElse(defaultCron), defaultCron,
+                job.flatMap(BatchProcessingConfig.Job::timeZone).orElse(defaultTimeZone));
     }
 }
