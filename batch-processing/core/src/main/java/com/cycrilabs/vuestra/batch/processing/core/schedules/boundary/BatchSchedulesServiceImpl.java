@@ -181,7 +181,7 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
      * @return the parameter values to store
      * @throws InvalidBatchRequestException with one detail per problem
      */
-    private static Map<String, String> check(final UpdateBatchScheduleDTO request,
+    private static Map<String, Object> check(final UpdateBatchScheduleDTO request,
             final String jobName, final Optional<BatchJobDefinition> job) {
         final List<APIErrorDetailDTO> errors = new ArrayList<>();
         if (request.getName() == null || request.getName().isBlank()) {
@@ -201,7 +201,7 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
         }
         errors.addAll(BatchScheduleCron.validate(request.getCronExpression(),
                 request.getTimeZone()));
-        Map<String, String> parameters = Map.of();
+        Map<String, Object> parameters = Map.of();
         if (job.isPresent()) {
             try {
                 parameters = BatchSchedules.storedParameters(job.get(), request.getParameters());
@@ -216,7 +216,7 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
     }
 
     private static void apply(final BatchSchedule schedule, final UpdateBatchScheduleDTO request,
-            final Map<String, String> parameters) {
+            final Map<String, Object> parameters) {
         schedule.setName(request.getName().strip());
         schedule.setCronExpression(request.getCronExpression().strip());
         schedule.setTimeZone(request.getTimeZone().strip());

@@ -25,8 +25,9 @@ public class UpdateBatchScheduleDTO {
     private String timeZone;
     private boolean enabled;
     /**
-     * Values of the parameters that can be set in schedules, by parameter name; missing or blank
-     * values get the default of the parameter when the schedule fires.
+     * Values of the parameters that can be set in schedules, by parameter key, typed like
+     * property values; missing or empty values get the default of the parameter when the
+     * schedule fires.
      */
-    private Map<String, String> parameters = new HashMap<>();
+    private Map<String, Object> parameters = new HashMap<>();
 }

@@ -80,6 +80,9 @@ public class BatchJobRegistry {
                         "Batch job \"{0}\" is invalid: {1}", definition.getJobName(),
                         String.join(" ", errors)));
             }
+            for (int i = 0; i < definition.getParameters().size(); i++) {
+                definition.getParameters().get(i).setPosition(i);
+            }
             if (registered.containsKey(definition.getJobName())) {
                 throw new IllegalStateException(MessageFormat.format(
                         "Batch job \"{0}\" is defined twice.", definition.getJobName()));

@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.experimental.SuperBuilder;
 
 /**
  * Definition of a user-defined property. Type-specific settings are only set for their types:
@@ -13,6 +15,8 @@ import lombok.Setter;
  */
 @Getter
 @Setter
+@SuperBuilder
+@NoArgsConstructor
 public class PropertyDefinitionDTO {
     /**
      * Identifies the property and its values; the slug of the name at creation, never changed.

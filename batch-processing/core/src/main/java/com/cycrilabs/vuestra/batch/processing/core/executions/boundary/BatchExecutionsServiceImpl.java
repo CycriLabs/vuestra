@@ -17,13 +17,13 @@ import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecuti
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionsFilterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository.ExecutionRow;
 import com.cycrilabs.vuestra.batch.processing.core.executions.control.BatchExecutionAssembler;
 import com.cycrilabs.vuestra.batch.processing.core.executions.control.BatchJobLauncher;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameterValues;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -52,7 +52,8 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
     public BatchExecutionDTO start(final String jobName, final StartBatchJobDTO request)
             throws DataNotFoundException {
         final BatchJobDefinition definition = findDefinition(jobName);
-        final Map<String, String> parameters = resolveParameters(definition, request);
+        final Map<String, String> parameters = BatchJobParameterValues.toJobParameters(
+                resolveParameters(definition, request));
         final long executionId = launcher.start(jobName, parameters,
                 BatchJobLauncher.Origin.manual(authenticatedUser.getPreferredUsername()));
         return readSummary(executionId);
@@ -151,10 +152,10 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
                         MessageFormat.format("No batch job \"{0}\" found.", jobName)));
     }
 
-    private static Map<String, String> resolveParameters(final BatchJobDefinition definition,
+    private static Map<String, Object> resolveParameters(final BatchJobDefinition definition,
             final StartBatchJobDTO request) {
         return BatchJobParameterValues.resolve(definition,
                 request == null ? null : request.getParameters(),
-                BatchJobParameterDefinition::isManuallyChangeable, MANUAL_EXECUTIONS);
+                BatchJobParameterDTO::isManuallyChangeable, MANUAL_EXECUTIONS);
     }
 }
