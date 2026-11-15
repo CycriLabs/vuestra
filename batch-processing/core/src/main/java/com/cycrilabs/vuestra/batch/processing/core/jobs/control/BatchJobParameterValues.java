@@ -15,8 +15,8 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.InvalidBatchJobParametersException;

@@ -22,8 +22,8 @@ import org.jberet.repository.ApplicationAndJobName;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 
 /**
  * The jobs of the batch catalog: every {@link BatchJob} bean. At startup, each job is checked and

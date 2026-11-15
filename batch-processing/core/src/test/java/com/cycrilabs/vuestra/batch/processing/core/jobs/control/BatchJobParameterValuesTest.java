@@ -7,8 +7,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.InvalidBatchJobParametersException;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;

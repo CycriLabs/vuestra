@@ -1,11 +1,12 @@
-package com.cycrilabs.vuestra.batch.processing.api.jobs.boundary;
+package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 
 /**
- * A job of the batch catalog. Modules declare their jobs as CDI beans implementing this
- * interface, next to the implementation of the job; batch-processing runs them with JBeret, so the
- * implementation needs no knowledge of the batch runtime.
+ * A job of the batch catalog, declared as a CDI bean of batch-processing. The domains know nothing
+ * of jobs: a job only calls the service of its domain that does the work, through the api of the
+ * domain, and reports the result as statistics. batch-processing runs the jobs with JBeret, so a
+ * job needs no knowledge of the batch runtime.
  * <p>
  * A job runs on a thread of the batch runtime, without a user and outside of any transaction of
  * the caller that started it. A request context is active while it runs.

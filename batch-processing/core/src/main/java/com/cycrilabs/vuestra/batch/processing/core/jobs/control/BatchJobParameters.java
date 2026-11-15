@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.batch.processing.api.jobs.boundary;
+package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 
 import java.math.BigDecimal;
 import java.time.Instant;

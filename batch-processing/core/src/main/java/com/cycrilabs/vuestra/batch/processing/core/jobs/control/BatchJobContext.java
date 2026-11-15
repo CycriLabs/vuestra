@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.batch.processing.api.jobs.boundary;
+package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 
 /**
  * The running execution of a {@link BatchJob}: its validated parameters and the business-level
