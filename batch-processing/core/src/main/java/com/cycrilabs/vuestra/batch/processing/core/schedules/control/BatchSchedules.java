@@ -3,8 +3,8 @@ package com.cycrilabs.vuestra.batch.processing.core.schedules.control;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.InvalidBatchJobParametersException;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameterValues;
 

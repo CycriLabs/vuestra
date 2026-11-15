@@ -16,13 +16,13 @@ import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecuti
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionsFilterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository.ExecutionRow;
 import com.cycrilabs.vuestra.batch.processing.core.executions.control.BatchExecutionAssembler;
 import com.cycrilabs.vuestra.batch.processing.core.executions.control.BatchJobLauncher;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameterValues;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;

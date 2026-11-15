@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.batch.processing.api.jobs.entity;
+package com.cycrilabs.vuestra.batch.processing.core.jobs.entity;
 
 import java.util.List;
 
@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.NonNull;
 import lombok.Singular;
 import lombok.Value;
+
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 
 /**
  * Describes an input parameter of a batch job. Started executions get only parameters that are
