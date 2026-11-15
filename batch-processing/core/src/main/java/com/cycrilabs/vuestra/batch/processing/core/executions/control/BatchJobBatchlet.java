@@ -14,7 +14,7 @@ import jakarta.inject.Named;
 import io.quarkus.arc.Unremovable;
 import io.quarkus.logging.Log;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
 
 /**
