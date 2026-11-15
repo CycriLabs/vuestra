@@ -4,6 +4,7 @@ import jakarta.ws.rs.Path;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.batches.boundary.BatchesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.documents.boundary.DocumentsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.floorplans.boundary.CalendarFeedCommandResource;
@@ -40,6 +41,9 @@ public interface CommandResource {
 
     @Path("documents")
     DocumentsCommandResource documents();
+
+    @Path("batches")
+    BatchesCommandResource batches();
 
     @Path("blog")
     BlogCommandResource blog();

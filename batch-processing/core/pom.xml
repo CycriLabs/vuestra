@@ -78,6 +78,10 @@
             <artifactId>jpa-ext</artifactId>
         </dependency>
         <dependency>
+            <groupId>com.cycrilabs.vuestra</groupId>
+            <artifactId>security-ext</artifactId>
+        </dependency>
+        <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>accounting-api</artifactId>
         </dependency>
