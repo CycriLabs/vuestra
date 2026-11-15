@@ -8,10 +8,12 @@ import jakarta.batch.operations.JobOperator;
 import jakarta.batch.runtime.context.JobContext;
 import jakarta.batch.runtime.context.StepContext;
 import jakarta.enterprise.context.Dependent;
-import jakarta.enterprise.context.control.ActivateRequestContext;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
+import io.quarkus.arc.Arc;
+import io.quarkus.arc.InjectableContext;
+import io.quarkus.arc.ManagedContext;
 import io.quarkus.arc.Unremovable;
 import io.quarkus.logging.Log;
 
@@ -24,6 +26,11 @@ import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry
  * statistics recorded by the job are stored as persistent user data of the step, also if the job
  * fails. The exit status is {@value #COMPLETED_WITH_FAILURES} if the job counted failed business
  * objects.
+ * <p>
+ * The job runs in its own request context. The executor of JBeret propagates the request context
+ * of the thread that started the job, e.g. of the REST request or of the schedule runner, which
+ * ends right after the start; request-scoped beans of that context are no longer usable while the
+ * job runs, and {@code @ActivateRequestContext} keeps it because it is still marked active.
  */
 @Unremovable
 @Named(BatchJobRegistry.BATCHLET)
@@ -44,9 +51,23 @@ public class BatchJobBatchlet extends AbstractBatchlet {
 
     private volatile boolean stopRequested;
 
-    @ActivateRequestContext
     @Override
     public String process() throws Exception {
+        final ManagedContext requestContext = Arc.container().requestContext();
+        final InjectableContext.ContextState propagated =
+                requestContext.isActive() ? requestContext.getState() : null;
+        requestContext.activate();
+        try {
+            return run();
+        } finally {
+            requestContext.terminate();
+            if (propagated != null) {
+                requestContext.activate(propagated);
+            }
+        }
+    }
+
+    private String run() throws Exception {
         final String jobName = jobContext.getJobName();
         final BatchJob job = registry.findJob(jobName)
                 .orElseThrow(() -> new IllegalStateException(
