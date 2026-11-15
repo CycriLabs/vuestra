@@ -43,7 +43,7 @@ public class TaskSynchronizeSecurityPrices extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         final Set<UUID> securityIds = payload == null ? null : payload.getSecurityIds();
-        final Map<String, String> parameters = securityIds == null || securityIds.isEmpty()
+        final Map<String, Object> parameters = securityIds == null || securityIds.isEmpty()
                                                ? Map.of()
                                                : Map.of(SecurityPriceSync.SECURITY_IDS,
                                                        securityIds.stream()

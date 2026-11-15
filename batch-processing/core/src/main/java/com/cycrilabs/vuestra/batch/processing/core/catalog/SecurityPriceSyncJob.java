@@ -18,12 +18,12 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
 import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.SecurityPriceSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
 
 import io.quarkus.logging.Log;
 
@@ -42,6 +42,10 @@ public class SecurityPriceSyncJob implements BatchJob {
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
     private static final String UUIDS_PATTERN =
             UUID_PATTERN + "(\\s*,\\s*" + UUID_PATTERN + ")*";
+    /**
+     * Room for a few hundred ids; texts are limited to 255 characters by default.
+     */
+    private static final int MAX_SECURITY_IDS_LENGTH = 10_000;
 
     private final SecurityPriceSyncService service;
     private final CatalogJobSchedules schedules;
@@ -53,13 +57,14 @@ public class SecurityPriceSyncJob implements BatchJob {
                 .displayName("Security-price synchronization")
                 .description("Reads the quotes of the watched securities from the configured "
                         + "market-data provider and stores them as prices.")
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name(SecurityPriceSync.SECURITY_IDS)
-                        .label("Securities")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key(SecurityPriceSync.SECURITY_IDS)
+                        .name("Securities")
                         .description("Comma-separated ids of the securities to synchronize; by "
                                 + "default all watched securities.")
-                        .type(BatchJobParameterType.STRING)
+                        .type(PropertyType.TEXT)
                         .pattern(UUIDS_PATTERN)
+                        .maxLength(Integer.valueOf(MAX_SECURITY_IDS_LENGTH))
                         .build())
                 .defaultSchedule(schedules.defaultSchedule(SecurityPriceSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))

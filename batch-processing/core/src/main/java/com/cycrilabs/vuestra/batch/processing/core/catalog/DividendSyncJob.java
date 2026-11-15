@@ -12,12 +12,12 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.SyncDividendsDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.DividendSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
 
 import io.quarkus.logging.Log;
 
@@ -40,13 +40,13 @@ public class DividendSyncJob implements BatchJob {
                 .displayName("Dividend synchronization")
                 .description("Reads the dividends of the held securities from the "
                         + "configured dividend data provider and stores them.")
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name(DividendSync.FORCE)
-                        .label("Force")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key(DividendSync.FORCE)
+                        .name("Force")
                         .description("Also synchronizes the securities synchronized within the "
                                 + "refresh interval.")
-                        .type(BatchJobParameterType.BOOLEAN)
-                        .defaultValue("false")
+                        .type(PropertyType.CHECKBOX)
+                        .defaultValue(Boolean.FALSE)
                         .build())
                 .defaultSchedule(schedules.defaultSchedule(DividendSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))

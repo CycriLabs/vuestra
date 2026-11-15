@@ -38,7 +38,7 @@ public class TaskSynchronizeExchangeRates extends ServiceTask {
         final SyncExchangeRatesDTO payload =
                 generalVariableAccessor.getPayload(SyncExchangeRatesDTO.class);
 
-        final Map<String, String> parameters = new HashMap<>();
+        final Map<String, Object> parameters = new HashMap<>();
         if (payload != null && payload.getStartDate() != null) {
             parameters.put(ExchangeRateSync.START_DATE, payload.getStartDate().toString());
         }

@@ -12,12 +12,12 @@ import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncTrigger;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.EarningsSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
 
 import io.quarkus.logging.Log;
 
@@ -40,13 +40,13 @@ public class EarningsSyncJob implements BatchJob {
                 .displayName("Earnings synchronization")
                 .description("Reads the earnings of the watched and held securities from the "
                         + "configured earnings data provider and stores them.")
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name(EarningsSync.FORCE)
-                        .label("Force")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key(EarningsSync.FORCE)
+                        .name("Force")
                         .description("Also synchronizes the securities synchronized within the "
                                 + "refresh interval.")
-                        .type(BatchJobParameterType.BOOLEAN)
-                        .defaultValue("false")
+                        .type(PropertyType.CHECKBOX)
+                        .defaultValue(Boolean.FALSE)
                         .build())
                 .defaultSchedule(schedules.defaultSchedule(EarningsSync.JOB_NAME,
                         DEFAULT_CRON, "Europe/Berlin"))

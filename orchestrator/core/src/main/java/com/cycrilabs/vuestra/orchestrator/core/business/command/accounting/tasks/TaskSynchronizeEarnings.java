@@ -39,7 +39,7 @@ public class TaskSynchronizeEarnings extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         final boolean force = payload != null && payload.isForce();
-        final Map<String, String> parameters = Map.of(EarningsSync.FORCE, String.valueOf(force));
+        final Map<String, Object> parameters = Map.of(EarningsSync.FORCE, Boolean.valueOf(force));
         if (validateOnly) {
             syncJobs.validateStart(EarningsSync.JOB_NAME, parameters,
                     EarningsSyncInProgressException::new);

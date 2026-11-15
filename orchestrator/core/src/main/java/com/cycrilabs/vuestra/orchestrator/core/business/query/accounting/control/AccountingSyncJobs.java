@@ -50,7 +50,7 @@ public class AccountingSyncJobs {
      *
      * @param inProgress the exception to throw if the job is running
      */
-    public void validateStart(final String jobName, final Map<String, String> parameters,
+    public void validateStart(final String jobName, final Map<String, Object> parameters,
             final Supplier<? extends RuntimeException> inProgress) {
         try {
             executions.validateStart(jobName, request(parameters));
@@ -67,7 +67,7 @@ public class AccountingSyncJobs {
      * @param inProgress the exception to throw if the job is running
      * @return the started execution
      */
-    public BatchExecutionDTO start(final String jobName, final Map<String, String> parameters,
+    public BatchExecutionDTO start(final String jobName, final Map<String, Object> parameters,
             final Supplier<? extends RuntimeException> inProgress) {
         try {
             return executions.start(jobName, request(parameters));
@@ -198,7 +198,7 @@ public class AccountingSyncJobs {
         return execution.getSource() == BatchExecutionSource.SCHEDULED;
     }
 
-    private static StartBatchJobDTO request(final Map<String, String> parameters) {
+    private static StartBatchJobDTO request(final Map<String, Object> parameters) {
         final StartBatchJobDTO request = new StartBatchJobDTO();
         request.setParameters(new HashMap<>(parameters));
         return request;

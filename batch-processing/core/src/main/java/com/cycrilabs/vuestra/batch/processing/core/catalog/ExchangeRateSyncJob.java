@@ -11,12 +11,12 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyn
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncUnavailableException;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRatesDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.ExchangeRateSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
 
 import io.quarkus.logging.Log;
 
@@ -42,19 +42,19 @@ public class ExchangeRateSyncJob implements BatchJob {
                 .displayName("Exchange-rate synchronization")
                 .description("Reads the exchange rates of the currencies in use from the "
                         + "configured provider and stores them.")
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name(ExchangeRateSync.START_DATE)
-                        .label("Start date")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key(ExchangeRateSync.START_DATE)
+                        .name("Start date")
                         .description("First day; by default the configured look-back window "
                                 + "before the end date.")
-                        .type(BatchJobParameterType.DATE)
+                        .type(PropertyType.DATE)
                         .schedulable(false)
                         .build())
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name(ExchangeRateSync.END_DATE)
-                        .label("End date")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key(ExchangeRateSync.END_DATE)
+                        .name("End date")
                         .description("Last day; by default today.")
-                        .type(BatchJobParameterType.DATE)
+                        .type(PropertyType.DATE)
                         .schedulable(false)
                         .build())
                 .defaultSchedule(schedules.defaultSchedule(ExchangeRateSync.JOB_NAME,
