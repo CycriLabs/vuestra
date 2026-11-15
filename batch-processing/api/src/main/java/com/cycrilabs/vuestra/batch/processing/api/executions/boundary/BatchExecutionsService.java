@@ -16,15 +16,6 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  */
 public interface BatchExecutionsService {
     /**
-     * Checks that the job exists, the parameters are valid and the job may start now.
-     *
-     * @throws DataNotFoundException if the job is not in the catalog
-     * @throws InvalidBatchRequestException if the parameters are invalid or the job is running
-     *         and does not allow concurrent executions
-     */
-    void validateStart(String jobName, StartBatchJobDTO request) throws DataNotFoundException;
-
-    /**
      * Starts the job in the background as the current user; the execution is
      * {@link BatchExecutionSource#MANUAL}.
      *
