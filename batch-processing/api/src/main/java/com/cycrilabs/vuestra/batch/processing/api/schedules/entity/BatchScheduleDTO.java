@@ -37,10 +37,10 @@ public class BatchScheduleDTO {
     private String timeZone;
     private boolean enabled;
     /**
-     * Values of the parameters that can be set in schedules, by parameter name; parameters
-     * without a value get their default when the schedule fires.
+     * Values of the parameters that can be set in schedules, by parameter key, typed like
+     * property values; parameters without a value get their default when the schedule fires.
      */
-    private Map<String, String> parameters = new HashMap<>();
+    private Map<String, Object> parameters = new HashMap<>();
     /**
      * Next time the schedule fires; {@code null} if it is disabled or never fires again.
      */
