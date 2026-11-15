@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Starts a synchronization of the exchange rates of a date range, both days included. Without
+ * Runs a synchronization of the exchange rates of a date range, both days included. Without
  * dates, the configured look-back window up to today is synchronized.
  */
 @Getter
@@ -22,4 +22,9 @@ public class SyncExchangeRatesDTO {
      * Last day to synchronize; defaults to today and must not be in the future.
      */
     private LocalDate endDate;
+    /**
+     * What started the run, shown with its result; {@code MANUAL} if not given, e.g.
+     * {@code SCHEDULED} for a run started on a schedule.
+     */
+    private ExchangeRateSyncTrigger trigger;
 }

@@ -10,7 +10,8 @@ import lombok.Singular;
 import lombok.Value;
 
 /**
- * Describes a batch job of the catalog: its name, texts, parameters and concurrency policy.
+ * Describes a batch job of the catalog: its name, texts, parameters, concurrency policy and
+ * default schedule.
  */
 @Value
 @Builder
@@ -35,4 +36,9 @@ public class BatchJobDefinition {
      * schedules. Off by default: a start is rejected while an execution of the job is running.
      */
     boolean concurrentExecutionAllowed;
+    /**
+     * Schedule created for the job once, when it is first registered; {@code null} for none.
+     * Afterwards the schedules are managed by the users only, also if they delete it.
+     */
+    BatchJobDefaultSchedule defaultSchedule;
 }

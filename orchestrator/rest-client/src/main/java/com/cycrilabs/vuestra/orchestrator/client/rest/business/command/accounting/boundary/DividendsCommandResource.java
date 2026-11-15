@@ -10,8 +10,6 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.SyncDividendsDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -27,6 +25,6 @@ public interface DividendsCommandResource {
      */
     @POST
     @Path("sync")
-    ProcessResponseDTO<DividendSyncDTO> synchronize(
-            @NotNull @Valid final ProcessRequestDTO<SyncDividendsDTO> payload);
+    DividendSyncDTO synchronize(
+            @NotNull @Valid final SyncDividendsDTO payload);
 }

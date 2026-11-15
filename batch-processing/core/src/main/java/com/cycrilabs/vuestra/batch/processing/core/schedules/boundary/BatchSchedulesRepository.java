@@ -59,6 +59,37 @@ public class BatchSchedulesRepository {
         return query.getResultList();
     }
 
+    /**
+     * Serializes the creation of the default schedules across all instances of the application
+     * until the end of the current transaction.
+     */
+    public void lockDefaultSchedules() {
+        entityManager.createNativeQuery("SELECT pg_advisory_xact_lock(hashtext(:name))")
+                .setParameter("name", "batch-default-schedules")
+                .getResultList();
+    }
+
+    /**
+     * Whether the default schedule of a job was created, even if it was deleted since.
+     */
+    public boolean hasDefaultSchedule(final String jobName) {
+        return !entityManager.createNativeQuery(
+                        "SELECT 1 FROM {h-schema}batch_default_schedules WHERE job_name = :jobName")
+                .setParameter("jobName", jobName)
+                .getResultList()
+                .isEmpty();
+    }
+
+    public void recordDefaultSchedule(final String jobName, final UUID scheduleId) {
+        entityManager.createNativeQuery("""
+                        INSERT INTO {h-schema}batch_default_schedules
+                            (job_name, schedule_id, created)
+                        VALUES (:jobName, :scheduleId, now())""")
+                .setParameter("jobName", jobName)
+                .setParameter("scheduleId", scheduleId)
+                .executeUpdate();
+    }
+
     public List<BatchSchedule> findAll() {
         return findByFilter(null);
     }

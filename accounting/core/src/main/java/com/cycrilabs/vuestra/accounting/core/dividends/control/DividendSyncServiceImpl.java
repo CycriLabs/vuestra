@@ -28,7 +28,7 @@ public class DividendSyncServiceImpl implements DividendSyncService {
             }
             return null;
         }
-        return synchronizer.start(DividendSyncTrigger.MANUAL,
+        return synchronizer.run(trigger(payload),
                 payload != null && payload.isForce());
     }
 
@@ -37,5 +37,11 @@ public class DividendSyncServiceImpl implements DividendSyncService {
         return synchronizer.current()
                 .orElseThrow(() -> new DataNotFoundException(
                         "No dividend synchronization was started yet"));
+    }
+
+    private static DividendSyncTrigger trigger(final SyncDividendsDTO payload) {
+        return payload == null || payload.getTrigger() == null
+               ? DividendSyncTrigger.MANUAL
+               : payload.getTrigger();
     }
 }

@@ -31,7 +31,7 @@ public class DividendsResourceImpl implements DividendsResource {
             final DividendSyncDTO run = sync.synchronize(payload);
             return run == null
                    ? Response.noContent().build()
-                   : Response.accepted(run).build();
+                   : Response.ok(run).build();
         } catch (final DividendSyncInProgressException e) {
             // jax-rs-ext has no mapper for 409, so the response is built here
             return Response.status(Response.Status.CONFLICT)

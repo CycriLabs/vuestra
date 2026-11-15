@@ -20,6 +20,6 @@ public interface ExchangeRatesCommandService {
     ProcessResponseDTO<Void> delete(final UUID id,
             @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> payload);
 
-    ProcessResponseDTO<ExchangeRateSyncDTO> synchronize(
-            @NotNull @Valid final ProcessRequestDTO<SyncExchangeRatesDTO> payload);
+    ExchangeRateSyncDTO synchronize(
+            @NotNull @Valid final SyncExchangeRatesDTO payload);
 }

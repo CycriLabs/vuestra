@@ -10,33 +10,12 @@ import io.smallrye.config.WithDefault;
 
 @ConfigMapping(prefix = "vuestra.accounting.exchange-rates.sync")
 public interface ExchangeRateSyncConfig {
-    String CRON_PROPERTY = "vuestra.accounting.exchange-rates.sync.cron";
-    String TIME_ZONE_PROPERTY = "vuestra.accounting.exchange-rates.sync.time-zone";
-    /**
-     * Working days at 17:00, after the ECB published the reference rates of the day.
-     */
-    String DEFAULT_CRON = "0 0 17 ? * MON-FRI";
-    String DEFAULT_TIME_ZONE = "Europe/Berlin";
-
     /**
      * Id of the {@link ExchangeRateProvider} to use, e.g. {@code frankfurter}; {@code none}
      * disables the synchronization.
      */
     @WithDefault("frankfurter")
     String provider();
-
-    /**
-     * Quartz cron expression of the scheduled synchronization; {@code off} disables only the
-     * schedule, a synchronization can still be started through the API.
-     */
-    @WithDefault(DEFAULT_CRON)
-    String cron();
-
-    /**
-     * Time zone of the {@link #cron()} expression.
-     */
-    @WithDefault(DEFAULT_TIME_ZONE)
-    String timeZone();
 
     /**
      * Currency of one unit of every synchronized rate (ISO 4217 code); defaults to

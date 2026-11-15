@@ -12,10 +12,10 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  */
 public interface EarningsSyncService {
     /**
-     * Starts the synchronization in the background and returns the started run with the status
-     * {@code RUNNING} at once; its progress and result are read with {@link #read()}. A failed run
-     * gets the status {@code FAILED}, it is not thrown. In validate-only mode, only the request is
-     * validated and {@code null} is returned.
+     * Synchronizes the earnings and returns the finished run; while it runs, its progress is read
+     * with {@link #read()}. It runs in the calling thread, which must not be in a
+     * transaction, and may take minutes. A failed run gets the status {@code FAILED}, it is not
+     * thrown. In validate-only mode, only the request is validated and {@code null} is returned.
      *
      * @throws EarningsDataUnavailableException if earnings data is disabled or the provider is
      *         not configured, e.g. has no API key

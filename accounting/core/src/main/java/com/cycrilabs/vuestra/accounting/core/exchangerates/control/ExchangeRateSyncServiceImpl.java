@@ -38,7 +38,7 @@ public class ExchangeRateSyncServiceImpl implements ExchangeRateSyncService {
             }
             return null;
         }
-        return synchronizer.start(ExchangeRateSyncTrigger.MANUAL, startDate, endDate);
+        return synchronizer.run(trigger(payload), startDate, endDate);
     }
 
     @Override
@@ -46,5 +46,11 @@ public class ExchangeRateSyncServiceImpl implements ExchangeRateSyncService {
         return synchronizer.current()
                 .orElseThrow(() -> new DataNotFoundException(
                         "No exchange-rate synchronization was started yet"));
+    }
+
+    private static ExchangeRateSyncTrigger trigger(final SyncExchangeRatesDTO payload) {
+        return payload == null || payload.getTrigger() == null
+               ? ExchangeRateSyncTrigger.MANUAL
+               : payload.getTrigger();
     }
 }

@@ -39,13 +39,14 @@ public interface ExchangeRatesCommandResource {
      * Starts the synchronization of the rates of the date range ({@code startDate},
      * {@code endDate}, both optional) with the configured exchange-rate server in the background
      * and returns the started run with the status {@code RUNNING}; its progress and result are
-     * read with {@code GET /business/query/accounting/exchange-rates/sync}. Rejected if the
-     * synchronization is disabled, another run is in progress or the range is invalid.
+     * read with {@code GET /business/query/accounting/exchange-rates/sync}. Answered with 400 if
+     * the range is invalid, with 409 while another run is in progress and with 503 if the
+     * synchronization is disabled.
      */
     @POST
     @Path("sync")
-    ProcessResponseDTO<ExchangeRateSyncDTO> synchronize(
-            @NotNull @Valid final ProcessRequestDTO<SyncExchangeRatesDTO> payload);
+    ExchangeRateSyncDTO synchronize(
+            @NotNull @Valid final SyncExchangeRatesDTO payload);
 
     @POST
     @Path("{id}/delete")

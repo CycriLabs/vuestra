@@ -292,81 +292,65 @@ class SecurityPriceSynchronizerTest {
                 .isInstanceOf(SecurityPriceSynchronizer.InvalidQuoteException.class);
     }
 
-    private static void awaitFinished(final SecurityPriceSynchronizer synchronizer)
-            throws InterruptedException {
-        final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (synchronizer.isRunning()) {
-            assertThat(System.nanoTime()).as("run finished in time").isLessThan(deadline);
-            Thread.sleep(10);
-        }
-    }
-
     @Test
-    void startsARunInTheBackgroundAndKeepsTheLastSuccess() throws InterruptedException {
+    void runsAndKeepsTheLastSuccess() {
         final SecurityPriceSynchronizer started =
                 new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
         final SecurityPriceSyncTarget sap = store.add(target("SAP"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
-        try {
-            final SecurityPriceSyncDTO running =
-                    started.start(SecurityPriceSyncTrigger.MANUAL, null);
-            assertThat(running.getStatus()).isEqualTo(SecurityPriceSyncStatus.RUNNING);
-            assertThat(running.getTrigger()).isEqualTo(SecurityPriceSyncTrigger.MANUAL);
-            assertThat(running.getProvider()).isEqualTo(FakeProvider.ID);
-            awaitFinished(started);
-            final SecurityPriceSyncDTO succeeded = started.current().orElseThrow();
-            assertThat(succeeded.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
-            assertThat(succeeded.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
-            assertThat(store.prices).containsOnlyKeys(sap.securityId());
 
-            provider.quotes.clear();
-            final SecurityPriceSyncDTO next =
-                    started.start(SecurityPriceSyncTrigger.SCHEDULED, null);
-            assertThat(next.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
-            awaitFinished(started);
-            final SecurityPriceSyncDTO failed = started.current().orElseThrow();
-            assertThat(failed.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
-            assertThat(failed.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
-        } finally {
-            started.shutdown();
-        }
+        final SecurityPriceSyncDTO succeeded = started.run(SecurityPriceSyncTrigger.MANUAL, null);
+        assertThat(succeeded.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
+        assertThat(succeeded.getTrigger()).isEqualTo(SecurityPriceSyncTrigger.MANUAL);
+        assertThat(succeeded.getProvider()).isEqualTo(FakeProvider.ID);
+        assertThat(succeeded.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
+        assertThat(started.current().orElseThrow().getStartedAt())
+                .isEqualTo(succeeded.getStartedAt());
+        assertThat(started.isRunning()).isFalse();
+        assertThat(store.prices).containsOnlyKeys(sap.securityId());
+
+        provider.quotes.clear();
+        final SecurityPriceSyncDTO failed = started.run(SecurityPriceSyncTrigger.SCHEDULED, null);
+        assertThat(failed.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
+        assertThat(failed.getLastSuccessAt()).isEqualTo(succeeded.getFinishedAt());
     }
 
     @Test
-    void rejectsAStartWhileARunIsInProgress() throws InterruptedException {
+    void rejectsARunWhileAnotherIsInProgress() throws InterruptedException {
         final SecurityPriceSynchronizer started =
                 new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
         store.add(target("SAP"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
         provider.gate = new CountDownLatch(1);
+        final Thread scheduled = Thread.ofPlatform()
+                .start(() -> started.run(SecurityPriceSyncTrigger.SCHEDULED, null));
         try {
-            started.start(SecurityPriceSyncTrigger.SCHEDULED, null);
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (!started.isRunning()) {
+                assertThat(System.nanoTime()).as("run started in time").isLessThan(deadline);
+                Thread.sleep(10);
+            }
 
-            assertThat(started.isRunning()).isTrue();
-            assertThatThrownBy(() -> started.start(SecurityPriceSyncTrigger.MANUAL, null))
+            assertThatThrownBy(() -> started.run(SecurityPriceSyncTrigger.MANUAL, null))
                     .isInstanceOf(SecurityPriceSyncInProgressException.class);
-            provider.gate.countDown();
-            awaitFinished(started);
-            assertThat(started.current().orElseThrow().getTrigger())
-                    .isEqualTo(SecurityPriceSyncTrigger.SCHEDULED);
         } finally {
             provider.gate.countDown();
-            started.shutdown();
+            scheduled.join(TimeUnit.SECONDS.toMillis(10));
         }
+        assertThat(started.isRunning()).isFalse();
+        assertThat(started.current().orElseThrow().getTrigger())
+                .isEqualTo(SecurityPriceSyncTrigger.SCHEDULED);
     }
 
     @Test
-    void startsNoRunIfMarketDataIsDisabled() {
+    void runsNothingIfMarketDataIsDisabled() {
         final SecurityPriceSynchronizer started =
                 new SecurityPriceSynchronizer(new FakeProviders(null), store, MAPPER);
-        try {
-            assertThatThrownBy(() -> started.start(SecurityPriceSyncTrigger.MANUAL, null))
-                    .isInstanceOf(MarketDataUnavailableException.class);
-            assertThat(started.isRunning()).isFalse();
-            assertThat(started.current()).isEmpty();
-        } finally {
-            started.shutdown();
-        }
+
+        assertThatThrownBy(() -> started.run(SecurityPriceSyncTrigger.MANUAL, null))
+                .isInstanceOf(MarketDataUnavailableException.class);
+        assertThat(started.isRunning()).isFalse();
+        assertThat(started.current()).isEmpty();
     }
 
     private static class FakeProviders extends MarketDataProviders {

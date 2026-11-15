@@ -8,15 +8,16 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRat
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Synchronizes the exchange rates with the configured provider; see
- * {@code vuestra.accounting.exchange-rates.sync}.
+ * Synchronizes the exchange rates with the configured provider; see {@code
+ * vuestra.accounting.exchange-rates.sync}.
  */
 public interface ExchangeRateSyncService {
     /**
-     * Starts the synchronization of the exchange rates of the date range in the background and
-     * returns the started run with the status {@code RUNNING} at once; its progress and result
-     * are read with {@link #read()}. A failed run gets the status {@code FAILED}, it is not
-     * thrown. In validate-only mode, only the request is validated and {@code null} is returned.
+     * Synchronizes the exchange rates of the date range and returns the finished run; while it
+     * runs, its progress is read with {@link #read()}. It runs in the calling thread, which must
+     * not be in a transaction, and may take minutes. A failed run gets the status
+     * {@code FAILED}, it is not thrown. In validate-only mode, only the request is validated and
+     * {@code null} is returned.
      *
      * @throws InvalidExchangeRateException if the date range is invalid
      * @throws ExchangeRateSyncUnavailableException if the synchronization is disabled

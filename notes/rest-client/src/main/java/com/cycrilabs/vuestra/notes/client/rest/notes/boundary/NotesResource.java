@@ -18,6 +18,7 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
+import com.cycrilabs.vuestra.notes.api.notes.entity.NoteExpiryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.UpdateNoteDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -31,6 +32,14 @@ public interface NotesResource {
      */
     @POST
     NoteDTO create(@NotNull @Valid CreateNoteDTO note);
+
+    /**
+     * Moves the expired scratch notes of all users to the trash and answers with their number.
+     * Called regularly, e.g. by a scheduler; it needs no user.
+     */
+    @POST
+    @Path("expiry")
+    NoteExpiryDTO expireNotes();
 
     /**
      * List all notes for current user

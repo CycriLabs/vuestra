@@ -1,5 +1,8 @@
 package com.cycrilabs.vuestra.batch.processing.core.shared.control;
 
+import java.util.Map;
+import java.util.Optional;
+
 import io.smallrye.config.ConfigMapping;
 import io.smallrye.config.WithDefault;
 
@@ -15,4 +18,22 @@ public interface BatchProcessingConfig {
      */
     @WithDefault("true")
     boolean endInterruptedExecutionsAtStartup();
+
+    /**
+     * Settings of the jobs of the catalog by job name, e.g. {@code security-price-sync}.
+     */
+    Map<String, Job> jobs();
+
+    interface Job {
+        /**
+         * Quartz cron expression of the default schedule, created once at the first start of the
+         * job; {@code off} creates it disabled. Defaults to the cron expression of the job.
+         */
+        Optional<String> cron();
+
+        /**
+         * IANA time zone of the {@link #cron()} expression. Defaults to the time zone of the job.
+         */
+        Optional<String> timeZone();
+    }
 }

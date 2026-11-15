@@ -7,16 +7,16 @@ import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavaila
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Synchronizes the prices of securities with the configured market-data provider; see
- * {@code vuestra.accounting.market-data} and {@code vuestra.accounting.securities.prices.sync}.
+ * Synchronizes the prices of securities with the configured market-data provider; see {@code
+ * vuestra.accounting.market-data} and {@code vuestra.accounting.securities.prices.sync}.
  */
 public interface SecurityPriceSyncService {
     /**
-     * Starts the synchronization of the prices of the given or else the watched securities in the
-     * background and returns the started run with the status {@code RUNNING} at once; its progress
-     * and result are read with {@link #read()}. A failed run gets the status {@code FAILED}, it is
-     * not thrown. In validate-only mode, only the request is validated and {@code null} is
-     * returned.
+     * Synchronizes the prices of the given or else the watched securities and returns the
+     * finished run; while it runs, its progress is read with {@link #read()}. It runs in the calling
+     * thread, which must not be in a transaction, and may take minutes. A failed run
+     * gets the status {@code FAILED}, it is not thrown. In validate-only mode, only the request is
+     * validated and {@code null} is returned.
      *
      * @throws MarketDataUnavailableException if market data is disabled
      * @throws SecurityPriceSyncInProgressException if another run is in progress

@@ -33,7 +33,7 @@ public class SecurityPriceSyncServiceImpl implements SecurityPriceSyncService {
             }
             return null;
         }
-        return synchronizer.start(SecurityPriceSyncTrigger.MANUAL,
+        return synchronizer.run(trigger(payload),
                 securityIds == null || securityIds.isEmpty() ? null : securityIds);
     }
 
@@ -42,5 +42,11 @@ public class SecurityPriceSyncServiceImpl implements SecurityPriceSyncService {
         return synchronizer.current()
                 .orElseThrow(() -> new DataNotFoundException(
                         "No security-price synchronization was started yet"));
+    }
+
+    private static SecurityPriceSyncTrigger trigger(final SyncSecurityPricesDTO payload) {
+        return payload == null || payload.getTrigger() == null
+               ? SecurityPriceSyncTrigger.MANUAL
+               : payload.getTrigger();
     }
 }

@@ -11,28 +11,6 @@ import io.smallrye.config.WithDefault;
  */
 @ConfigMapping(prefix = "vuestra.accounting.dividends.sync")
 public interface DividendSyncConfig {
-    String CRON_PROPERTY = "vuestra.accounting.dividends.sync.cron";
-    String TIME_ZONE_PROPERTY = "vuestra.accounting.dividends.sync.time-zone";
-    /**
-     * Daily at 06:00; dividends are declared weeks before they are paid, so a daily run is
-     * enough.
-     */
-    String DEFAULT_CRON = "0 0 6 * * ?";
-    String DEFAULT_TIME_ZONE = "Europe/Berlin";
-
-    /**
-     * Quartz cron expression of the scheduled synchronization; {@code off} disables only the
-     * schedule, a synchronization can still be started through the API.
-     */
-    @WithDefault(DEFAULT_CRON)
-    String cron();
-
-    /**
-     * Time zone of the {@link #cron()} expression.
-     */
-    @WithDefault(DEFAULT_TIME_ZONE)
-    String timeZone();
-
     /**
      * Minimum age of the last successful synchronization of a security before its dividends are
      * read again; younger ones are skipped unless a run is forced. Limits the requests to the

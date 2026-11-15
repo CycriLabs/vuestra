@@ -13,8 +13,6 @@ import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsDataUnavaila
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.EarningsCommandService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.EarningsCommandResource;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
@@ -25,8 +23,8 @@ public class EarningsCommandResourceImpl implements EarningsCommandResource {
     private final EarningsCommandService service;
 
     @Override
-    public ProcessResponseDTO<EarningsSyncDTO> synchronize(
-            final ProcessRequestDTO<SyncEarningsDTO> request) {
+    public EarningsSyncDTO synchronize(
+            final SyncEarningsDTO request) {
         try {
             return service.synchronize(request);
         } catch (final EarningsSyncInProgressException e) {

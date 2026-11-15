@@ -28,7 +28,7 @@ public class EarningsSyncServiceImpl implements EarningsSyncService {
             }
             return null;
         }
-        return synchronizer.start(EarningsSyncTrigger.MANUAL,
+        return synchronizer.run(trigger(payload),
                 payload != null && payload.isForce());
     }
 
@@ -37,5 +37,11 @@ public class EarningsSyncServiceImpl implements EarningsSyncService {
         return synchronizer.current()
                 .orElseThrow(() -> new DataNotFoundException(
                         "No earnings synchronization was started yet"));
+    }
+
+    private static EarningsSyncTrigger trigger(final SyncEarningsDTO payload) {
+        return payload == null || payload.getTrigger() == null
+               ? EarningsSyncTrigger.MANUAL
+               : payload.getTrigger();
     }
 }

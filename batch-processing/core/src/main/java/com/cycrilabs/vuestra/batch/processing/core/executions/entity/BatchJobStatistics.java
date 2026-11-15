@@ -46,6 +46,10 @@ public class BatchJobStatistics implements Serializable {
         }
     }
 
+    public synchronized void addFailed(final long count) {
+        failed += count;
+    }
+
     /**
      * Whether failures were counted beyond the kept ones.
      */

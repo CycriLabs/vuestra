@@ -13,8 +13,6 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendDataUnavail
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncInProgressException;
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.SyncDividendsDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.DividendsCommandService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.DividendsCommandResource;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
@@ -25,8 +23,8 @@ public class DividendsCommandResourceImpl implements DividendsCommandResource {
     private final DividendsCommandService service;
 
     @Override
-    public ProcessResponseDTO<DividendSyncDTO> synchronize(
-            final ProcessRequestDTO<SyncDividendsDTO> request) {
+    public DividendSyncDTO synchronize(
+            final SyncDividendsDTO request) {
         try {
             return service.synchronize(request);
         } catch (final DividendSyncInProgressException e) {

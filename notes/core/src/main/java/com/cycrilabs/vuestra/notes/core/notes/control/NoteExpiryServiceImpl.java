@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.notes.core.notes.job;
+package com.cycrilabs.vuestra.notes.core.notes.control;
 
 import java.time.LocalDateTime;
 
@@ -7,27 +7,26 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
+import com.cycrilabs.vuestra.notes.api.notes.boundary.NoteExpiryService;
+import com.cycrilabs.vuestra.notes.api.notes.entity.NoteExpiryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
 import io.quarkus.logging.Log;
-import io.quarkus.scheduler.Scheduled;
 
 /**
  * Moves expired scratch notes to the trash. Runs without a user context, so it works on the
  * persistence unit directly instead of using the user-aware repositories.
  */
 @ApplicationScoped
-public class NoteExpiryJob {
+public class NoteExpiryServiceImpl implements NoteExpiryService {
     @Inject
     @PersistenceUnit("notes")
     EntityManager entityManager;
 
+    @Override
     @Transactional
-    @Scheduled(every = "10m", delayed = "1m",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
-            executeWith = Scheduled.SIMPLE)
-    void expireNotes() {
+    public NoteExpiryDTO expireNotes() {
         final LocalDateTime now = LocalDateTime.now();
         final int expired = entityManager.createQuery("""
                         UPDATE Note n SET n.status = :deleted, n.updated = :now
@@ -40,5 +39,6 @@ public class NoteExpiryJob {
         if (expired > 0) {
             Log.infof("Moved %d expired note(s) to the trash", Integer.valueOf(expired));
         }
+        return new NoteExpiryDTO(expired);
     }
 }

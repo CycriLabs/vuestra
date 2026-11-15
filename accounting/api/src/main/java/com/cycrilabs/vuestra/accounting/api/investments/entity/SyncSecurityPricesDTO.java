@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Starts a synchronization of the prices of securities. Without security ids, the watched
+ * Runs a synchronization of the prices of securities. Without security ids, the watched
  * securities are synchronized.
  */
 @Getter
@@ -20,4 +20,9 @@ public class SyncSecurityPricesDTO {
      * reported as failures of the run.
      */
     private Set<UUID> securityIds;
+    /**
+     * What started the run, shown with its result; {@code MANUAL} if not given, e.g.
+     * {@code SCHEDULED} for a run started on a schedule.
+     */
+    private SecurityPriceSyncTrigger trigger;
 }

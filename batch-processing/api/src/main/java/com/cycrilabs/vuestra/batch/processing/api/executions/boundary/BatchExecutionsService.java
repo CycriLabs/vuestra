@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.batch.processing.api.executions.boundary;
 
+import java.util.List;
+
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
@@ -31,6 +33,12 @@ public interface BatchExecutionsService {
      * @throws InvalidBatchRequestException if a sort field is unknown
      */
     ListDTO<BatchExecutionDTO> read(BatchExecutionsFilterDTO filter);
+
+    /**
+     * The executions of a job that are starting, running or stopping, newest first; empty if
+     * there are none or the job is unknown.
+     */
+    List<BatchExecutionDTO> readRunning(String jobName);
 
     /**
      * Reads an execution with its parameters, steps, failure and statistics.

@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.batch.processing.core.executions.control;
 
 import java.text.MessageFormat;
+import java.util.Properties;
 
 import jakarta.batch.api.AbstractBatchlet;
 import jakarta.batch.operations.JobOperator;
@@ -14,6 +15,7 @@ import jakarta.inject.Named;
 import io.quarkus.arc.Unremovable;
 import io.quarkus.logging.Log;
 
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
 
@@ -50,8 +52,9 @@ public class BatchJobBatchlet extends AbstractBatchlet {
                 .orElseThrow(() -> new IllegalStateException(
                         MessageFormat.format("No batch job \"{0}\" found.", jobName)));
         final long executionId = jobContext.getExecutionId();
+        final Properties properties = jobOperator.getParameters(executionId);
         final DefaultBatchJobContext context = new DefaultBatchJobContext(executionId,
-                new DefaultBatchJobParameters(jobOperator.getParameters(executionId)),
+                new DefaultBatchJobParameters(properties), source(properties),
                 () -> stopRequested);
 
         Log.infof("Running batch job %s (execution %d)", jobName, Long.valueOf(executionId));
@@ -73,6 +76,18 @@ public class BatchJobBatchlet extends AbstractBatchlet {
         }
         jobContext.setExitStatus(exitStatus);
         return exitStatus;
+    }
+
+    /**
+     * The source the launcher recorded; executions started otherwise count as manual.
+     */
+    private static BatchExecutionSource source(final Properties properties) {
+        final String source = properties == null
+                              ? null
+                              : properties.getProperty(BatchJobLauncher.SOURCE_PROPERTY);
+        return BatchExecutionSource.SCHEDULED.name().equals(source)
+               ? BatchExecutionSource.SCHEDULED
+               : BatchExecutionSource.MANUAL;
     }
 
     @Override

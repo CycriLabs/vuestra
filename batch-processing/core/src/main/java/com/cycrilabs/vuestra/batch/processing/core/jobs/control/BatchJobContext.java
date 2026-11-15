@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
+
 /**
  * The running execution of a {@link BatchJob}: its validated parameters and the business-level
  * statistics shown in the execution details.
@@ -11,6 +13,11 @@ public interface BatchJobContext {
     long executionId();
 
     BatchJobParameters parameters();
+
+    /**
+     * Whether the execution was started by a user or by a schedule; restarts are manual.
+     */
+    BatchExecutionSource source();
 
     /**
      * Adds to the number of business objects the job fetched for processing.
@@ -35,6 +42,12 @@ public interface BatchJobContext {
      * @param message why it failed
      */
     void addFailed(String reference, String message);
+
+    /**
+     * Counts business objects that failed without keeping them, e.g. the failures beyond those a
+     * job keeps itself.
+     */
+    void addFailed(long count);
 
     /**
      * Whether a stop of the execution was requested. Long-running jobs should check it between

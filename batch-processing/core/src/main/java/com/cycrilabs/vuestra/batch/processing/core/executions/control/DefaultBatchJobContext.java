@@ -2,9 +2,10 @@ package com.cycrilabs.vuestra.batch.processing.core.executions.control;
 
 import java.util.function.BooleanSupplier;
 
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
+import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchJobStatistics;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameters;
-import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchJobStatistics;
 
 /**
  * Context of a running execution, created by the {@link BatchJobBatchlet}.
@@ -12,13 +13,15 @@ import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchJobSta
 public class DefaultBatchJobContext implements BatchJobContext {
     private final long executionId;
     private final BatchJobParameters parameters;
+    private final BatchExecutionSource source;
     private final BooleanSupplier stopRequested;
     private final BatchJobStatistics statistics = new BatchJobStatistics();
 
     public DefaultBatchJobContext(final long executionId, final BatchJobParameters parameters,
-            final BooleanSupplier stopRequested) {
+            final BatchExecutionSource source, final BooleanSupplier stopRequested) {
         this.executionId = executionId;
         this.parameters = parameters;
+        this.source = source;
         this.stopRequested = stopRequested;
     }
 
@@ -30,6 +33,11 @@ public class DefaultBatchJobContext implements BatchJobContext {
     @Override
     public BatchJobParameters parameters() {
         return parameters;
+    }
+
+    @Override
+    public BatchExecutionSource source() {
+        return source;
     }
 
     @Override
@@ -50,6 +58,11 @@ public class DefaultBatchJobContext implements BatchJobContext {
     @Override
     public void addFailed(final String reference, final String message) {
         statistics.addFailed(reference, message);
+    }
+
+    @Override
+    public void addFailed(final long count) {
+        statistics.addFailed(count);
     }
 
     @Override

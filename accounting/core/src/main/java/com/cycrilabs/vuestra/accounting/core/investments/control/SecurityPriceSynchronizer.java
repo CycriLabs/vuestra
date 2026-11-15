@@ -9,13 +9,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 
@@ -47,9 +43,9 @@ import io.quarkus.logging.Log;
  * A failing security does not stop the run; the provider limiting the request rate does, since
  * further requests would be rejected as well. Every attempt is recorded at the security.
  * <p>
- * A run executes on a thread of its own, outside of any transaction of its caller: the provider is
- * called over the network and must not hold a database transaction open, and every price is saved
- * in a transaction of its own.
+ * A run executes in the thread of its caller, outside of any transaction, e.g. of a scheduler:
+ * the provider is called over the network and must not hold a database transaction open, and every
+ * price is saved in a transaction of its own.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
@@ -58,8 +54,6 @@ public class SecurityPriceSynchronizer {
     private final SecurityPriceSyncStore store;
     private final MarketDataMapper mapper;
     private final AtomicBoolean running = new AtomicBoolean();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor(
-            Thread.ofPlatform().name("security-price-sync").daemon().factory());
     private volatile SecurityPriceSyncRun current;
 
     public boolean isRunning() {
@@ -75,18 +69,18 @@ public class SecurityPriceSynchronizer {
     }
 
     /**
-     * Starts the synchronization of the prices and returns at once. Failures of the provider or of
-     * single securities are logged and reported in the result, which can be read with
-     * {@link #current()}.
+     * Synchronizes the prices and returns the finished run. Failures of the provider or of single
+     * securities are logged and reported in the result, which can also be read with
+     * {@link #current()} while the run is in progress.
      *
      * @param securityIds the securities to synchronize; {@code null} for the securities of all
      *         {@link SecurityPriceSyncSelection selections}, e.g. the watched ones
-     * @return the state of the started run
+     * @return the finished run
      * @throws com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException
      *         if market data is disabled
      * @throws SecurityPriceSyncInProgressException if another run is in progress
      */
-    public SecurityPriceSyncDTO start(final SecurityPriceSyncTrigger trigger,
+    public SecurityPriceSyncDTO run(final SecurityPriceSyncTrigger trigger,
             final Collection<UUID> securityIds) {
         final MarketDataProvider provider = providers.require();
         if (!running.compareAndSet(false, true)) {
@@ -98,20 +92,8 @@ public class SecurityPriceSynchronizer {
                 previous == null ? null : previous.snapshot().getLastSuccessAt());
         current = run;
         final Set<UUID> requested = securityIds == null ? null : new LinkedHashSet<>(securityIds);
-        try {
-            executor.execute(() -> execute(run, provider, requested));
-        } catch (final RejectedExecutionException e) {
-            run.abort("The synchronization could not be started: " + e.getMessage());
-            run.finish(LocalDateTime.now());
-            running.set(false);
-            throw e;
-        }
+        execute(run, provider, requested);
         return run.snapshot();
-    }
-
-    @PreDestroy
-    void shutdown() {
-        executor.shutdownNow();
     }
 
     @ActivateRequestContext

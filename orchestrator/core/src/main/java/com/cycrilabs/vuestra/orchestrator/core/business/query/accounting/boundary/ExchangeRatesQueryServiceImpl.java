@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.boundary;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -10,8 +11,11 @@ import com.cycrilabs.vuestra.accounting.api.exchangerates.boundary.ExchangeRateS
 import com.cycrilabs.vuestra.accounting.api.exchangerates.boundary.ExchangeRatesService;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRatesFilterDTO;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.ExchangeRateSync;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.ExchangeRatesQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.control.AccountingSyncJobs;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -20,6 +24,7 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class ExchangeRatesQueryServiceImpl implements ExchangeRatesQueryService {
     private final ExchangeRatesService service;
     private final ExchangeRateSyncService syncService;
+    private final AccountingSyncJobs syncJobs;
 
     @Override
     public ListDTO<ExchangeRateDTO> read(final ExchangeRatesFilterDTO filter) {
@@ -31,8 +36,17 @@ public class ExchangeRatesQueryServiceImpl implements ExchangeRatesQueryService 
         return service.read(id);
     }
 
+    /**
+     * The run of accounting, or a run reported as running while its batch job is starting.
+     */
     @Override
     public ExchangeRateSyncDTO readSync() throws DataNotFoundException {
-        return syncService.read();
+        final ExchangeRateSyncDTO last = AccountingSyncJobs.last(syncService::read);
+        return syncJobs.pending(ExchangeRateSync.JOB_NAME, last == null ? null : last.getStartedAt(),
+                        last != null && last.getStatus() == ExchangeRateSyncStatus.RUNNING)
+                .map(execution -> AccountingSyncJobs.pendingExchangeRateSync(execution, last, null))
+                .or(() -> Optional.ofNullable(last))
+                .orElseThrow(() -> new DataNotFoundException(
+                        "No exchange-rate synchronization was started yet"));
     }
 }
