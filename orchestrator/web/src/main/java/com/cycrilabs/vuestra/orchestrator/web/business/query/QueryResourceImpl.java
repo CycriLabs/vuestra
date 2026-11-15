@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.QueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.batches.boundary.BatchesQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.blog.boundary.BlogQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.comments.boundary.CommentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.documents.boundary.DocumentsQueryResource;
@@ -30,6 +31,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.bo
 public class QueryResourceImpl implements QueryResource {
     private final AccountingQueryResource accountingResource;
     private final AttachmentsQueryResource attachmentsResource;
+    private final BatchesQueryResource batchesResource;
     private final BlogQueryResource blogResource;
     private final CommentsQueryResource commentsResource;
     private final CalendarFeedQueryResource calendarFeedResource;
@@ -56,6 +58,11 @@ public class QueryResourceImpl implements QueryResource {
     @Override
     public AttachmentsQueryResource attachments() {
         return attachmentsResource;
+    }
+
+    @Override
+    public BatchesQueryResource batches() {
+        return batchesResource;
     }
 
     @Override

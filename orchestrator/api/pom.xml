@@ -53,6 +53,10 @@
         </dependency>
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>batch-processing-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>blog-api</artifactId>
         </dependency>
         <dependency>
