@@ -20,4 +20,14 @@ public class BatchesCommandServiceImpl implements BatchesCommandService {
             throws DataNotFoundException {
         return executionsService.start(jobName, request);
     }
+
+    @Override
+    public void stop(final long executionId) throws DataNotFoundException {
+        executionsService.stop(executionId);
+    }
+
+    @Override
+    public BatchExecutionDTO restart(final long executionId) throws DataNotFoundException {
+        return executionsService.restart(executionId);
+    }
 }

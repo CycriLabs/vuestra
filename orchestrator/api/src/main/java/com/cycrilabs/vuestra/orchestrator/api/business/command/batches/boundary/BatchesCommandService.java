@@ -14,4 +14,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public interface BatchesCommandService {
     BatchExecutionDTO start(final String jobName, @NotNull @Valid final StartBatchJobDTO request)
             throws DataNotFoundException;
+
+    void stop(final long executionId) throws DataNotFoundException;
+
+    BatchExecutionDTO restart(final long executionId) throws DataNotFoundException;
 }

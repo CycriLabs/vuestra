@@ -18,4 +18,17 @@ public class BatchesCommandResourceImpl implements BatchesCommandResource {
     public BatchExecutionDTO start(final String jobName, final StartBatchJobDTO request) {
         return BatchErrors.answer(() -> service.start(jobName, request));
     }
+
+    @Override
+    public void stop(final long executionId) {
+        BatchErrors.answer(() -> {
+            service.stop(executionId);
+            return null;
+        });
+    }
+
+    @Override
+    public BatchExecutionDTO restart(final long executionId) {
+        return BatchErrors.answer(() -> service.restart(executionId));
+    }
 }

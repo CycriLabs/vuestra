@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDTO;
@@ -8,5 +9,6 @@ import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinitio
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface BatchJobMapper {
+    @Mapping(target = "lastExecution", ignore = true)
     BatchJobDTO toDTO(final BatchJobDefinition definition);
 }

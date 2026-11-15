@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
+
 /**
  * Job of the batch catalog.
  */
@@ -19,4 +21,8 @@ public class BatchJobDTO {
     private String description;
     private boolean concurrentExecutionAllowed;
     private List<BatchJobParameterDTO> parameters = new ArrayList<>();
+    /**
+     * Newest execution of the job, {@code null} if it never ran.
+     */
+    private BatchExecutionDTO lastExecution;
 }

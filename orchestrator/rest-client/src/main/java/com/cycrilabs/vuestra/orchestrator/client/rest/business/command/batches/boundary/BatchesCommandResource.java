@@ -29,4 +29,21 @@ public interface BatchesCommandResource {
     @Path("jobs/{jobName}/start")
     BatchExecutionDTO start(@PathParam("jobName") final String jobName,
             @NotNull @Valid final StartBatchJobDTO request);
+
+    /**
+     * Requests the stop of a running execution; the job stops at its next check. Rejected if the
+     * execution is not running.
+     */
+    @POST
+    @Path("executions/{executionId : \\d+}/stop")
+    void stop(@PathParam("executionId") final long executionId);
+
+    /**
+     * Restarts a failed or stopped execution with its parameters as a new manual execution and
+     * returns the new execution. Rejected if the execution is not the newest of its job instance,
+     * did not fail or stop, or its job is running and does not allow concurrent executions.
+     */
+    @POST
+    @Path("executions/{executionId : \\d+}/restart")
+    BatchExecutionDTO restart(@PathParam("executionId") final long executionId);
 }

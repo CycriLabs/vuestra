@@ -2,12 +2,15 @@ package com.cycrilabs.vuestra.batch.processing.api.executions.boundary;
 
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
+import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionsFilterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Starts batch jobs manually.
+ * Starts batch jobs manually and reads the execution history.
  */
 public interface BatchExecutionsService {
     /**
@@ -21,4 +24,35 @@ public interface BatchExecutionsService {
      */
     BatchExecutionDTO start(String jobName, StartBatchJobDTO request)
             throws DataNotFoundException;
+
+    /**
+     * Lists the executions of all jobs, newest first unless sorted otherwise.
+     *
+     * @throws InvalidBatchRequestException if a sort field is unknown
+     */
+    ListDTO<BatchExecutionDTO> read(BatchExecutionsFilterDTO filter);
+
+    /**
+     * Reads an execution with its parameters, steps, failure and statistics.
+     *
+     * @throws DataNotFoundException if there is no such execution
+     */
+    BatchExecutionDetailsDTO read(long executionId) throws DataNotFoundException;
+
+    /**
+     * Requests the stop of a running execution; jobs stop at their next check.
+     *
+     * @throws DataNotFoundException if there is no such execution
+     * @throws InvalidBatchRequestException if it is not running
+     */
+    void stop(long executionId) throws DataNotFoundException;
+
+    /**
+     * Restarts a failed or stopped execution with its parameters as a new, manual execution.
+     *
+     * @return the new execution
+     * @throws DataNotFoundException if there is no such execution
+     * @throws InvalidBatchRequestException if it is not restartable or its job is running
+     */
+    BatchExecutionDTO restart(long executionId) throws DataNotFoundException;
 }
