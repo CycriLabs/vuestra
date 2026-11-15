@@ -62,6 +62,6 @@ public interface SecuritiesCommandResource {
      */
     @POST
     @Path("prices/sync")
-    ProcessResponseDTO<SecurityPriceSyncDTO> synchronizePrices(
-            @NotNull @Valid final ProcessRequestDTO<SyncSecurityPricesDTO> payload);
+    SecurityPriceSyncDTO synchronizePrices(
+            @NotNull @Valid final SyncSecurityPricesDTO payload);
 }

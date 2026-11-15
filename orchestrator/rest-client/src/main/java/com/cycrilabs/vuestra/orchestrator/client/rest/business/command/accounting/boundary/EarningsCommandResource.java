@@ -10,8 +10,6 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -27,6 +25,6 @@ public interface EarningsCommandResource {
      */
     @POST
     @Path("sync")
-    ProcessResponseDTO<EarningsSyncDTO> synchronize(
-            @NotNull @Valid final ProcessRequestDTO<SyncEarningsDTO> payload);
+    EarningsSyncDTO synchronize(
+            @NotNull @Valid final SyncEarningsDTO payload);
 }

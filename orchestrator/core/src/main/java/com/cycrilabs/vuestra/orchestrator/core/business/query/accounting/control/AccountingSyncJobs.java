@@ -32,6 +32,7 @@ import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecuti
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchJobAlreadyRunningException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
 /**
  * The accounting synchronizations as batch jobs: a manual synchronization starts the batch job of
@@ -44,20 +45,21 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @ApplicationScoped
 public class AccountingSyncJobs {
     private final BatchExecutionsService executions;
+    private final RequestExecutionContext requestExecutionContext;
 
     /**
-     * Checks that the batch job may start now.
+     * Lets accounting validate a synchronization request without running it, by calling its
+     * synchronization in validate-only mode.
      *
-     * @param inProgress the exception to throw if the job is running
+     * @param synchronization the call of the synchronization of accounting
      */
-    public void validateStart(final String jobName, final Map<String, Object> parameters,
-            final Supplier<? extends RuntimeException> inProgress) {
+    public void validate(final Runnable synchronization) {
+        final boolean validateOnly = requestExecutionContext.isValidateOnly();
+        requestExecutionContext.setValidateOnly(true);
         try {
-            executions.validateStart(jobName, request(parameters));
-        } catch (final BatchJobAlreadyRunningException e) {
-            throw inProgress.get();
-        } catch (final DataNotFoundException e) {
-            throw new IllegalStateException(e.getMessage(), e);
+            synchronization.run();
+        } finally {
+            requestExecutionContext.setValidateOnly(validateOnly);
         }
     }
 

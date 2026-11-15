@@ -57,8 +57,8 @@ public class SecuritiesCommandResourceImpl implements SecuritiesCommandResource 
     }
 
     @Override
-    public ProcessResponseDTO<SecurityPriceSyncDTO> synchronizePrices(
-            final ProcessRequestDTO<SyncSecurityPricesDTO> request) {
+    public SecurityPriceSyncDTO synchronizePrices(
+            final SyncSecurityPricesDTO request) {
         try {
             return service.synchronizePrices(request);
         } catch (final SecurityPriceSyncInProgressException e) {

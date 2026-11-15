@@ -29,6 +29,6 @@ public interface SecuritiesCommandService {
     ProcessResponseDTO<SecurityPriceDTO> setPrice(final UUID id,
             @NotNull @Valid final ProcessRequestDTO<SetSecurityPriceDTO> payload);
 
-    ProcessResponseDTO<SecurityPriceSyncDTO> synchronizePrices(
-            @NotNull @Valid final ProcessRequestDTO<SyncSecurityPricesDTO> payload);
+    SecurityPriceSyncDTO synchronizePrices(
+            @NotNull @Valid final SyncSecurityPricesDTO payload);
 }
