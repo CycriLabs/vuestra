@@ -5,10 +5,13 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+/**
+ * Commands of the batch management. They call batch-processing directly, without a process:
+ * batch-processing checks the requests and controls the executions itself.
+ */
 public interface BatchesCommandService {
-    ProcessResponseDTO<BatchExecutionDTO> start(final String jobName,
-            @NotNull @Valid final ProcessRequestDTO<StartBatchJobDTO> request);
+    BatchExecutionDTO start(final String jobName, @NotNull @Valid final StartBatchJobDTO request)
+            throws DataNotFoundException;
 }

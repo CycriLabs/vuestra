@@ -71,7 +71,6 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/update-watchlist-entry-groups.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-watchlist-entry-notes.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-watchlist-group.bpmn")
-                .addClasspathResource("bpmn-7/batches/start-batch-job.bpmn")
                 .addClasspathResource("bpmn-7/blog/create-blog-post.bpmn")
                 .addClasspathResource("bpmn-7/blog/create-blog-post-comment.bpmn")
                 .addClasspathResource("bpmn-7/documents/create-document-folder.bpmn")
