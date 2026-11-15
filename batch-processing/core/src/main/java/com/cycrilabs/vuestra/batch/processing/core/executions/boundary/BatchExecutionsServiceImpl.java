@@ -30,14 +30,6 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
     private final AuthenticatedUser authenticatedUser;
 
     @Override
-    public void validateStart(final String jobName, final StartBatchJobDTO request)
-            throws DataNotFoundException {
-        final BatchJobDefinition definition = findDefinition(jobName);
-        resolveParameters(definition, request);
-        launcher.checkNotRunning(definition);
-    }
-
-    @Override
     public BatchExecutionDTO start(final String jobName, final StartBatchJobDTO request)
             throws DataNotFoundException {
         final BatchJobDefinition definition = findDefinition(jobName);
