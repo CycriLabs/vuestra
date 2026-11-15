@@ -3,88 +3,109 @@ package com.cycrilabs.vuestra.batch.processing.core.jobs.control;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.InvalidBatchJobParametersException;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.properties.ext.control.PropertyValues;
+import com.cycrilabs.vuestra.properties.ext.entity.PropertyType;
+import com.cycrilabs.vuestra.properties.ext.entity.SelectOptionDTO;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 class BatchJobParameterValuesTest {
     private static final BatchJobDefinition JOB = BatchJobDefinition.builder()
             .jobName("sample-job")
             .displayName("Sample job")
-            .parameter(BatchJobParameterDefinition.builder()
-                    .name("days")
-                    .label("Days")
-                    .type(BatchJobParameterType.INTEGER)
+            .parameter(BatchJobParameterDTO.builder()
+                    .key("days")
+                    .name("Days")
+                    .type(PropertyType.NUMBER)
                     .required(true)
-                    .defaultValue("7")
-                    .min("1")
-                    .max("30")
+                    .defaultValue(Integer.valueOf(7))
+                    .min(BigDecimal.ONE)
+                    .max(BigDecimal.valueOf(30))
+                    .step(BigDecimal.ONE)
                     .build())
-            .parameter(BatchJobParameterDefinition.builder()
-                    .name("since")
-                    .label("Since")
-                    .type(BatchJobParameterType.DATE)
+            .parameter(BatchJobParameterDTO.builder()
+                    .key("since")
+                    .name("Since")
+                    .type(PropertyType.DATE)
                     .build())
-            .parameter(BatchJobParameterDefinition.builder()
-                    .name("dryRun")
-                    .label("Dry run")
-                    .type(BatchJobParameterType.BOOLEAN)
-                    .defaultValue("false")
+            .parameter(BatchJobParameterDTO.builder()
+                    .key("dryRun")
+                    .name("Dry run")
+                    .type(PropertyType.CHECKBOX)
+                    .defaultValue(Boolean.FALSE)
                     .schedulable(false)
                     .build())
-            .parameter(BatchJobParameterDefinition.builder()
-                    .name("mode")
-                    .label("Mode")
-                    .type(BatchJobParameterType.STRING)
-                    .allowedValue("FULL")
-                    .allowedValue("DELTA")
+            .parameter(BatchJobParameterDTO.builder()
+                    .key("modes")
+                    .name("Modes")
+                    .type(PropertyType.MULTI_SELECT)
+                    .options(List.of(new SelectOptionDTO("full", "Full"),
+                            new SelectOptionDTO("delta", "Delta")))
+                    .build())
+            .parameter(BatchJobParameterDTO.builder()
+                    .key("ids")
+                    .name("IDs")
+                    .type(PropertyType.TEXT)
+                    .pattern("[0-9]+(,[0-9]+)*")
                     .build())
             .build();
 
-    @Test
-    void appliesDefaultsAndNormalizesValues() {
-        final Map<String, String> resolved = BatchJobParameterValues.resolve(JOB,
-                Map.of("since", " 2026-11-01", "dryRun", "TRUE", "mode", ""),
-                parameter -> true, "manual executions");
+    private static List<String> details(final InvalidBatchJobParametersException e) {
+        return e.getDetails().stream().map(APIErrorDetailDTO::getDetail).toList();
+    }
 
-        assertThat(resolved).containsExactly(Map.entry("days", "7"),
-                Map.entry("since", "2026-11-01"), Map.entry("dryRun", "true"));
+    @Test
+    void appliesDefaultsAndKeepsTypedValues() {
+        final Map<String, Object> resolved = BatchJobParameterValues.resolve(JOB,
+                Map.of("since", "2026-11-01", "dryRun", Boolean.TRUE, "modes", List.of(),
+                        "ids", " "), parameter -> true, "manual executions");
+
+        assertThat(resolved).containsExactly(Map.entry("days", 7),
+                Map.entry("since", "2026-11-01"), Map.entry("dryRun", Boolean.TRUE));
+    }
+
+    @Test
+    void unifiesNumbersLikePropertyValues() {
+        final Map<String, Object> resolved = BatchJobParameterValues.resolve(JOB,
+                Map.of("days", new BigDecimal("12")), parameter -> true, "manual executions");
+
+        assertThat(resolved.get("days")).isEqualTo(PropertyValues.normalizeValue(12));
     }
 
     @Test
     void collectsAllProblems() {
         assertThatThrownBy(() -> BatchJobParameterValues.resolve(JOB,
-                Map.of("days", "40", "since", "yesterday", "mode", "SOME", "other", "x"),
-                parameter -> true, "manual executions"))
+                Map.of("days", 40, "since", "yesterday", "modes", List.of("some"), "ids", "1,x",
+                        "other", "x"), parameter -> true, "manual executions"))
                 .isInstanceOfSatisfying(InvalidBatchJobParametersException.class,
-                        e -> assertThat(e.getDetails()).extracting(APIErrorDetailDTO::getDetail)
-                                .containsExactlyInAnyOrder(
+                        e -> assertThat(details(e)).containsExactlyInAnyOrder(
                                 "Job \"sample-job\" has no parameter \"other\".",
-                                "Parameter \"days\" must be at most 30.",
-                                "Parameter \"since\" must be a date (YYYY-MM-DD), but is "
-                                        + "\"yesterday\".",
-                                "Parameter \"mode\" must be one of FULL, DELTA."));
+                                "The value of \"Days\" is not between 1 and 30.",
+                                "The value of \"Since\" is not a date (yyyy-MM-dd).",
+                                "\"some\" is no option of \"Modes\".",
+                                "Parameter \"ids\" must match the pattern \"[0-9]+(,[0-9]+)*\"."));
     }
 
     @Test
     void rejectsParametersThatCannotBeSet() {
-        assertThatThrownBy(() -> BatchJobParameterValues.resolve(JOB, Map.of("dryRun", "true"),
-                BatchJobParameterDefinition::isSchedulable, "schedules"))
+        assertThatThrownBy(() -> BatchJobParameterValues.resolve(JOB,
+                Map.of("dryRun", Boolean.TRUE), BatchJobParameterDTO::isSchedulable, "schedules"))
                 .isInstanceOfSatisfying(InvalidBatchJobParametersException.class,
-                        e -> assertThat(e.getDetails()).extracting(APIErrorDetailDTO::getDetail)
-                                .containsExactly(
+                        e -> assertThat(details(e)).containsExactly(
                                 "Parameter \"dryRun\" cannot be set for schedules."));
     }
 
     @Test
     void namesTheParameterAsSource() {
-        assertThatThrownBy(() -> BatchJobParameterValues.resolve(JOB, Map.of("days", "0"),
+        assertThatThrownBy(() -> BatchJobParameterValues.resolve(JOB, Map.of("days", 0),
                 parameter -> true, "manual executions"))
                 .isInstanceOfSatisfying(InvalidBatchJobParametersException.class,
                         e -> assertThat(e.getDetails()).extracting(APIErrorDetailDTO::getSource)
@@ -93,18 +114,18 @@ class BatchJobParameterValuesTest {
 
     @Test
     void usesTheDefaultOfParametersThatCannotBeSet() {
-        final Map<String, String> resolved = BatchJobParameterValues.resolve(JOB, Map.of(),
-                BatchJobParameterDefinition::isSchedulable, "schedules");
+        final Map<String, Object> resolved = BatchJobParameterValues.resolve(JOB, Map.of(),
+                BatchJobParameterDTO::isSchedulable, "schedules");
 
-        assertThat(resolved).containsEntry("dryRun", "false");
+        assertThat(resolved).containsEntry("dryRun", Boolean.FALSE);
     }
 
     @Test
-    void normalizesDateTimesToUtc() {
-        assertThat(BatchJobParameterValues.normalize(BatchJobParameterType.DATETIME,
-                "2026-11-12T09:00:00+01:00")).isEqualTo("2026-11-12T08:00:00Z");
-        assertThat(BatchJobParameterValues.normalize(BatchJobParameterType.DECIMAL, "1.50"))
-                .isEqualTo("1.50");
+    void convertsValuesToJobParameters() {
+        assertThat(BatchJobParameterValues.toJobParameters(Map.of("modes",
+                List.of("full", "delta"), "rate", 1.5, "big", new BigDecimal("1E+3"), "dryRun",
+                Boolean.TRUE))).containsAllEntriesOf(Map.of("modes", "full,delta", "rate", "1.5",
+                "big", "1000", "dryRun", "true"));
     }
 
     @Test
@@ -117,18 +138,30 @@ class BatchJobParameterValuesTest {
         final BatchJobDefinition job = BatchJobDefinition.builder()
                 .jobName("Invalid Job")
                 .displayName("Invalid")
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name("limit")
-                        .label("Limit")
-                        .type(BatchJobParameterType.INTEGER)
+                .parameter(BatchJobParameterDTO.builder()
+                        .key("limit")
+                        .name("Limit")
+                        .type(PropertyType.NUMBER)
                         .required(true)
                         .manuallyChangeable(false)
                         .build())
-                .parameter(BatchJobParameterDefinition.builder()
-                        .name("limit")
-                        .label("Limit")
-                        .type(BatchJobParameterType.BOOLEAN)
-                        .max("3")
+                .parameter(BatchJobParameterDTO.builder()
+                        .key("limit")
+                        .name("Limit")
+                        .type(PropertyType.CHECKBOX)
+                        .max(BigDecimal.valueOf(3))
+                        .build())
+                .parameter(BatchJobParameterDTO.builder()
+                        .key("mode")
+                        .name("Mode")
+                        .type(PropertyType.SELECT)
+                        .build())
+                .parameter(BatchJobParameterDTO.builder()
+                        .key("size")
+                        .name("Size")
+                        .type(PropertyType.NUMBER)
+                        .max(BigDecimal.TEN)
+                        .defaultValue(20)
                         .build())
                 .build();
 
@@ -137,6 +170,9 @@ class BatchJobParameterValuesTest {
                 "Required parameter \"limit\" needs a default value if it cannot be set for "
                         + "every start.",
                 "Parameter \"limit\" is defined twice.",
-                "Parameter \"limit\" of type BOOLEAN cannot have bounds.");
+                "Only NUMBER and RANGE parameters can have bounds, a step or a unit, but "
+                        + "\"limit\" is CHECKBOX.",
+                "Parameter \"mode\" needs options with distinct values and labels.",
+                "Default value: The value of \"Size\" is not between -∞ and 10.");
     }
 }

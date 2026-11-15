@@ -17,9 +17,10 @@ import lombok.Setter;
 @NoArgsConstructor
 public class StartBatchJobDTO {
     /**
-     * Values of the parameters that can be changed for manual executions, by parameter name;
-     * missing or blank values get the default of the parameter.
+     * Values of the parameters that can be changed for manual executions, by parameter key, typed
+     * like property values (texts, numbers, booleans, ISO dates, lists of option values); missing
+     * or empty values get the default of the parameter.
      */
     @NotNull
-    private Map<String, String> parameters = new HashMap<>();
+    private Map<String, Object> parameters = new HashMap<>();
 }
