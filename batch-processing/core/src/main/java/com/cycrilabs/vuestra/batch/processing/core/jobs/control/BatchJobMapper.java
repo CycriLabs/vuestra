@@ -5,12 +5,8 @@ import org.mapstruct.MappingConstants;
 
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDTO;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDTO;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface BatchJobMapper {
     BatchJobDTO toDTO(final BatchJobDefinition definition);
-
-    BatchJobParameterDTO toDTO(final BatchJobParameterDefinition definition);
 }
