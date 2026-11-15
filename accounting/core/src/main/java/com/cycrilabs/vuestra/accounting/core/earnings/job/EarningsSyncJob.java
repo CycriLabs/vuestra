@@ -33,7 +33,8 @@ public class EarningsSyncJob {
                     + EarningsSyncConfig.DEFAULT_CRON + "}",
             timeZone = "${" + EarningsSyncConfig.TIME_ZONE_PROPERTY + ":"
                     + EarningsSyncConfig.DEFAULT_TIME_ZONE + "}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void synchronize() {
         try {
             if (providers.active().isEmpty()) {

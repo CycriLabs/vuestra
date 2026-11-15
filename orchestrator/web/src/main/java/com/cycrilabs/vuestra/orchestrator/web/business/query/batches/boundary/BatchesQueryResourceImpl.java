@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.batches.boundary;
 
+import java.util.UUID;
+
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
 
@@ -9,6 +11,9 @@ import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestExce
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDetailsDTO;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDTO;
+import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchScheduleDTO;
+import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchScheduleNextExecutionsDTO;
+import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchSchedulesFilterDTO;
 import com.cycrilabs.vuestra.batch.processing.client.rest.executions.entity.BatchExecutionsFilterParamDTO;
 import com.cycrilabs.vuestra.batch.processing.client.rest.executions.entity.BatchExecutionsFilterParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.batches.boundary.BatchesQueryService;
@@ -49,6 +54,33 @@ public class BatchesQueryResourceImpl implements BatchesQueryResource {
     public BatchExecutionDetailsDTO readExecution(final long executionId) {
         try {
             return service.readExecution(executionId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+    }
+
+    @Override
+    public ListDTO<BatchScheduleDTO> readSchedules(final String jobName, final Boolean enabled) {
+        return service.readSchedules(BatchSchedulesFilterDTO.builder()
+                .jobName(jobName)
+                .enabled(enabled)
+                .build());
+    }
+
+    @Override
+    public BatchScheduleNextExecutionsDTO readNextExecutions(final String cronExpression,
+            final String timeZone, final int count) {
+        try {
+            return service.readNextExecutions(cronExpression, timeZone, count);
+        } catch (final InvalidBatchRequestException e) {
+            throw BatchErrors.badRequest(e);
+        }
+    }
+
+    @Override
+    public BatchScheduleDTO readSchedule(final UUID id) {
+        try {
+            return service.readSchedule(id);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

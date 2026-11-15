@@ -30,7 +30,8 @@ public class NotificationDispatchJob {
 
     @Transactional
     @Scheduled(every = "${vuestra.notifications.dispatch-interval:10S}", delayed = "30S",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void dispatch() {
         final Instant now = Instant.now();
         final List<Notification> due = repository.lockDue(now, config.batchSize());

@@ -132,6 +132,7 @@ public class BatchExecutionAssembler {
             dto.setScheduleId(origin.getScheduleId());
             dto.setStartedBy(origin.getStartedBy());
         }
+        dto.setScheduleName(row.scheduleName());
         return dto;
     }
 

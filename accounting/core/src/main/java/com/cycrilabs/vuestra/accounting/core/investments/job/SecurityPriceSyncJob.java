@@ -32,7 +32,8 @@ public class SecurityPriceSyncJob {
                     + SecurityPriceSyncConfig.DEFAULT_CRON + "}",
             timeZone = "${" + SecurityPriceSyncConfig.TIME_ZONE_PROPERTY + ":"
                     + SecurityPriceSyncConfig.DEFAULT_TIME_ZONE + "}",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void synchronize() {
         try {
             if (providers.active().isEmpty()) {

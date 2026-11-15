@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -32,7 +33,9 @@ import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 public class BatchExecutionsRepository {
     private static final String RUNNING_STATUSES = "('STARTING', 'STARTED', 'STOPPING')";
     private static final String FROM_EXECUTIONS = " FROM JobExecutionRecord e JOIN e.jobInstance i"
-            + " LEFT JOIN BatchExecution o ON o.executionId = e.id";
+            + " LEFT JOIN BatchExecution o ON o.executionId = e.id"
+            + " LEFT JOIN BatchSchedule s ON s.id = o.scheduleId";
+    private static final String SELECT_EXECUTIONS = "SELECT e, o, s.name";
     /**
      * Sort fields of the API and the attribute they sort by.
      */
@@ -114,7 +117,7 @@ public class BatchExecutionsRepository {
         final Map<String, Object> parameters = new HashMap<>();
         final String where = where(filter, parameters);
         final TypedQuery<Object[]> query = entityManager.createQuery(
-                "SELECT e, o" + FROM_EXECUTIONS + where + orderBy(filter), Object[].class);
+                SELECT_EXECUTIONS + FROM_EXECUTIONS + where + orderBy(filter), Object[].class);
         parameters.forEach(query::setParameter);
         query.setFirstResult(filter.getSkip().intValue());
         if (filter.getTop().intValue() > 0) {
@@ -132,7 +135,7 @@ public class BatchExecutionsRepository {
     }
 
     public Optional<ExecutionRow> findExecution(final long executionId) {
-        return entityManager.createQuery("SELECT e, o" + FROM_EXECUTIONS
+        return entityManager.createQuery(SELECT_EXECUTIONS + FROM_EXECUTIONS
                         + " WHERE e.id = :id", Object[].class)
                 .setParameter("id", Long.valueOf(executionId))
                 .getResultStream()
@@ -145,13 +148,41 @@ public class BatchExecutionsRepository {
      */
     public Map<String, ExecutionRow> findLastExecutionPerJob() {
         final Map<String, ExecutionRow> result = new HashMap<>();
-        entityManager.createQuery("SELECT e, o" + FROM_EXECUTIONS
+        entityManager.createQuery(SELECT_EXECUTIONS + FROM_EXECUTIONS
                         + " WHERE e.id IN (SELECT max(e2.id) FROM JobExecutionRecord e2"
                         + " GROUP BY e2.jobInstance.jobName)", Object[].class)
                 .getResultStream()
                 .map(ExecutionRow::of)
                 .forEach(row -> result.put(row.execution().getJobInstance().getJobName(), row));
         return result;
+    }
+
+    /**
+     * The newest execution started by each schedule, by schedule id.
+     */
+    public Map<UUID, ExecutionRow> findLastExecutionPerSchedule() {
+        final Map<UUID, ExecutionRow> result = new HashMap<>();
+        entityManager.createQuery(SELECT_EXECUTIONS + FROM_EXECUTIONS
+                        + " WHERE e.id IN (SELECT max(o2.executionId) FROM BatchExecution o2"
+                        + " WHERE o2.scheduleId IS NOT NULL GROUP BY o2.scheduleId)",
+                        Object[].class)
+                .getResultStream()
+                .map(ExecutionRow::of)
+                .forEach(row -> result.put(row.origin().getScheduleId(), row));
+        return result;
+    }
+
+    /**
+     * The newest execution started by a schedule.
+     */
+    public Optional<ExecutionRow> findLastExecutionOfSchedule(final UUID scheduleId) {
+        return entityManager.createQuery(SELECT_EXECUTIONS + FROM_EXECUTIONS
+                        + " WHERE o.scheduleId = :scheduleId ORDER BY e.id DESC", Object[].class)
+                .setParameter("scheduleId", scheduleId)
+                .setMaxResults(1)
+                .getResultStream()
+                .findFirst()
+                .map(ExecutionRow::of);
     }
 
     public List<StepExecutionRecord> findSteps(final long executionId) {
@@ -234,11 +265,13 @@ public class BatchExecutionsRepository {
 
     /**
      * A job execution with its origin, {@code null} if it was not started by the batch
-     * management.
+     * management, and the name of its schedule, {@code null} if it has none or it was deleted.
      */
-    public record ExecutionRow(JobExecutionRecord execution, BatchExecution origin) {
+    public record ExecutionRow(JobExecutionRecord execution, BatchExecution origin,
+                               String scheduleName) {
         static ExecutionRow of(final Object[] row) {
-            return new ExecutionRow((JobExecutionRecord) row[0], (BatchExecution) row[1]);
+            return new ExecutionRow((JobExecutionRecord) row[0], (BatchExecution) row[1],
+                    (String) row[2]);
         }
 
         public BatchExecutionStatus status() {

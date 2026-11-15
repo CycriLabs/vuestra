@@ -25,7 +25,8 @@ public class NoteExpiryJob {
 
     @Transactional
     @Scheduled(every = "10m", delayed = "1m",
-            concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
+            concurrentExecution = Scheduled.ConcurrentExecution.SKIP,
+            executeWith = Scheduled.SIMPLE)
     void expireNotes() {
         final LocalDateTime now = LocalDateTime.now();
         final int expired = entityManager.createQuery("""

@@ -10,5 +10,8 @@ import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinitio
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface BatchJobMapper {
     @Mapping(target = "lastExecution", ignore = true)
+    @Mapping(target = "scheduleCount", ignore = true)
+    @Mapping(target = "enabledScheduleCount", ignore = true)
+    @Mapping(target = "nextExecutionAt", ignore = true)
     BatchJobDTO toDTO(final BatchJobDefinition definition);
 }
