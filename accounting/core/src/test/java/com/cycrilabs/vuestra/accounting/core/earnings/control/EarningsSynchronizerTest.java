@@ -206,16 +206,6 @@ class EarningsSynchronizerTest {
 
     private static final class FakeConfig implements EarningsSyncConfig {
         @Override
-        public String cron() {
-            return DEFAULT_CRON;
-        }
-
-        @Override
-        public String timeZone() {
-            return DEFAULT_TIME_ZONE;
-        }
-
-        @Override
         public Duration refreshInterval() {
             return Duration.ofDays(1);
         }

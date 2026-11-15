@@ -18,6 +18,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 
@@ -314,48 +316,37 @@ class SecurityPriceSynchronizerTest {
     }
 
     @Test
-    void reportsAReservedRunAsRunningUntilAManualRunTakesItOver() {
+    void rejectsARunWhileAnotherIsInProgress() throws InterruptedException {
         final SecurityPriceSynchronizer started =
                 new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
         store.add(target("SAP"), true);
         provider.quotes.put("SAP", quote("201.50", "EUR"));
+        provider.gate = new CountDownLatch(1);
+        final Thread scheduled = Thread.ofPlatform()
+                .start(() -> started.run(SecurityPriceSyncTrigger.SCHEDULED, null));
+        try {
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (!started.isRunning()) {
+                assertThat(System.nanoTime()).as("run started in time").isLessThan(deadline);
+                Thread.sleep(10);
+            }
 
-        final SecurityPriceSyncDTO reserved = started.reserve(null);
-        assertThat(reserved.getStatus()).isEqualTo(SecurityPriceSyncStatus.RUNNING);
-        assertThat(started.isRunning()).isTrue();
-        assertThatThrownBy(() -> started.run(SecurityPriceSyncTrigger.SCHEDULED, null))
-                .isInstanceOf(SecurityPriceSyncInProgressException.class);
-        assertThatThrownBy(() -> started.reserve(null))
-                .isInstanceOf(SecurityPriceSyncInProgressException.class);
-
-        final SecurityPriceSyncDTO finished = started.run(SecurityPriceSyncTrigger.MANUAL, null);
-        assertThat(finished.getStatus()).isEqualTo(SecurityPriceSyncStatus.SUCCEEDED);
-        assertThat(finished.getStartedAt()).isEqualTo(reserved.getStartedAt());
+            assertThatThrownBy(() -> started.run(SecurityPriceSyncTrigger.MANUAL, null))
+                    .isInstanceOf(SecurityPriceSyncInProgressException.class);
+        } finally {
+            provider.gate.countDown();
+            scheduled.join(TimeUnit.SECONDS.toMillis(10));
+        }
         assertThat(started.isRunning()).isFalse();
+        assertThat(started.current().orElseThrow().getTrigger())
+                .isEqualTo(SecurityPriceSyncTrigger.SCHEDULED);
     }
 
     @Test
-    void releasesAReservedRunThatIsNotExecuted() {
-        final SecurityPriceSynchronizer started =
-                new SecurityPriceSynchronizer(new FakeProviders(provider), store, MAPPER);
-        final SecurityPriceSyncDTO reserved = started.reserve(null);
-
-        started.release("The batch job could not be started");
-
-        assertThat(started.isRunning()).isFalse();
-        final SecurityPriceSyncDTO released = started.current().orElseThrow();
-        assertThat(released.getStartedAt()).isEqualTo(reserved.getStartedAt());
-        assertThat(released.getStatus()).isEqualTo(SecurityPriceSyncStatus.FAILED);
-        assertThat(released.getError()).isEqualTo("The batch job could not be started");
-    }
-
-    @Test
-    void startsNoRunIfMarketDataIsDisabled() {
+    void runsNothingIfMarketDataIsDisabled() {
         final SecurityPriceSynchronizer started =
                 new SecurityPriceSynchronizer(new FakeProviders(null), store, MAPPER);
 
-        assertThatThrownBy(() -> started.reserve(null))
-                .isInstanceOf(MarketDataUnavailableException.class);
         assertThatThrownBy(() -> started.run(SecurityPriceSyncTrigger.MANUAL, null))
                 .isInstanceOf(MarketDataUnavailableException.class);
         assertThat(started.isRunning()).isFalse();
@@ -386,6 +377,10 @@ class SecurityPriceSynchronizerTest {
         private final Map<String, SecurityFundamentals> fundamentals = new HashMap<>();
         private final Map<String, RuntimeException> failures = new HashMap<>();
         private final List<String> requested = new ArrayList<>();
+        /**
+         * Holds every quote request until it is released; {@code null} to answer at once.
+         */
+        private volatile CountDownLatch gate;
 
         @Override
         public String id() {
@@ -410,6 +405,14 @@ class SecurityPriceSynchronizerTest {
         @Override
         public Optional<Quote> quote(final InstrumentIdentity identity) {
             requested.add(identity.ticker());
+            final CountDownLatch latch = gate;
+            if (latch != null) {
+                try {
+                    latch.await();
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
             if (failures.containsKey(identity.ticker())) {
                 throw failures.get(identity.ticker());
             }

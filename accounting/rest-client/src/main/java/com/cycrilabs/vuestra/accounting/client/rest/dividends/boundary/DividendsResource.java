@@ -17,13 +17,12 @@ import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 @Produces(MediaType.APPLICATION_JSON)
 public interface DividendsResource {
     /**
-     * Starts the synchronization of the dividends of the held securities with the configured
-     * dividend data provider in the background and answers 202 with the started run in the
-     * status {@code RUNNING}; its progress and result are read with {@code GET sync}. With
-     * {@code force: true}, securities synchronized within the refresh interval are synchronized
-     * as well. Answered with 409 while another run is in progress and with 503 if dividend data
-     * is disabled or the provider is not configured. With {@code validateOnly=true}, only the
-     * request is validated and answered with 204.
+     * Synchronizes the dividends of the held securities with the configured dividend data provider
+     * and answers 200 with the finished run, which may take minutes; while it runs, its progress is
+     * read with {@code GET sync}. With {@code force: true}, securities synchronized within the
+     * refresh interval are synchronized as well. Answered with 409 while another run is in progress
+     * and with 503 if dividend data is disabled or the provider is not configured. With {@code
+     * validateOnly=true}, only the request is validated and answered with 204.
      */
     @POST
     @Path("sync")

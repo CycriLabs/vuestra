@@ -66,12 +66,12 @@ public interface SecuritiesResource {
     Response readIcon(@PathParam("id") final UUID id);
 
     /**
-     * Starts the synchronization of the prices of the given securities ({@code securityIds}) or,
-     * without a body or ids, of the watched securities with the configured market-data provider
-     * in the background and answers 202 with the started run in the status {@code RUNNING}; its
-     * progress and result are read with {@code GET prices/sync}. Answered with 409 while another
-     * run is in progress and with 503 if market data is disabled. With {@code validateOnly=true},
-     * only the request is validated and answered with 204.
+     * Synchronizes the prices of the given securities ({@code securityIds}) or, without a body or
+     * ids, of the watched securities with the configured market-data provider and answers 200 with
+     * the finished run, which may take minutes; while it runs, its progress is read with
+     * {@code GET prices/sync}. Answered with 409 while another run is in progress and with 503 if
+     * market data is disabled. With {@code validateOnly=true}, only the request is validated and
+     * answered with 204.
      */
     @POST
     @Path("prices/sync")

@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.batch.processing.core.executions.boundary;
 import java.text.MessageFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import jakarta.batch.operations.JobExecutionNotRunningException;
 import jakarta.batch.operations.JobOperator;
@@ -64,6 +65,16 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
                 .map(assembler::toDTO)
                 .toList();
         return new ListDTO<>(executions, Long.valueOf(repository.countByFilter(filter)));
+    }
+
+    @Override
+    public List<BatchExecutionDTO> readRunning(final String jobName) {
+        return repository.findRunningExecutionIds(jobName)
+                .stream()
+                .map(repository::findExecution)
+                .flatMap(Optional::stream)
+                .map(assembler::toDTO)
+                .toList();
     }
 
     @Override

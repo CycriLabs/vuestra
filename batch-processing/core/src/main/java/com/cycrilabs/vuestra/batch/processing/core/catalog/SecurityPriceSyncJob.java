@@ -1,86 +1,91 @@
-package com.cycrilabs.vuestra.accounting.core.investments.job;
+package com.cycrilabs.vuestra.batch.processing.core.catalog;
 
 import java.util.Arrays;
-import java.util.List;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.investments.boundary.SecurityPriceSyncService;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncFailureDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
-import com.cycrilabs.vuestra.accounting.core.marketdata.control.MarketDataProviders;
-import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityPriceSyncConfig;
-import com.cycrilabs.vuestra.accounting.core.investments.control.SecurityPriceSynchronizer;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.SyncSecurityPricesDTO;
+import com.cycrilabs.vuestra.accounting.api.marketdata.entity.MarketDataUnavailableException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.SecurityPriceSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 
 import io.quarkus.logging.Log;
 
 /**
- * Batch job that synchronizes the prices of the watched securities, or of the given ones.
- * Scheduled executions do nothing while market data is disabled. The default schedule comes from
- * the configured cron expression and time zone.
+ * Synchronizes the prices of the watched securities, or of the given ones, through the
+ * synchronization of accounting. Scheduled executions do nothing while market data is disabled.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
 public class SecurityPriceSyncJob implements BatchJob {
-    public static final String JOB_NAME = "security-price-sync";
-    public static final String SECURITY_IDS = "securityIds";
+    /**
+     * Working days at 22:30, after the close of the European and the US exchanges.
+     */
+    static final String DEFAULT_CRON = "0 30 22 ? * MON-FRI";
     private static final String UUID_PATTERN =
             "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
     private static final String UUIDS_PATTERN =
             UUID_PATTERN + "(\\s*,\\s*" + UUID_PATTERN + ")*";
 
-    private final SecurityPriceSynchronizer synchronizer;
-    private final MarketDataProviders providers;
-    private final SecurityPriceSyncConfig config;
+    private final SecurityPriceSyncService service;
 
     @Override
     public BatchJobDefinition definition() {
         return BatchJobDefinition.builder()
-                .jobName(JOB_NAME)
+                .jobName(SecurityPriceSync.JOB_NAME)
                 .displayName("Security-price synchronization")
                 .description("Reads the quotes of the watched securities from the configured "
                         + "market-data provider and stores them as prices.")
                 .parameter(BatchJobParameterDefinition.builder()
-                        .name(SECURITY_IDS)
+                        .name(SecurityPriceSync.SECURITY_IDS)
                         .label("Securities")
                         .description("Comma-separated ids of the securities to synchronize; by "
                                 + "default all watched securities.")
                         .type(BatchJobParameterType.STRING)
                         .pattern(UUIDS_PATTERN)
                         .build())
-                .defaultSchedule(BatchJobDefaultSchedule.of(config.cron(),
-                        SecurityPriceSyncConfig.DEFAULT_CRON, config.timeZone()))
+                .defaultSchedule(CatalogJobSchedules.defaultSchedule(SecurityPriceSync.JOB_NAME,
+                        DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }
 
     @Override
     public void execute(final BatchJobContext context) {
         final boolean scheduled = context.source() == BatchExecutionSource.SCHEDULED;
-        if (scheduled && providers.active().isEmpty()) {
-            Log.debug("Market data is disabled, the security prices are not synchronized");
-            return;
+        final SyncSecurityPricesDTO payload = new SyncSecurityPricesDTO();
+        payload.setTrigger(scheduled
+                           ? SecurityPriceSyncTrigger.SCHEDULED
+                           : SecurityPriceSyncTrigger.MANUAL);
+        payload.setSecurityIds(context.parameters()
+                .getString(SecurityPriceSync.SECURITY_IDS)
+                .map(SecurityPriceSyncJob::securityIds)
+                .orElse(null));
+        final SecurityPriceSyncDTO result;
+        try {
+            result = service.synchronize(payload);
+        } catch (final MarketDataUnavailableException e) {
+            if (scheduled) {
+                Log.debug("Market data is disabled, the security prices are not synchronized");
+                return;
+            }
+            throw e;
         }
-        final List<UUID> securityIds = context.parameters()
-                .getString(SECURITY_IDS)
-                .map(ids -> Arrays.stream(ids.split(","))
-                        .map(String::strip)
-                        .map(UUID::fromString)
-                        .toList())
-                .orElse(null);
-        final SecurityPriceSyncDTO result = synchronizer.run(scheduled
-                                              ? SecurityPriceSyncTrigger.SCHEDULED
-                                              : SecurityPriceSyncTrigger.MANUAL, securityIds);
         context.addFetched(result.getSecurities());
         context.addProcessed(result.getSucceeded());
         for (final SecurityPriceSyncFailureDTO failure : result.getFailures()) {
@@ -92,5 +97,12 @@ public class SecurityPriceSyncJob implements BatchJob {
             throw new IllegalStateException("The security-price synchronization failed"
                     + (result.getError() == null ? "" : ": " + result.getError()));
         }
+    }
+
+    private static Set<UUID> securityIds(final String ids) {
+        return Arrays.stream(ids.split(","))
+                .map(String::strip)
+                .map(UUID::fromString)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 }

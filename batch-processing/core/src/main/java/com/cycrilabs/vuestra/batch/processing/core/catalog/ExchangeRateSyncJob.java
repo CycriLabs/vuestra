@@ -1,53 +1,48 @@
-package com.cycrilabs.vuestra.accounting.core.exchangerates.job;
-
-import java.time.LocalDate;
+package com.cycrilabs.vuestra.batch.processing.core.catalog;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.accounting.api.exchangerates.boundary.ExchangeRateSyncService;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncStatus;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncTrigger;
-import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateProviders;
-import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSyncConfig;
-import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateSynchronizer;
-import com.cycrilabs.vuestra.accounting.core.exchangerates.control.ExchangeRateValidator;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.ExchangeRateSyncUnavailableException;
+import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.SyncExchangeRatesDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
+import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.CatalogJobs.ExchangeRateSync;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
-import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 
 import io.quarkus.logging.Log;
 
 /**
- * Batch job that synchronizes the exchange rates of a date range, by default the look-back window
- * up to today. Scheduled executions do nothing while the synchronization is disabled. The default
- * schedule comes from the configured cron expression and time zone.
+ * Synchronizes the exchange rates of a date range through the synchronization of accounting.
+ * Scheduled executions do nothing while the synchronization is disabled.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
 public class ExchangeRateSyncJob implements BatchJob {
-    public static final String JOB_NAME = "exchange-rate-sync";
-    public static final String START_DATE = "startDate";
-    public static final String END_DATE = "endDate";
+    /**
+     * Working days at 17:00, after the ECB published the reference rates of the day.
+     */
+    static final String DEFAULT_CRON = "0 0 17 ? * MON-FRI";
 
-    private final ExchangeRateSynchronizer synchronizer;
-    private final ExchangeRateProviders providers;
-    private final ExchangeRateSyncConfig config;
+    private final ExchangeRateSyncService service;
 
     @Override
     public BatchJobDefinition definition() {
         return BatchJobDefinition.builder()
-                .jobName(JOB_NAME)
+                .jobName(ExchangeRateSync.JOB_NAME)
                 .displayName("Exchange-rate synchronization")
                 .description("Reads the exchange rates of the currencies in use from the "
                         + "configured provider and stores them.")
                 .parameter(BatchJobParameterDefinition.builder()
-                        .name(START_DATE)
+                        .name(ExchangeRateSync.START_DATE)
                         .label("Start date")
                         .description("First day; by default the configured look-back window "
                                 + "before the end date.")
@@ -55,40 +50,37 @@ public class ExchangeRateSyncJob implements BatchJob {
                         .schedulable(false)
                         .build())
                 .parameter(BatchJobParameterDefinition.builder()
-                        .name(END_DATE)
+                        .name(ExchangeRateSync.END_DATE)
                         .label("End date")
                         .description("Last day; by default today.")
                         .type(BatchJobParameterType.DATE)
                         .schedulable(false)
                         .build())
-                .defaultSchedule(BatchJobDefaultSchedule.of(config.cron(),
-                        ExchangeRateSyncConfig.DEFAULT_CRON, config.timeZone()))
+                .defaultSchedule(CatalogJobSchedules.defaultSchedule(ExchangeRateSync.JOB_NAME,
+                        DEFAULT_CRON, "Europe/Berlin"))
                 .build();
     }
 
     @Override
     public void execute(final BatchJobContext context) {
         final boolean scheduled = context.source() == BatchExecutionSource.SCHEDULED;
-        if (scheduled && providers.active().isEmpty()) {
-            Log.debug("The exchange-rate synchronization is disabled");
-            return;
-        }
-        final LocalDate today = LocalDate.now();
-        final LocalDate endDate = context.parameters().getDate(END_DATE).orElse(today);
-        final LocalDate startDate = context.parameters()
-                .getDate(START_DATE)
-                .orElseGet(() -> synchronizer.defaultStartDate(endDate));
+        final SyncExchangeRatesDTO payload = new SyncExchangeRatesDTO();
+        payload.setTrigger(scheduled
+                           ? ExchangeRateSyncTrigger.SCHEDULED
+                           : ExchangeRateSyncTrigger.MANUAL);
+        payload.setStartDate(context.parameters().getDate(ExchangeRateSync.START_DATE)
+                .orElse(null));
+        payload.setEndDate(context.parameters().getDate(ExchangeRateSync.END_DATE).orElse(null));
+        final ExchangeRateSyncDTO result;
         try {
-            ExchangeRateValidator.validateSyncRange(startDate, endDate, today);
-        } catch (final RuntimeException e) {
-            synchronizer.release(e.getMessage());
+            result = service.synchronize(payload);
+        } catch (final ExchangeRateSyncUnavailableException e) {
+            if (scheduled) {
+                Log.debug("The exchange-rate synchronization is disabled");
+                return;
+            }
             throw e;
         }
-
-        final ExchangeRateSyncDTO result = synchronizer.run(scheduled
-                                                            ? ExchangeRateSyncTrigger.SCHEDULED
-                                                            : ExchangeRateSyncTrigger.MANUAL,
-                startDate, endDate);
         context.addFetched(result.getRetrieved());
         context.addProcessed((long) result.getCreated() + result.getUpdated());
         context.addSkipped(result.getSkipped());

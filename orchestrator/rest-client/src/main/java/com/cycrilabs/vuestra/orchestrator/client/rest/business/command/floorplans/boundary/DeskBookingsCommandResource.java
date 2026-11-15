@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -14,6 +15,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.command.floorplans.entity.DeskBookingRemindersDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.UpdateDeskBookingDTO;
 
@@ -45,4 +47,12 @@ public interface DeskBookingsCommandResource {
     @Path("{bookingId}")
     ProcessResponseDTO<DeskBookingDTO> update(@PathParam("bookingId") final UUID bookingId,
             @NotNull @Valid final ProcessRequestDTO<UpdateDeskBookingDTO> request);
+
+    /**
+     * Notifies the bookers of the desks booked for tomorrow and answers with the result. Called
+     * once a day by the desk-booking-reminders batch job; each booking is reminded once.
+     */
+    @POST
+    @Path("reminders")
+    DeskBookingRemindersDTO remind();
 }

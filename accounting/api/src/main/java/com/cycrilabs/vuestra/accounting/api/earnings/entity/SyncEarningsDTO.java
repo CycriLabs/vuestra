@@ -5,7 +5,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Starts a synchronization of the earnings of the watched and held securities.
+ * Runs a synchronization of the earnings of the watched and held securities.
  */
 @Getter
 @Setter
@@ -16,4 +16,9 @@ public class SyncEarningsDTO {
      * synchronized as well.
      */
     private boolean force;
+    /**
+     * What started the run, shown with its result; {@code MANUAL} if not given, e.g.
+     * {@code SCHEDULED} for a run started on a schedule.
+     */
+    private EarningsSyncTrigger trigger;
 }

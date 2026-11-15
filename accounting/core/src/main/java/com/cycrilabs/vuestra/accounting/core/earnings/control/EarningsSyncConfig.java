@@ -12,26 +12,6 @@ import io.smallrye.config.WithDefault;
 @ConfigMapping(prefix = "vuestra.accounting.earnings.sync")
 public interface EarningsSyncConfig {
     /**
-     * Daily at 06:30, after the dividends; announcement dates are published weeks ahead and
-     * reported earnings are read the day after, so a daily run is enough.
-     */
-    String DEFAULT_CRON = "0 30 6 * * ?";
-    String DEFAULT_TIME_ZONE = "Europe/Berlin";
-
-    /**
-     * Quartz cron expression of the default schedule of the batch job, created once at its first
-     * start; {@code off} creates it disabled.
-     */
-    @WithDefault(DEFAULT_CRON)
-    String cron();
-
-    /**
-     * Time zone of the {@link #cron()} expression.
-     */
-    @WithDefault(DEFAULT_TIME_ZONE)
-    String timeZone();
-
-    /**
      * Minimum age of the last successful synchronization of a security before its earnings are
      * read again; younger ones are skipped unless a run is forced. Limits the requests to the
      * provider, which allows few per day.

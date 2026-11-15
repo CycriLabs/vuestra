@@ -7,15 +7,15 @@ import com.cycrilabs.vuestra.accounting.api.dividends.entity.SyncDividendsDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Synchronizes the dividends of the held securities with the configured dividend data provider;
- * see {@code vuestra.accounting.dividends} and {@code vuestra.accounting.dividends.sync}.
+ * Synchronizes the dividends of the held securities with the configured dividend data provider; see
+ * {@code vuestra.accounting.dividends} and {@code vuestra.accounting.dividends.sync}.
  */
 public interface DividendSyncService {
     /**
-     * Starts the synchronization in the background and returns the started run with the status
-     * {@code RUNNING} at once; its progress and result are read with {@link #read()}. A failed run
-     * gets the status {@code FAILED}, it is not thrown. In validate-only mode, only the request is
-     * validated and {@code null} is returned.
+     * Synchronizes the dividends and returns the finished run; while it runs, its progress is
+     * read with {@link #read()}. It runs in the calling thread, which must not be in a
+     * transaction, and may take minutes. A failed run gets the status {@code FAILED}, it is not
+     * thrown. In validate-only mode, only the request is validated and {@code null} is returned.
      *
      * @throws DividendDataUnavailableException if dividend data is disabled or the provider is
      *         not configured, e.g. has no API key

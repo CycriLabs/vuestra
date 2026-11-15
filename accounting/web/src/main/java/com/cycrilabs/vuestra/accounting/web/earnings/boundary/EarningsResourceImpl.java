@@ -45,7 +45,7 @@ public class EarningsResourceImpl implements EarningsResource {
             final EarningsSyncDTO run = sync.synchronize(payload);
             return run == null
                    ? Response.noContent().build()
-                   : Response.accepted(run).build();
+                   : Response.ok(run).build();
         } catch (final EarningsSyncInProgressException e) {
             // jax-rs-ext has no mapper for 409, so the response is built here
             return Response.status(Response.Status.CONFLICT)

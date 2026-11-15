@@ -10,9 +10,11 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.notes.api.notes.boundary.NoteExpiryService;
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
+import com.cycrilabs.vuestra.notes.api.notes.entity.NoteExpiryDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.UpdateNoteDTO;
 import com.cycrilabs.vuestra.notes.client.rest.notes.boundary.NotesResource;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -22,10 +24,16 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class NotesResourceImpl implements NotesResource {
     private final NotesService controller;
+    private final NoteExpiryService expiry;
 
     @Override
     public NoteDTO create(final CreateNoteDTO note) {
         return controller.create(note);
+    }
+
+    @Override
+    public NoteExpiryDTO expireNotes() {
+        return expiry.expireNotes();
     }
 
     @Override
