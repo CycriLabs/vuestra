@@ -49,28 +49,12 @@ public interface BatchExecutionsService {
     BatchExecutionDetailsDTO read(long executionId) throws DataNotFoundException;
 
     /**
-     * Checks that the execution exists and is running.
-     *
-     * @throws DataNotFoundException if there is no such execution
-     * @throws InvalidBatchRequestException if it is not running
-     */
-    void validateStop(long executionId) throws DataNotFoundException;
-
-    /**
      * Requests the stop of a running execution; jobs stop at their next check.
      *
      * @throws DataNotFoundException if there is no such execution
      * @throws InvalidBatchRequestException if it is not running
      */
     void stop(long executionId) throws DataNotFoundException;
-
-    /**
-     * Checks that the execution can be restarted.
-     *
-     * @throws DataNotFoundException if there is no such execution
-     * @throws InvalidBatchRequestException if it is not restartable or its job is running
-     */
-    void validateRestart(long executionId) throws DataNotFoundException;
 
     /**
      * Restarts a failed or stopped execution with its parameters as a new, manual execution.

@@ -11,13 +11,11 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJobDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
 /**
- * Commands of the batch management. Invalid requests are answered with 400 and the code
- * {@code VALIDATION_ERROR}, unknown jobs and executions with 404.
+ * Commands of the batch management, called directly without a process. Invalid requests are
+ * answered with 400 and the code {@code INVALID_BATCH_REQUEST}, with one detail per problem,
+ * unknown jobs and executions with 404.
  */
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -29,8 +27,8 @@ public interface BatchesCommandResource {
      */
     @POST
     @Path("jobs/{jobName}/start")
-    ProcessResponseDTO<BatchExecutionDTO> start(@PathParam("jobName") final String jobName,
-            @NotNull @Valid final ProcessRequestDTO<StartBatchJobDTO> request);
+    BatchExecutionDTO start(@PathParam("jobName") final String jobName,
+            @NotNull @Valid final StartBatchJobDTO request);
 
     /**
      * Requests the stop of a running execution; the job stops at its next check. Rejected if the
@@ -38,8 +36,7 @@ public interface BatchesCommandResource {
      */
     @POST
     @Path("executions/{executionId : \\d+}/stop")
-    ProcessResponseDTO<Void> stop(@PathParam("executionId") final long executionId,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request);
+    void stop(@PathParam("executionId") final long executionId);
 
     /**
      * Restarts a failed or stopped execution with its parameters as a new manual execution and
@@ -48,6 +45,5 @@ public interface BatchesCommandResource {
      */
     @POST
     @Path("executions/{executionId : \\d+}/restart")
-    ProcessResponseDTO<BatchExecutionDTO> restart(@PathParam("executionId") final long executionId,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request);
+    BatchExecutionDTO restart(@PathParam("executionId") final long executionId);
 }
