@@ -14,7 +14,7 @@ import io.quarkus.logging.Log;
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchJobAlreadyRunningException;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.executions.control.BatchJobLauncher;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
 import com.cycrilabs.vuestra.batch.processing.core.schedules.boundary.BatchSchedulesRepository;

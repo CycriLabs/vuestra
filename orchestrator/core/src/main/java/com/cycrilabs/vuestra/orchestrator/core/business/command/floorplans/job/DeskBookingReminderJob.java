@@ -9,10 +9,10 @@ import jakarta.transaction.Transactional;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobContext;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefaultSchedule;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.floorplans.control.DeskBookingNotifications;
 import com.cycrilabs.vuestra.persons.api.floorplans.boundary.DeskBookingSystemService;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingDTO;

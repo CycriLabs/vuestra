@@ -24,14 +24,14 @@ import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecuti
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionStatus;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchFailedItemDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchStepExecutionDTO;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository;
 import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository.ExecutionRow;
+import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository;
 import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchExecution;
 import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchJobStatistics;
 import com.cycrilabs.vuestra.batch.processing.core.executions.entity.JobExecutionRecord;
 import com.cycrilabs.vuestra.batch.processing.core.executions.entity.StepExecutionRecord;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 
 /**
  * Creates the DTOs of executions from JBeret's job repository and their recorded origin.

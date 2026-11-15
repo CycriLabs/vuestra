@@ -1,4 +1,4 @@
-package com.cycrilabs.vuestra.batch.processing.api.jobs.entity;
+package com.cycrilabs.vuestra.batch.processing.core.jobs.entity;
 
 import java.util.List;
 

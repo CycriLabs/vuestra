@@ -12,11 +12,11 @@ import com.cycrilabs.vuestra.accounting.core.dividends.control.DividendProviders
 import com.cycrilabs.vuestra.accounting.core.dividends.control.DividendSyncConfig;
 import com.cycrilabs.vuestra.accounting.core.dividends.control.DividendSynchronizer;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobContext;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefaultSchedule;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobParameterDefinition;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 
 import io.quarkus.logging.Log;

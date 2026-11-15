@@ -7,10 +7,10 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJob;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobContext;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefaultSchedule;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJob;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobContext;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;

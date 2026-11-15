@@ -12,8 +12,8 @@ import lombok.RequiredArgsConstructor;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefaultSchedule;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefaultSchedule;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
 import com.cycrilabs.vuestra.batch.processing.core.schedules.boundary.BatchSchedulesRepository;
 import com.cycrilabs.vuestra.batch.processing.core.schedules.entity.BatchSchedule;

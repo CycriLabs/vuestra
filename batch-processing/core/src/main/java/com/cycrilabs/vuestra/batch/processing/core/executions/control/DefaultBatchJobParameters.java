@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 
-import com.cycrilabs.vuestra.batch.processing.api.jobs.boundary.BatchJobParameters;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameters;
 import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobParameterType;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobParameterValues;
 

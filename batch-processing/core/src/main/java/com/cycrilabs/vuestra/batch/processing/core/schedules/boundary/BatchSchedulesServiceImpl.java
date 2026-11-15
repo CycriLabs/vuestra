@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.batch.processing.api.common.InvalidBatchRequestException;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionSource;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.api.schedules.boundary.BatchSchedulesService;
 import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchScheduleDTO;
 import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchScheduleNextExecutionsDTO;
