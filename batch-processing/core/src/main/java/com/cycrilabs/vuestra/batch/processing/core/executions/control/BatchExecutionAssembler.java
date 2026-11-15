@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionDTO;
 import com.cycrilabs.vuestra.batch.processing.api.executions.entity.BatchExecutionStatus;
-import com.cycrilabs.vuestra.batch.processing.api.jobs.entity.BatchJobDefinition;
+import com.cycrilabs.vuestra.batch.processing.core.jobs.entity.BatchJobDefinition;
 import com.cycrilabs.vuestra.batch.processing.core.executions.boundary.BatchExecutionsRepository;
 import com.cycrilabs.vuestra.batch.processing.core.executions.entity.BatchExecution;
 import com.cycrilabs.vuestra.batch.processing.core.jobs.control.BatchJobRegistry;
