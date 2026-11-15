@@ -39,12 +39,6 @@ public interface BatchSchedulesService {
             int count);
 
     /**
-     * @throws InvalidBatchRequestException if the schedule is invalid; the details name the
-     *         fields
-     */
-    void validateCreate(CreateBatchScheduleDTO request);
-
-    /**
      * @throws InvalidBatchRequestException if the schedule is invalid
      */
     BatchScheduleDTO create(CreateBatchScheduleDTO request);
@@ -53,21 +47,8 @@ public interface BatchSchedulesService {
      * @throws DataNotFoundException if there is no such schedule
      * @throws InvalidBatchRequestException if the schedule is invalid
      */
-    void validateUpdate(UUID id, UpdateBatchScheduleDTO request) throws DataNotFoundException;
-
-    /**
-     * @throws DataNotFoundException if there is no such schedule
-     * @throws InvalidBatchRequestException if the schedule is invalid
-     */
     BatchScheduleDTO update(UUID id, UpdateBatchScheduleDTO request)
             throws DataNotFoundException;
-
-    /**
-     * Checks that the schedule exists.
-     *
-     * @throws DataNotFoundException if there is no such schedule
-     */
-    void validateExists(UUID id) throws DataNotFoundException;
 
     /**
      * Deletes the schedule; its executions stay in the history.
@@ -82,15 +63,6 @@ public interface BatchSchedulesService {
      * @throws DataNotFoundException if there is no such schedule
      */
     BatchScheduleDTO setEnabled(UUID id, boolean enabled) throws DataNotFoundException;
-
-    /**
-     * Checks that the schedule's job exists, its parameters are still valid and the job may
-     * start now.
-     *
-     * @throws DataNotFoundException if there is no such schedule
-     * @throws InvalidBatchRequestException if the schedule cannot start its job
-     */
-    void validateExecute(UUID id) throws DataNotFoundException;
 
     /**
      * Starts the schedule's job now with its parameters as the current user; the execution is

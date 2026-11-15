@@ -10,35 +10,29 @@ import com.cycrilabs.vuestra.batch.processing.api.executions.entity.StartBatchJo
 import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.BatchScheduleDTO;
 import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.CreateBatchScheduleDTO;
 import com.cycrilabs.vuestra.batch.processing.api.schedules.entity.UpdateBatchScheduleDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
-import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
+/**
+ * Commands of the batch management. They call batch-processing directly, without a process:
+ * batch-processing checks the requests and controls the executions and schedules itself.
+ */
 public interface BatchesCommandService {
-    ProcessResponseDTO<BatchExecutionDTO> start(final String jobName,
-            @NotNull @Valid final ProcessRequestDTO<StartBatchJobDTO> request);
-
-    ProcessResponseDTO<Void> stop(final long executionId,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request);
-
-    ProcessResponseDTO<BatchExecutionDTO> restart(final long executionId,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request);
-
-    ProcessResponseDTO<BatchScheduleDTO> createSchedule(
-            @NotNull @Valid final ProcessRequestDTO<CreateBatchScheduleDTO> request);
-
-    ProcessResponseDTO<BatchScheduleDTO> updateSchedule(final UUID id,
-            @NotNull @Valid final ProcessRequestDTO<UpdateBatchScheduleDTO> request)
+    BatchExecutionDTO start(final String jobName, @NotNull @Valid final StartBatchJobDTO request)
             throws DataNotFoundException;
 
-    ProcessResponseDTO<Void> deleteSchedule(final UUID id) throws DataNotFoundException;
+    void stop(final long executionId) throws DataNotFoundException;
 
-    ProcessResponseDTO<BatchScheduleDTO> setScheduleEnabled(final UUID id, final boolean enabled,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request)
+    BatchExecutionDTO restart(final long executionId) throws DataNotFoundException;
+
+    BatchScheduleDTO createSchedule(@NotNull @Valid final CreateBatchScheduleDTO request);
+
+    BatchScheduleDTO updateSchedule(final UUID id,
+            @NotNull @Valid final UpdateBatchScheduleDTO request) throws DataNotFoundException;
+
+    void deleteSchedule(final UUID id) throws DataNotFoundException;
+
+    BatchScheduleDTO setScheduleEnabled(final UUID id, final boolean enabled)
             throws DataNotFoundException;
 
-    ProcessResponseDTO<BatchExecutionDTO> executeSchedule(final UUID id,
-            @NotNull @Valid final ProcessRequestDTO<EmptyDataDTO> request)
-            throws DataNotFoundException;
+    BatchExecutionDTO executeSchedule(final UUID id) throws DataNotFoundException;
 }

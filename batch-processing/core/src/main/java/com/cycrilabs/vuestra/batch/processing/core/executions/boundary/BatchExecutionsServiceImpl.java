@@ -87,11 +87,6 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
     }
 
     @Override
-    public void validateStop(final long executionId) throws DataNotFoundException {
-        checkRunning(findExecution(executionId));
-    }
-
-    @Override
     public void stop(final long executionId) throws DataNotFoundException {
         checkRunning(findExecution(executionId));
         try {
@@ -102,7 +97,15 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
     }
 
     @Override
-    public void validateRestart(final long executionId) throws DataNotFoundException {
+    public BatchExecutionDTO restart(final long executionId) throws DataNotFoundException {
+        checkRestartable(executionId);
+        final String jobName = findExecution(executionId).execution().getJobInstance().getJobName();
+        final long newExecutionId = launcher.restart(executionId, jobName,
+                authenticatedUser.getPreferredUsername());
+        return readSummary(newExecutionId);
+    }
+
+    private void checkRestartable(final long executionId) throws DataNotFoundException {
         final BatchExecutionDetailsDTO execution = read(executionId);
         if (!execution.isRestartable()) {
             throw new InvalidBatchRequestException(MessageFormat.format(
@@ -110,15 +113,6 @@ public class BatchExecutionsServiceImpl implements BatchExecutionsService {
                             + "failed or was stopped can be.", String.valueOf(executionId)));
         }
         launcher.checkNotRunning(findDefinition(execution.getJobName()));
-    }
-
-    @Override
-    public BatchExecutionDTO restart(final long executionId) throws DataNotFoundException {
-        validateRestart(executionId);
-        final String jobName = findExecution(executionId).execution().getJobInstance().getJobName();
-        final long newExecutionId = launcher.restart(executionId, jobName,
-                authenticatedUser.getPreferredUsername());
-        return readSummary(newExecutionId);
     }
 
     private BatchExecutionDTO readSummary(final long executionId) {

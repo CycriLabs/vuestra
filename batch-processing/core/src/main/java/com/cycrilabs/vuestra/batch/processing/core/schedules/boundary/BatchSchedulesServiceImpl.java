@@ -88,11 +88,6 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
     }
 
     @Override
-    public void validateCreate(final CreateBatchScheduleDTO request) {
-        check(request, request.getJobName(), findJob(request));
-    }
-
-    @Override
     @Transactional
     public BatchScheduleDTO create(final CreateBatchScheduleDTO request) {
         final BatchSchedule schedule = new BatchSchedule();
@@ -105,13 +100,6 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
     }
 
     @Override
-    public void validateUpdate(final UUID id, final UpdateBatchScheduleDTO request)
-            throws DataNotFoundException {
-        final BatchSchedule schedule = find(id);
-        check(request, schedule.getJobName(), findJob(schedule));
-    }
-
-    @Override
     @Transactional
     public BatchScheduleDTO update(final UUID id, final UpdateBatchScheduleDTO request)
             throws DataNotFoundException {
@@ -119,11 +107,6 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
         apply(schedule, request, check(request, schedule.getJobName(), findJob(schedule)));
         triggers.sync(schedule);
         return toDTO(schedule);
-    }
-
-    @Override
-    public void validateExists(final UUID id) throws DataNotFoundException {
-        find(id);
     }
 
     @Override
@@ -141,11 +124,6 @@ public class BatchSchedulesServiceImpl implements BatchSchedulesService {
         schedule.setEnabled(enabled);
         triggers.sync(schedule);
         return toDTO(schedule);
-    }
-
-    @Override
-    public void validateExecute(final UUID id) throws DataNotFoundException {
-        prepareExecution(find(id));
     }
 
     @Override
