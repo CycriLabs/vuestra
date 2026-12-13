@@ -15,7 +15,31 @@ extensible view of the entire organization.
 
 ## Running the application
 
+The application needs Postgres and Keycloak. Start both with
+[vuestra-platform](https://github.com/CycriLabs/vuestra-platform), which creates the `vuestra`
+database and the `vuestra` realm:
+
+```bash
+./setup.sh --keycloak-configure
+```
+
+Then create `platform-app/.env` with the connection to both:
+
+```properties
+DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:5432
+QUARKUS_OIDC_AUTH_SERVER_URL=http://localhost:8080/realms/vuestra
+QUARKUS_OIDC_CREDENTIALS_SECRET=<secret of the vuestra client>
+```
+
+Keycloak generates the secret of the `vuestra` client; copy it from the admin console under
+Clients → vuestra → Credentials.
+
+For more details on the local setup, head over to the
+[Docs](https://github.com/CycriLabs/vuestra-docs/blob/main/development.md).
+
 ### All-in-one
+
+The application starts on port 3333:
 
 ```bash
 mvn -pl platform-app -am quarkus:dev
