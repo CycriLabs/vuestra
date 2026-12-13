@@ -63,7 +63,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: 'maven'
 
-      # Jib builds the image without a docker daemon and pushes it directly. The
+      # Jib builds the image without a docker daemon and pushes it directly; only
+      # platform-app builds an image. The whole reactor is built: with -pl/-am the
+      # deployment modules of the in-house Quarkus extensions are left out. The
       # build cache stays off: on a cache hit it would skip the Quarkus build and
       # with it the push.
       - name: Build and push image
@@ -72,7 +74,7 @@ jobs:
           QUARKUS_CONTAINER_IMAGE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           mvn -B -e -Dmaven.build.cache.enabled=false
-          -pl platform-app -am package -DskipTests
+          package -DskipTests
           -Dquarkus.container-image.push=true
           -Dquarkus.container-image.registry=${{ env.REGISTRY }}
           -Dquarkus.container-image.tag=${{ env.IMAGE_TAG }}
