@@ -1,4 +1,4 @@
-name: Backend - Develop - Test on push
+name: Backend - Develop - Push Snapshot
 
 on:
   workflow_dispatch:
@@ -6,14 +6,22 @@ on:
     branches:
       - develop
 
+concurrency:
+  group: snapshot-${{ github.ref_name }}
+  cancel-in-progress: true
+
 env:
   JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'temurin'
+  REGISTRY: ghcr.io
+  IMAGE_TAG: next
 
 jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout [${{ github.head_ref || github.ref_name }}]
         uses: actions/checkout@v6
@@ -35,3 +43,36 @@ jobs:
 
       - name: Test
         run: mvn -B -U -e -Dmaven.build.cache.enabled=true verify
+
+  push-snapshot:
+    name: Push Snapshot
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # required to push images to ghcr.io
+      packages: write
+    steps:
+      - name: Checkout [${{ github.head_ref || github.ref_name }}]
+        uses: actions/checkout@v6
+
+      - name: Setup Java ${{ env.JAVA_DISTRIBUTION }} ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: 'maven'
+
+      # Jib builds the image without a docker daemon and pushes it directly. The
+      # build cache stays off: on a cache hit it would skip the Quarkus build and
+      # with it the push.
+      - name: Build and push image
+        env:
+          QUARKUS_CONTAINER_IMAGE_USERNAME: ${{ github.actor }}
+          QUARKUS_CONTAINER_IMAGE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          mvn -B -e -Dmaven.build.cache.enabled=false
+          -pl platform-app -am package -DskipTests
+          -Dquarkus.container-image.push=true
+          -Dquarkus.container-image.registry=${{ env.REGISTRY }}
+          -Dquarkus.container-image.tag=${{ env.IMAGE_TAG }}
