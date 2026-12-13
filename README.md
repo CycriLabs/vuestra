@@ -31,6 +31,9 @@ QUARKUS_OIDC_AUTH_SERVER_URL=http://localhost:8080/realms/vuestra
 QUARKUS_OIDC_CREDENTIALS_SECRET=<secret of the vuestra client>
 ```
 
+Keycloak generates the secret of the `vuestra` client; copy it from the admin console under
+Clients → vuestra → Credentials.
+
 For more details on the local setup, head over to the
 [Docs](https://github.com/CycriLabs/vuestra-docs/blob/main/development.md).
 
