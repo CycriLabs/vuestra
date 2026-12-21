@@ -1,8 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.rules.control;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +48,7 @@ public class RulesServiceImpl implements RulesService {
     private final RulesRepository repository;
     private final RuleEngine engine;
     private final ReportsRepository reportsRepository;
+    private final RuleMapper mapper;
 
     @Override
     public RuleDTO create(final SaveRuleDTO payload) {
@@ -57,7 +56,7 @@ public class RulesServiceImpl implements RulesService {
         final Rule rule = new Rule();
         fill(rule, payload);
         repository.persist(rule);
-        return toDTO(rule);
+        return mapper.toDTO(rule);
     }
 
     @Override
@@ -71,7 +70,7 @@ public class RulesServiceImpl implements RulesService {
         fill(rule, payload);
         rule.getConditions().forEach(condition -> condition.setCreator(rule.getCreator()));
         rule.getActions().forEach(action -> action.setCreator(rule.getCreator()));
-        return toDTO(rule);
+        return mapper.toDTO(rule);
     }
 
     @Override
@@ -81,13 +80,13 @@ public class RulesServiceImpl implements RulesService {
 
     @Override
     public ListDTO<RuleDTO> read() {
-        final List<RuleDTO> data = repository.findAll().stream().map(this::toDTO).toList();
+        final List<RuleDTO> data = repository.findAll().stream().map(mapper::toDTO).toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
     }
 
     @Override
     public RuleDTO read(final UUID id) throws DataNotFoundException {
-        return toDTO(repository.findById(id));
+        return mapper.toDTO(repository.findById(id));
     }
 
     @Override
@@ -185,80 +184,27 @@ public class RulesServiceImpl implements RulesService {
                        .toList();
     }
 
-    private static void fill(final Rule rule, final SaveRuleDTO payload) {
-        rule.setName(payload.getName());
-        rule.setEffectiveDate(payload.getEffectiveDate());
-        rule.setActive(payload.isActive());
+    private void fill(final Rule rule, final SaveRuleDTO payload) {
+        mapper.updateEntity(payload, rule);
         final int[] position = { 0 };
         payload.getConditions().forEach(c -> addCondition(rule, null, c, position));
         for (final RuleActionDTO dto : payload.getActions()) {
-            final RuleAction action = new RuleAction();
+            final RuleAction action = mapper.fromDTO(dto);
             action.setRule(rule);
-            action.setActionType(dto.getType());
-            action.setValue(dto.getValue());
             action.setPosition(rule.getActions().size());
             rule.getActions().add(action);
         }
     }
 
-    private static void addCondition(final Rule rule, final RuleCondition parent,
+    private void addCondition(final Rule rule, final RuleCondition parent,
             final RuleConditionDTO dto, final int[] position) {
-        final RuleCondition condition = new RuleCondition();
+        final RuleCondition condition = mapper.fromDTO(dto);
         condition.setRule(rule);
         condition.setParent(parent);
-        condition.setConditionType(dto.getType());
-        condition.setOperator(dto.getOperator());
-        condition.setValue(dto.getValue());
         condition.setPosition(position[0]++);
         rule.getConditions().add(condition);
         if (dto.getConditions() != null) {
             dto.getConditions().forEach(child -> addCondition(rule, condition, child, position));
         }
-    }
-
-    private RuleDTO toDTO(final Rule rule) {
-        final Map<RuleCondition, List<RuleCondition>> children = new HashMap<>();
-        final List<RuleCondition> roots = new ArrayList<>();
-        for (final RuleCondition condition : rule.getConditions()) {
-            if (condition.getParent() == null) {
-                roots.add(condition);
-            } else {
-                children.computeIfAbsent(condition.getParent(), p -> new ArrayList<>())
-                        .add(condition);
-            }
-        }
-        final RuleDTO dto = new RuleDTO();
-        dto.setId(rule.getId());
-        dto.setName(rule.getName());
-        dto.setResourceType(rule.getResourceType());
-        dto.setEffectiveDate(rule.getEffectiveDate());
-        dto.setActive(rule.isActive());
-        dto.setConditions(roots.stream().map(root -> toDTO(root, children)).toList());
-        dto.setActions(rule.getActions()
-                .stream()
-                .map(action -> {
-                    final RuleActionDTO actionDTO = new RuleActionDTO();
-                    actionDTO.setType(action.getActionType());
-                    actionDTO.setValue(action.getValue());
-                    return actionDTO;
-                })
-                .toList());
-        dto.setCreator(rule.getCreator());
-        dto.setCreated(rule.getCreated());
-        dto.setUpdated(rule.getUpdated());
-        return dto;
-    }
-
-    private static RuleConditionDTO toDTO(final RuleCondition condition,
-            final Map<RuleCondition, List<RuleCondition>> children) {
-        final RuleConditionDTO dto = new RuleConditionDTO();
-        dto.setType(condition.getConditionType());
-        dto.setOperator(condition.getOperator());
-        dto.setValue(condition.getValue());
-        final List<RuleCondition> nested = children.getOrDefault(condition, List.of());
-        dto.setConditions(nested.isEmpty()
-                          ? null
-                          : nested.stream().map(child -> toDTO(child, children)).toList());
-        return dto;
     }
 }

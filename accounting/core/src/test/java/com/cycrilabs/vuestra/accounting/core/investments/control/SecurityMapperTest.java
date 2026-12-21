@@ -9,8 +9,11 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.accounting.api.investments.entity.CreateSecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityDTO;
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceDTO;
+import com.cycrilabs.vuestra.accounting.api.investments.entity.UpdateSecurityDTO;
+import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.Security;
 import com.cycrilabs.vuestra.accounting.core.investments.entity.SecurityPrice;
 
@@ -79,5 +82,62 @@ class SecurityMapperTest {
         assertThat(dto.getCurrency()).isEqualTo("EUR");
         assertThat(dto.getPriceTime()).isEqualTo(PRICE_TIME);
         assertThat(dto.getSource()).isEqualTo("yfinance");
+    }
+
+    @Test
+    void mapsWhetherTheSecurityHasAnIcon() {
+        final Security security = security();
+
+        assertThat(mapper.toDTO(security, price(security), true).getHasIcon()).isTrue();
+        assertThat(mapper.toDTO(security, null, null).getHasIcon()).isNull();
+    }
+
+    @Test
+    void mapsANewSecurityWithoutTheTicker() {
+        final CreateSecurityDTO create = new CreateSecurityDTO();
+        create.setTicker(" sap ");
+        create.setName("SAP SE");
+        create.setExchangeOperatingMic("XETR");
+        create.setCountryCode("DE");
+        create.setCurrency("EUR");
+        create.setIsin("");
+        create.setAssetClass(AssetClass.EQUITY);
+
+        final Security security = mapper.fromDTO(create);
+
+        assertThat(security.getTicker()).isNull();
+        assertThat(security.getName()).isEqualTo("SAP SE");
+        assertThat(security.getExchangeOperatingMic()).isEqualTo("XETR");
+        assertThat(security.getCountryCode()).isEqualTo("DE");
+        assertThat(security.getCurrency()).isEqualTo("EUR");
+        assertThat(security.getIsin()).isNull();
+        assertThat(security.getAssetClass()).isEqualTo(AssetClass.EQUITY);
+    }
+
+    @Test
+    void changesOnlyTheGivenFields() {
+        final Security security = security();
+        security.setCountryCode("DE");
+        security.setIsin("DE0007164600");
+        final UpdateSecurityDTO update = new UpdateSecurityDTO();
+        update.setName("SAP");
+
+        mapper.patchEntity(update, security);
+
+        assertThat(security.getName()).isEqualTo("SAP");
+        assertThat(security.getCountryCode()).isEqualTo("DE");
+        assertThat(security.getIsin()).isEqualTo("DE0007164600");
+    }
+
+    @Test
+    void removesTheIsinIfItIsEmpty() {
+        final Security security = security();
+        security.setIsin("DE0007164600");
+        final UpdateSecurityDTO update = new UpdateSecurityDTO();
+        update.setIsin("");
+
+        mapper.patchEntity(update, security);
+
+        assertThat(security.getIsin()).isNull();
     }
 }
