@@ -5,6 +5,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.access.boundary.AccessQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.batches.boundary.BatchesQueryResource;
@@ -29,6 +30,9 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.bo
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public interface QueryResource {
+    @Path("access")
+    AccessQueryResource access();
+
     @Path("accounting")
     AccountingQueryResource accounting();
 

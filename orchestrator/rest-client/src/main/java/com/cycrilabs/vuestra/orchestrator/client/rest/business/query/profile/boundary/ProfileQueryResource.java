@@ -6,6 +6,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
+import com.cycrilabs.vuestra.orchestrator.api.business.query.profile.entity.ProfilePermissionsDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
@@ -14,4 +15,11 @@ public interface ProfileQueryResource {
     @GET
     @Path("me")
     PersonDTO read();
+
+    /**
+     * The permissions the current user holds through their roles, sorted.
+     */
+    @GET
+    @Path("me/permissions")
+    ProfilePermissionsDTO readPermissions();
 }

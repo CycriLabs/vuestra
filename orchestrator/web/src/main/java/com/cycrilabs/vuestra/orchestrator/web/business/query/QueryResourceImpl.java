@@ -5,6 +5,7 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.QueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.access.boundary.AccessQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountingQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.attachments.boundary.AttachmentsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.batches.boundary.BatchesQueryResource;
@@ -29,6 +30,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.timelogs.bo
 @RequiredArgsConstructor
 @RequestScoped
 public class QueryResourceImpl implements QueryResource {
+    private final AccessQueryResource accessResource;
     private final AccountingQueryResource accountingResource;
     private final AttachmentsQueryResource attachmentsResource;
     private final BatchesQueryResource batchesResource;
@@ -49,6 +51,11 @@ public class QueryResourceImpl implements QueryResource {
     private final TimeLogsQueryResource timeLogsResource;
     private final TimeLogsSummaryQueryResource timeLogsSummaryResource;
     private final UserDashboardsQueryResource userDashboardsResource;
+
+    @Override
+    public AccessQueryResource access() {
+        return accessResource;
+    }
 
     @Override
     public AccountingQueryResource accounting() {

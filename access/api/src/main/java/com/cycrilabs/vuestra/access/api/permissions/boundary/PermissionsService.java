@@ -1,7 +1,10 @@
 package com.cycrilabs.vuestra.access.api.permissions.boundary;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import com.cycrilabs.vuestra.access.api.permissions.entity.PermissionDefinition;
 
 /**
  * Resolves the permissions a person holds through their roles.
@@ -16,4 +19,9 @@ public interface PermissionsService {
      * @param email    the email of the person's login, or {@code null}
      */
     Set<String> resolve(UUID personId, String email);
+
+    /**
+     * All permissions declared by the modules, sorted by key.
+     */
+    List<PermissionDefinition> catalog();
 }

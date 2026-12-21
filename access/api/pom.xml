@@ -17,5 +17,14 @@
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
         </dependency>
+
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>service-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>validation-ext</artifactId>
+        </dependency>
     </dependencies>
 </project>
