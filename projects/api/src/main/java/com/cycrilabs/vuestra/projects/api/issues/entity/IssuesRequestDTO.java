@@ -62,4 +62,9 @@ public class IssuesRequestDTO extends PageRequestDTO {
      * {@code IN_PROGRESS}.
      */
     private Set<WorkflowStateCategory> categories;
+    /**
+     * Filter by text. If specified, only issues whose title or business ID contains the text,
+     * case ignored, will be returned.
+     */
+    private String search;
 }

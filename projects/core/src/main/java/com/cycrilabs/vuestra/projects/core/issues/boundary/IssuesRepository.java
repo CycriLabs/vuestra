@@ -163,6 +163,11 @@ public class IssuesRepository {
                     .get(WorkflowState_.category)
                     .in(requestParams.getCategories()));
         }
+        if (Objects.nonNull(requestParams.getSearch()) && !requestParams.getSearch().isBlank()) {
+            final String pattern = "%" + requestParams.getSearch().strip().toLowerCase() + "%";
+            predicates.add(cb.or(cb.like(cb.lower(root.get(Issue_.title)), pattern),
+                    cb.like(cb.lower(root.get(Issue_.businessId)), pattern)));
+        }
         return predicates;
     }
 
