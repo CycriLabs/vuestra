@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.client.rest.business.command;
 
 import jakarta.ws.rs.Path;
 
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.access.boundary.AccessCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.batches.boundary.BatchesCommandResource;
@@ -21,6 +22,9 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.timelogs.boundary.TimeLogsCommandResource;
 
 public interface CommandResource {
+    @Path("access")
+    AccessCommandResource access();
+
     @Path("accounting")
     AccountingCommandResource accounting();
 

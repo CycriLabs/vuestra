@@ -13,6 +13,7 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.access.api.permissions.boundary.PermissionsService;
+import com.cycrilabs.vuestra.access.api.permissions.entity.PermissionDefinition;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
@@ -173,12 +174,22 @@ class PersonEntityAugmentorTest {
             requests.add(Map.entry(personId, email));
             return permissions;
         }
+
+        @Override
+        public List<PermissionDefinition> catalog() {
+            throw new UnsupportedOperationException();
+        }
     }
 
     private static final class FailingPermissionsService implements PermissionsService {
         @Override
         public Set<String> resolve(final UUID personId, final String email) {
             throw new IllegalStateException("database unavailable");
+        }
+
+        @Override
+        public List<PermissionDefinition> catalog() {
+            throw new UnsupportedOperationException();
         }
     }
 

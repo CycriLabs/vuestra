@@ -32,6 +32,11 @@
         </dependency>
 
         <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <scope>provided</scope>
@@ -40,6 +45,10 @@
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>jpa-ext</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>security-ext</artifactId>
         </dependency>
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>

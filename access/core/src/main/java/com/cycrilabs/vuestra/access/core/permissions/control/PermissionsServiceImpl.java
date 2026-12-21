@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.access.api.permissions.boundary.PermissionsService;
+import com.cycrilabs.vuestra.access.api.permissions.entity.PermissionDefinition;
 import com.cycrilabs.vuestra.access.core.roles.boundary.RolesRepository;
 import com.cycrilabs.vuestra.access.core.roles.entity.Role;
 
@@ -35,5 +36,10 @@ public class PermissionsServiceImpl implements PermissionsService {
             roles = repository.findEffective(personId);
         }
         return PermissionResolution.permissions(roles, catalog.permissions());
+    }
+
+    @Override
+    public List<PermissionDefinition> catalog() {
+        return catalog.permissions();
     }
 }

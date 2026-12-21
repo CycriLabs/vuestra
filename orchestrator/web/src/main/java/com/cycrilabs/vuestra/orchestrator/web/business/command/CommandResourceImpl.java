@@ -5,6 +5,7 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.CommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.access.boundary.AccessCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.batches.boundary.BatchesCommandResource;
@@ -26,6 +27,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.timelogs.
 @RequestScoped
 @RequiredArgsConstructor
 public class CommandResourceImpl implements CommandResource {
+    private final AccessCommandResource accessResource;
     private final AccountingCommandResource accountingResource;
     private final AiNexusCommandResource aiNexusResource;
     private final BatchesCommandResource batchesResource;
@@ -43,6 +45,11 @@ public class CommandResourceImpl implements CommandResource {
     private final ProjectsCommandResource projectsResource;
     private final TimeLogsCommandResource timeLogsResource;
     private final UserDashboardsCommandResource userDashboardsResource;
+
+    @Override
+    public AccessCommandResource access() {
+        return accessResource;
+    }
 
     @Override
     public AccountingCommandResource accounting() {

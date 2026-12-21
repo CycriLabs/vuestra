@@ -6,6 +6,7 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.profile.boundary.ProfileQueryService;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.profile.entity.ProfilePermissionsDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.profile.boundary.ProfileQueryResource;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -22,5 +23,10 @@ public class ProfileQueryResourceImpl implements ProfileQueryResource {
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public ProfilePermissionsDTO readPermissions() {
+        return service.readPermissions();
     }
 }

@@ -1,0 +1,37 @@
+package com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary;
+
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+
+import com.cycrilabs.vuestra.access.api.roles.boundary.InvalidRoleRequestException;
+import com.cycrilabs.vuestra.jax.rs.ext.mappers.ConflictException;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
+
+/**
+ * Answers the exceptions of the role administration: unknown roles, persons and assignments
+ * with 404, rule violations with 400 and names already taken with 409, each with the message
+ * for the user.
+ */
+public final class AccessErrors {
+    private AccessErrors() {
+    }
+
+    public static <T> T answer(final Call<T> call) {
+        try {
+            return call.run();
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        } catch (final InvalidRoleRequestException e) {
+            throw new BadRequestException(e.getMessage());
+        } catch (final DuplicateEntityKeyException e) {
+            throw new ConflictException(e.getMessage());
+        }
+    }
+
+    @FunctionalInterface
+    public interface Call<T> {
+        T run() throws DataNotFoundException, InvalidRoleRequestException,
+                DuplicateEntityKeyException;
+    }
+}
