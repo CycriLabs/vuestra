@@ -23,6 +23,9 @@ public class UpdateIssueDTO {
     @PositiveOrZero
     private Long estimation;
     private String milestoneId;
+    /**
+     * Person ID of the assignee; {@code null} keeps the assignee, blank removes it.
+     */
     private String assignee;
     private String parentId;
     private UUID workflowStateId;

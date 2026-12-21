@@ -96,6 +96,10 @@ public class ProjectIssuesServiceImpl implements ProjectIssuesService {
             @NotNull final UpdateIssueDTO issue) throws DataNotFoundException {
         final Issue entity = repository.findOne(projectSlug, businessId);
         mapper.patchDTO(issue, entity);
+        if (issue.getAssignee() != null && issue.getAssignee().isBlank()) {
+            // like the milestone and the bulk update: blank removes the assignee
+            entity.setAssignee(null);
+        }
         setMilestoneFromId(entity, issue.getMilestoneId());
         setParentFromId(entity, issue.getParentId());
         setSprintFromId(entity, issue.getSprintId());
