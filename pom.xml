@@ -46,6 +46,7 @@
 
         <module>batch-processing</module>
         <module>orchestrator</module>
+        <module>mcp</module>
 
         <module>platform-app</module>
     </modules>
@@ -64,6 +65,8 @@
         <quarkus-langchain4j.version>1.13.0</quarkus-langchain4j.version>
         <quarkus.jberet.version>2.11.0</quarkus.jberet.version>
         <quarkus.cibseven.version>2.2.0</quarkus.cibseven.version>
+        <!-- 1.10.4 is the last release built against Quarkus 3.27 -->
+        <quarkus-mcp-server.version>1.10.4</quarkus-mcp-server.version>
         <!-- /Quarkus -->
 
         <!-- Vuestra -->
@@ -139,6 +142,11 @@
                 <groupId>org.cibseven.bpm.quarkus</groupId>
                 <artifactId>cibseven-bpm-quarkus-engine</artifactId>
                 <version>${quarkus.cibseven.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.quarkiverse.mcp</groupId>
+                <artifactId>quarkus-mcp-server-http</artifactId>
+                <version>${quarkus-mcp-server.version}</version>
             </dependency>
 
             <dependency>
@@ -604,6 +612,14 @@
                 <version>${vuestra.platform.version}</version>
             </dependency>
             <!-- /Vuestra: Orchestrator -->
+
+            <!-- Vuestra: MCP -->
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>mcp-core</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <!-- /Vuestra: MCP -->
 
             <!-- Test dependencies -->
             <dependency>
