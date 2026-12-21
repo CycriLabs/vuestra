@@ -108,6 +108,10 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>orchestrator-web</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>mcp-core</artifactId>
+        </dependency>
     </dependencies>
 
     <build>
