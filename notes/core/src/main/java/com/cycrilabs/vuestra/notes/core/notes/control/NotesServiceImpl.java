@@ -95,23 +95,14 @@ public class NotesServiceImpl implements NotesService {
         } else if (payload.getNotebookId() != null) {
             entity.setNotebookId(payload.getNotebookId());
         }
-        if (payload.getPinned() != null) {
-            entity.setPinned(payload.getPinned().booleanValue());
-        }
         if (payload.getTags() != null) {
             entity.getTags().clear();
             entity.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
-        }
-        if (payload.getBody() != null) {
-            entity.setBody(payload.getBody());
         }
         if (payload.isClearExpiry()) {
             entity.setExpiresAt(null);
         } else if (payload.getExpiresAt() != null) {
             entity.setExpiresAt(payload.getExpiresAt());
-        }
-        if (payload.getType() != null) {
-            entity.setType(payload.getType());
         }
 
         if (payload.getPlainText() != null) {

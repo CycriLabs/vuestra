@@ -46,15 +46,23 @@ public interface NoteMapper {
     @BeanMapping(ignoreUnmappedSourceProperties = { "type", "tags", "plainText" })
     Note fromDTO(final CreateNoteDTO dto);
 
+    /**
+     * Applies the fields of a partial update that are taken over as given; fields left
+     * {@code null} are kept. Notebook, expiry, tags and plain text have their own rules and are
+     * set by the service.
+     */
     @BeanMapping(ignoreByDefault = true,
             nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE,
             ignoreUnmappedSourceProperties = { "orderIndex", "businessModule", "businessType",
-                    "businessIdentifier", "notebookId", "clearNotebook", "pinned", "tags", "body",
-                    "plainText", "expiresAt", "clearExpiry", "type" })
+                    "businessIdentifier", "notebookId", "clearNotebook", "tags", "plainText",
+                    "expiresAt", "clearExpiry" })
     @Mappings(value = {
             @Mapping(source = "name", target = "name"),
             @Mapping(source = "content", target = "content"),
             @Mapping(source = "status", target = "status"),
+            @Mapping(source = "body", target = "body"),
+            @Mapping(source = "type", target = "type"),
+            @Mapping(source = "pinned", target = "pinned"),
     })
     void patchDTO(final UpdateNoteDTO dto, @MappingTarget final Note entity);
 

@@ -152,8 +152,8 @@ public class WatchlistServiceImpl implements WatchlistService {
     private WatchlistEntryDTO toDTO(final WatchlistEntry entry, final SecurityPrice latestPrice,
             final SecurityFundamentals fundamentals, final Boolean hasIcon,
             final LocalDate today) {
-        final SecurityDTO security = securityMapper.toDTO(entry.getSecurity(), latestPrice);
-        security.setHasIcon(hasIcon);
+        final SecurityDTO security =
+                securityMapper.toDTO(entry.getSecurity(), latestPrice, hasIcon);
         return mapper.toDTO(entry, security,
                 mapper.toPriceDTO(latestPrice, latestPrice != null && WatchlistPricePolicy.isStale(
                         latestPrice.getDate(), today, config.priceStaleAfterDays())),

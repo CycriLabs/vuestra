@@ -58,17 +58,10 @@ public class SecuritiesServiceImpl implements SecuritiesService {
                     + " already exists on this exchange");
         }
         validateIsin(payload.getIsin(), null);
-        final Security security = new Security();
+        final Security security = mapper.fromDTO(payload);
         security.setTicker(ticker);
-        security.setName(payload.getName());
-        security.setExchangeOperatingMic(payload.getExchangeOperatingMic());
-        security.setCountryCode(payload.getCountryCode());
-        security.setCurrency(payload.getCurrency());
-        security.setIsin(emptyToNull(payload.getIsin()));
-        security.setAssetClass(payload.getAssetClass());
-        security.setAssetSubClass(payload.getAssetSubClass());
         if (requestExecutionContext.isValidateOnly()) {
-            return toDTO(security, null, null);
+            return mapper.toDTO(security, null, null);
         }
 
         repository.persist(security);
@@ -94,21 +87,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
             return;
         }
 
-        if (payload.getName() != null) {
-            security.setName(payload.getName());
-        }
-        if (payload.getCountryCode() != null) {
-            security.setCountryCode(payload.getCountryCode());
-        }
-        if (payload.getIsin() != null) {
-            security.setIsin(emptyToNull(payload.getIsin()));
-        }
-        if (payload.getAssetClass() != null) {
-            security.setAssetClass(payload.getAssetClass());
-        }
-        if (payload.getAssetSubClass() != null) {
-            security.setAssetSubClass(payload.getAssetSubClass());
-        }
+        mapper.patchEntity(payload, security);
     }
 
     /**
@@ -148,18 +127,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
     }
 
     private SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice) {
-        return toDTO(security, latestPrice, icons.availability(security.getId()));
-    }
-
-    private SecurityDTO toDTO(final Security security, final SecurityPrice latestPrice,
-            final Boolean hasIcon) {
-        final SecurityDTO dto = mapper.toDTO(security, latestPrice);
-        dto.setHasIcon(hasIcon);
-        return dto;
-    }
-
-    private static String emptyToNull(final String value) {
-        return value == null || value.isEmpty() ? null : value;
+        return mapper.toDTO(security, latestPrice, icons.availability(security.getId()));
     }
 
     @Override
@@ -177,7 +145,7 @@ public class SecuritiesServiceImpl implements SecuritiesService {
         final Map<UUID, SecurityPrice> latestPrices = repository.findLatestPrices(ids);
         final Map<UUID, Boolean> hasIcons = icons.availability(ids);
         final List<SecurityDTO> data = securities.stream()
-                .map(security -> toDTO(security, latestPrices.get(security.getId()),
+                .map(security -> mapper.toDTO(security, latestPrices.get(security.getId()),
                         hasIcons.get(security.getId())))
                 .toList();
         return new ListDTO<>(data, Long.valueOf(data.size()));
