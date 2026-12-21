@@ -32,7 +32,7 @@ final class ToolErrors {
             case final AbstractEntityException e -> Optional.ofNullable(e.getMessage());
             case final ConstraintViolationException e -> Optional.of(violations(e));
             case final WebApplicationException e when isClientError(e.getResponse()) ->
-                    Optional.of(clientError(e.getResponse()));
+                    Optional.of(clientError(e));
             default -> Optional.empty();
         };
     }
@@ -53,8 +53,12 @@ final class ToolErrors {
                 .collect(Collectors.joining("; "));
     }
 
-    private static String clientError(final Response response) {
-        final String reason = response.getStatusInfo().getReasonPhrase();
+    private static String clientError(final WebApplicationException e) {
+        final Response response = e.getResponse();
+        // the default message of a WebApplicationException is "HTTP <status> <reason>"
+        final String reason = e.getMessage() == null || e.getMessage().startsWith("HTTP ")
+                              ? response.getStatusInfo().getReasonPhrase()
+                              : e.getMessage();
         if (!response.hasEntity()
                 || !(response.getEntity() instanceof final ProcessErrorResponseDTO error)) {
             return reason;

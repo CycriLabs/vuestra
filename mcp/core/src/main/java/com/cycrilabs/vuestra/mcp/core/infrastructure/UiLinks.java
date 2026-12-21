@@ -23,11 +23,14 @@ public class UiLinks {
     }
 
     public String project(final String slug) {
-        return baseUrl.map(url -> url + "/projects/" + encode(slug)).orElse(null);
+        return slug == null ? null
+                            : baseUrl.map(url -> url + "/projects/" + encode(slug)).orElse(null);
     }
 
     public String issue(final String slug, final String businessId) {
-        return baseUrl.map(url -> project(slug) + "/issues/" + encode(businessId)).orElse(null);
+        final String project = project(slug);
+        return project == null || businessId == null ? null
+                                                     : project + "/issues/" + encode(businessId);
     }
 
     private static String encode(final String segment) {

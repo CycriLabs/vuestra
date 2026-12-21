@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;
 
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 
@@ -45,6 +46,12 @@ class ToolErrorsTest {
     void fallsBackToTheReasonOfClientErrors() {
         assertThat(ToolErrors.describe(new WebApplicationException(Response.Status.CONFLICT)))
                 .contains("Conflict");
+    }
+
+    @Test
+    void usesTheMessageOfClientErrors() {
+        assertThat(ToolErrors.describe(new BadRequestException("Project has no workflow")))
+                .contains("Project has no workflow");
     }
 
     @Test
