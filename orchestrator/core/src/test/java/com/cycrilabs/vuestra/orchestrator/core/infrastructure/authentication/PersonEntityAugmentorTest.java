@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.access.api.permissions.boundary.PermissionsService;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
@@ -36,6 +37,10 @@ class PersonEntityAugmentorTest {
         return identity(new Token(claims));
     }
 
+    private static PersonEntityAugmentor augmentor(final PersonsService personsService) {
+        return new PersonEntityAugmentor(personsService, new FakePermissionsService());
+    }
+
     private static PersonDTO person() {
         final PersonDTO person = new PersonDTO();
         person.setId(PERSON_ID);
@@ -46,7 +51,7 @@ class PersonEntityAugmentorTest {
     void connectsTheLoginOfATokenWithEmail() {
         final FakePersonsService personsService = new FakePersonsService(0);
 
-        final SecurityIdentity identity = new PersonEntityAugmentor(personsService).augment(
+        final SecurityIdentity identity = augmentor(personsService).augment(
                 token(Map.of("email", "alice@example.com", "given_name", "Alice",
                         "family_name", "Doe")));
 
@@ -60,10 +65,39 @@ class PersonEntityAugmentorTest {
     }
 
     @Test
+    void addsThePermissionsOfThePersonAsRoles() {
+        final FakePermissionsService permissionsService =
+                new FakePermissionsService("projects.create", "issues.create");
+
+        final SecurityIdentity identity =
+                new PersonEntityAugmentor(new FakePersonsService(0), permissionsService)
+                        .augment(token(Map.of("email", "alice@example.com")));
+
+        assertThat(identity.getRoles()).containsExactlyInAnyOrder("projects.create",
+                "issues.create");
+        assertThat(permissionsService.requests)
+                .containsExactly(Map.entry(PERSON_ID, "alice@example.com"));
+    }
+
+    @Test
+    void keepsThePersonIfThePermissionsCannotBeResolved() {
+        final PersonEntityAugmentor augmentor =
+                new PersonEntityAugmentor(new FakePersonsService(0),
+                        new FailingPermissionsService());
+
+        final SecurityIdentity identity =
+                augmentor.augment(token(Map.of("email", "alice@example.com")));
+
+        assertThat(identity.<Object>getAttribute(SecurityIdentityConstant.PERSON_ID))
+                .isEqualTo(PERSON_ID);
+        assertThat(identity.getRoles()).isEmpty();
+    }
+
+    @Test
     void retriesWhenAConcurrentRequestCreatedThePerson() {
         final FakePersonsService personsService = new FakePersonsService(1);
 
-        final SecurityIdentity identity = new PersonEntityAugmentor(personsService).augment(
+        final SecurityIdentity identity = augmentor(personsService).augment(
                 token(Map.of("email", "alice@example.com")));
 
         assertThat(identity.<Object>getAttribute(SecurityIdentityConstant.PERSON_ID))
@@ -75,7 +109,7 @@ class PersonEntityAugmentorTest {
     void continuesWithoutPersonIfTheLoginCannotBeConnected() {
         final FakePersonsService personsService = new FakePersonsService(2);
 
-        final SecurityIdentity identity = new PersonEntityAugmentor(personsService).augment(
+        final SecurityIdentity identity = augmentor(personsService).augment(
                 token(Map.of("email", "office@example.com")));
 
         assertThat(identity.getAttributes()).doesNotContainKey(SecurityIdentityConstant.PERSON_ID);
@@ -85,7 +119,7 @@ class PersonEntityAugmentorTest {
     void readsPersonsOfTokensWithoutEmailByPrincipalName() {
         final FakePersonsService personsService = new FakePersonsService(0);
 
-        final SecurityIdentity identity = new PersonEntityAugmentor(personsService)
+        final SecurityIdentity identity = augmentor(personsService)
                 .augment(identity(() -> "service-account"));
 
         assertThat(identity.getAttributes()).doesNotContainKey(SecurityIdentityConstant.PERSON_ID);
@@ -123,6 +157,28 @@ class PersonEntityAugmentorTest {
         @SuppressWarnings("unchecked")
         public <T> T getClaim(final String claimName) {
             return (T) claims.get(claimName);
+        }
+    }
+
+    private static final class FakePermissionsService implements PermissionsService {
+        private final Set<String> permissions;
+        private final List<Map.Entry<UUID, String>> requests = new ArrayList<>();
+
+        private FakePermissionsService(final String... permissions) {
+            this.permissions = Set.of(permissions);
+        }
+
+        @Override
+        public Set<String> resolve(final UUID personId, final String email) {
+            requests.add(Map.entry(personId, email));
+            return permissions;
+        }
+    }
+
+    private static final class FailingPermissionsService implements PermissionsService {
+        @Override
+        public Set<String> resolve(final UUID personId, final String email) {
+            throw new IllegalStateException("database unavailable");
         }
     }
 

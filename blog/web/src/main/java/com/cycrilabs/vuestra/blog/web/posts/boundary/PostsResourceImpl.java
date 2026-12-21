@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.blog.web.posts.boundary;
 
 
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
@@ -23,7 +22,6 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class PostsResourceImpl implements PostsResource {
     private final PostsService postsController;
 
-    @RolesAllowed("posts-create")
     @Override
     public PostDTO create(final CreatePostDTO post) {
         try {

@@ -74,6 +74,10 @@
             <artifactId>ai-nexus-api</artifactId>
         </dependency>
         <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>access-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.cycrilabs.vuestra</groupId>
             <artifactId>orchestrator-api</artifactId>
         </dependency>

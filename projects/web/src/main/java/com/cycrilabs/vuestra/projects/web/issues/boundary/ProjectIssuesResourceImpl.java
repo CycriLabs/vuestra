@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.projects.web.issues.boundary;
 
 
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
@@ -30,7 +29,6 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 public class ProjectIssuesResourceImpl implements ProjectIssuesResource {
     private final ProjectIssuesService controller;
 
-    @RolesAllowed("issues-create")
     @Override
     public IssueDTO create(@NotNull final String projectSlug, @NotNull final CreateIssueDTO issue) {
         try {

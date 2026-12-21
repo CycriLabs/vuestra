@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.eclipse.microprofile.jwt.Claims;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
+import com.cycrilabs.vuestra.access.api.permissions.boundary.PermissionsService;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
@@ -24,11 +25,16 @@ import io.quarkus.security.runtime.QuarkusSecurityIdentity;
  * Resolves the person of a login by the email of its token and adds it to the identity. Logins
  * without person get one on their first request; tokens without email, e.g. of service accounts,
  * are only looked up by their principal name.
+ *
+ * <p>The permissions of the person's roles become the roles of the identity, so services check
+ * them with {@code @RolesAllowed}. Roles in the token are not used (see
+ * {@code quarkus.oidc.roles.role-claim-path}); an identity without person has no roles.
  */
 @RequiredArgsConstructor
 @ApplicationScoped
 class PersonEntityAugmentor {
     private final PersonsService personsService;
+    private final PermissionsService permissionsService;
 
     @ActivateRequestContext
     public SecurityIdentity augment(final SecurityIdentity identity) {
@@ -41,12 +47,23 @@ class PersonEntityAugmentor {
                                      : connect(login);
             builder.addAttribute(SecurityIdentityConstant.PERSON_ID, entity.getId());
             builder.addAttribute(SecurityIdentityConstant.PERSON, JsonUtil.toMap(entity));
+            addPermissions(builder, entity, login);
         } catch (final Exception e) {
             Log.infof("No connected user found for %s: %s", identity.getPrincipal().getName(),
                     e.getMessage());
         }
 
         return builder.build();
+    }
+
+    private void addPermissions(final QuarkusSecurityIdentity.Builder builder,
+            final PersonDTO person, final ConnectLoginDTO login) {
+        final String email = login == null ? person.getEmail() : login.getEmail();
+        try {
+            builder.addRoles(permissionsService.resolve(person.getId(), email));
+        } catch (final Exception e) {
+            Log.warnf(e, "Permissions of person %s could not be resolved", person.getId());
+        }
     }
 
     private PersonDTO connect(final ConnectLoginDTO login) throws DuplicateEntityKeyException {

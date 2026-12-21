@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
 
@@ -26,7 +25,6 @@ public class ReceiptsServiceImpl implements ReceiptsService {
     private final CacheItemsRepository cacheItemsRepository;
     private final ReceiptsAi service;
 
-    @RolesAllowed("ai-nexus.receipts.parse")
     @Override
     @Transactional
     public ReceiptDTO parse(final InputStream receipt)

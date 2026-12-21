@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.projects.bounda
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentOwner;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentsController;
+import com.cycrilabs.vuestra.projects.api.permissions.ProjectsPermissions;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -31,6 +33,7 @@ public class ProjectsCommandServiceImpl implements ProjectsCommandService {
     private final ProcessStarter processStarter;
     private final ProjectAttachmentsController attachmentsController;
 
+    @RolesAllowed(ProjectsPermissions.PROJECTS_CREATE)
     @Override
     public ProcessResponseDTO<Void> create(
             final ProcessRequestDTO<CreateProjectPayloadDTO> request) {
