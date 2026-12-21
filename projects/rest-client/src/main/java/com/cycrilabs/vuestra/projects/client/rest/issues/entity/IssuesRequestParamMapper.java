@@ -31,6 +31,7 @@ public final class IssuesRequestParamMapper {
                 .sprints(requestParams.getSprints())
                 .backlog(requestParams.getBacklog())
                 .categories(requestParams.getCategories())
+                .search(requestParams.getSearch())
                 .build();
     }
 }

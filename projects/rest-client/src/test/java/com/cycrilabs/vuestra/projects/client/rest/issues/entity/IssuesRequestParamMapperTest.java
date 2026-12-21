@@ -30,6 +30,7 @@ class IssuesRequestParamMapperTest {
         params.setAssignees(Set.of("alice"));
         params.setTypes(Set.of(IssueType.BUG));
         params.setPriorities(Set.of(IssuePriority.URGENT, IssuePriority.HIGH));
+        params.setSearch("VUE-1");
 
         final IssuesRequestDTO request = IssuesRequestParamMapper.toIssuesRequest(params);
 
@@ -39,6 +40,7 @@ class IssuesRequestParamMapperTest {
         assertEquals(Set.of("alice"), request.getAssignees());
         assertEquals(Set.of(IssueType.BUG), request.getTypes());
         assertEquals(Set.of(IssuePriority.URGENT, IssuePriority.HIGH), request.getPriorities());
+        assertEquals("VUE-1", request.getSearch());
     }
 
     @Test
@@ -101,5 +103,6 @@ class IssuesRequestParamMapperTest {
         assertNull(request.getSprints());
         assertNull(request.getBacklog());
         assertNull(request.getCategories());
+        assertNull(request.getSearch());
     }
 }
