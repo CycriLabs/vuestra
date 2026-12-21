@@ -63,5 +63,9 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>blog-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>access-api</artifactId>
+        </dependency>
     </dependencies>
 </project>

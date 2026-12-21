@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.projects.web.projects.boundary;
 
 
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.BadRequestException;
@@ -28,7 +27,6 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class ProjectsResourceImpl implements ProjectsResource {
     private final ProjectsService controller;
 
-    @RolesAllowed("projects-create")
     @Override
     public ProjectDTO create(@NotNull final CreateProjectDTO project,
             final ExecutionParamDTO executionParams) {

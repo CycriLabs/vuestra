@@ -50,6 +50,10 @@
 
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>access-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>accounting-core</artifactId>
         </dependency>
         <dependency>

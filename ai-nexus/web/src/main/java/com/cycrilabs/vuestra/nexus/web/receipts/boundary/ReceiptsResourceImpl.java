@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.nexus.web.receipts.boundary;
 
 import java.io.IOException;
 
-import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 
@@ -18,7 +17,6 @@ import com.cycrilabs.vuestra.nexus.client.rest.receipts.entity.ParseReceiptMulti
 public class ReceiptsResourceImpl implements ReceiptsResource {
     private final ReceiptsService service;
 
-    @RolesAllowed("ai-nexus.receipts.parse")
     @Override
     public ReceiptDTO parse(final ParseReceiptMultipartFormDTO input) {
         if (input.getReceipt() == null) {

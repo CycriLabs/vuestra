@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.projects.bounda
 
 import java.util.Map;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
@@ -19,12 +20,14 @@ import com.cycrilabs.vuestra.projects.api.issues.entity.CreateIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.RankIssueDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.UpdateIssueDTO;
+import com.cycrilabs.vuestra.projects.api.permissions.ProjectsPermissions;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class ProjectIssuesCommandServiceImpl implements ProjectIssuesCommandService {
     private final ProcessStarter processStarter;
 
+    @RolesAllowed(ProjectsPermissions.ISSUES_CREATE)
     @Override
     public ProcessResponseDTO<IssueDTO> create(final String slug,
             final ProcessRequestDTO<CreateIssueDTO> request) {

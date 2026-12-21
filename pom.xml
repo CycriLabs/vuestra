@@ -31,6 +31,7 @@
         <module>extensions</module>
         <module>integrations</module>
 
+        <module>access</module>
         <module>accounting</module>
         <module>ai-nexus</module>
         <module>attachments</module>
@@ -295,6 +296,19 @@
                 <version>${vuestra.platform.version}</version>
             </dependency>
             <!-- /Vuestra: Integrations -->
+
+            <!-- Vuestra: Access -->
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>access-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>access-core</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <!-- /Vuestra: Access -->
 
             <!-- Vuestra: Accounting -->
             <dependency>

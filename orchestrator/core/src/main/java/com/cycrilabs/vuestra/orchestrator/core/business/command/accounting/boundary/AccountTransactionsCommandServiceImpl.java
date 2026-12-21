@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.boun
 import java.util.Map;
 import java.util.UUID;
 
+import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.nexus.api.permissions.AiNexusPermissions;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.AccountTransactionsCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
@@ -77,6 +79,7 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
         return processStarter.startProcess(ApplyDraftTransactionProcess.class, request, variables);
     }
 
+    @RolesAllowed(AiNexusPermissions.RECEIPTS_PARSE)
     @Override
     public ProcessResponseDTO<TransactionDTO> createReceiptTransaction(final UUID accountId,
             final CreateReceiptTransactionProcessRequestDTO request) {
@@ -94,6 +97,7 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
                 request.getPayload(), variables);
     }
 
+    @RolesAllowed(AiNexusPermissions.RECEIPTS_PARSE)
     @Override
     public ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
             final AttachReceiptProcessRequestDTO request) {

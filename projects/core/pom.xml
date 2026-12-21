@@ -70,6 +70,10 @@
             <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>projects-api</artifactId>
         </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>access-api</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.assertj</groupId>
