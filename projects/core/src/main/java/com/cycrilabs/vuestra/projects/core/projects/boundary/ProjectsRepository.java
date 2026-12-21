@@ -36,6 +36,7 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class ProjectsRepository {
+    private static final char LIKE_ESCAPE = '\\';
     private final RequestExecutionContext requestExecutionContext;
 
     @Inject
@@ -120,7 +121,7 @@ public class ProjectsRepository {
         if (Objects.nonNull(filterParams.getTitle()) && !filterParams.getTitle()
                 .isBlank()) {
             predicates.add(cb.like(cb.lower(root.get(Project_.TITLE)),
-                    "%" + filterParams.getTitle().toLowerCase() + "%"));
+                    "%" + escapeLike(filterParams.getTitle().toLowerCase()) + "%", LIKE_ESCAPE));
         }
         if (Objects.nonNull(filterParams.getStates()) && !filterParams.getStates().isEmpty()) {
             predicates.add(root.get(Project_.STATE).in(filterParams.getStates()));
@@ -176,5 +177,10 @@ public class ProjectsRepository {
         entityManager.createQuery(query)
                 .setParameter("project", entity)
                 .executeUpdate();
+    }
+
+    /** Escapes the wildcards of LIKE, so the text matches literally. */
+    private static String escapeLike(final String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

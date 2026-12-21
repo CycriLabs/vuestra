@@ -46,6 +46,7 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class IssuesRepository {
+    private static final char LIKE_ESCAPE = '\\';
     private static final int FIND_BY_IDS_BATCH_SIZE = 500;
 
     private final ProjectsRepository projectsRepository;
@@ -164,9 +165,10 @@ public class IssuesRepository {
                     .in(requestParams.getCategories()));
         }
         if (Objects.nonNull(requestParams.getSearch()) && !requestParams.getSearch().isBlank()) {
-            final String pattern = "%" + requestParams.getSearch().strip().toLowerCase() + "%";
-            predicates.add(cb.or(cb.like(cb.lower(root.get(Issue_.title)), pattern),
-                    cb.like(cb.lower(root.get(Issue_.businessId)), pattern)));
+            final String pattern =
+                    "%" + escapeLike(requestParams.getSearch().strip().toLowerCase()) + "%";
+            predicates.add(cb.or(cb.like(cb.lower(root.get(Issue_.title)), pattern, LIKE_ESCAPE),
+                    cb.like(cb.lower(root.get(Issue_.businessId)), pattern, LIKE_ESCAPE)));
         }
         return predicates;
     }
@@ -336,5 +338,10 @@ public class IssuesRepository {
                     .getResultList());
         }
         return issues;
+    }
+
+    /** Escapes the wildcards of LIKE, so the text matches literally. */
+    private static String escapeLike(final String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }
