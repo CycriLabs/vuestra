@@ -21,7 +21,7 @@ public interface TradeMapper {
      * Maps a trade; quantity and value are returned positive, the type tells the direction.
      * The account id is given because it is not loaded yet for a new trade.
      */
-    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "accountId", "issueDate", "time",
+    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "accountId", "time",
             "excluded", "status", "externalId", "importId", "lockedAttributes", "dividend" })
     @Mapping(source = "accountId", target = "accountId")
     @Mapping(source = "hasIcon", target = "hasIcon")

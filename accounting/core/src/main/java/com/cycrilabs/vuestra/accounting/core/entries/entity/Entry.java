@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.entries.entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -125,23 +124,4 @@ public abstract class Entry extends BaseEntity {
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(columnDefinition = "varchar(255)[]")
     private Set<String> lockedAttributes = new HashSet<>();
-
-    /**
-     * Returns {@link #date} and {@link #time} combined; a missing time is treated as the start
-     * of the day.
-     */
-    public LocalDateTime getIssueDate() {
-        if (date == null) {
-            return null;
-        }
-        return date.atTime(time == null ? LocalTime.MIDNIGHT : time);
-    }
-
-    /**
-     * Sets {@link #date} and {@link #time} from the given timestamp.
-     */
-    public void setIssueDate(final LocalDateTime issueDate) {
-        date = issueDate == null ? null : issueDate.toLocalDate();
-        time = issueDate == null ? null : issueDate.toLocalTime();
-    }
 }

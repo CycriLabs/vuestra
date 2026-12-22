@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.client.rest.transactions.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Set;
 
 import jakarta.ws.rs.QueryParam;
@@ -21,9 +21,9 @@ public class TransactionsFilterParamDTO extends ListRequestParamDTO {
     @QueryParam("description")
     private String description;
     @QueryParam("startDate")
-    private LocalDateTime startDate;
+    private LocalDate startDate;
     @QueryParam("endDate")
-    private LocalDateTime endDate;
+    private LocalDate endDate;
     @QueryParam("status")
     private Set<TransactionStatus> status;
     @QueryParam("category")

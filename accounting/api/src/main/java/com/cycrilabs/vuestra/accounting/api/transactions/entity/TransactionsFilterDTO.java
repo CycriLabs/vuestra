@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.transactions.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.Set;
 
 import lombok.Getter;
@@ -23,8 +23,14 @@ public class TransactionsFilterDTO extends PageRequestDTO {
     public static final String UNCATEGORIZED = "uncategorized";
 
     private String description;
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    /**
+     * First day of the period.
+     */
+    private LocalDate startDate;
+    /**
+     * Last day of the period, included.
+     */
+    private LocalDate endDate;
     private Set<TransactionStatus> status;
     private Set<String> category;
 }

@@ -1,7 +1,8 @@
 package com.cycrilabs.vuestra.nexus.api.receipts.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 import lombok.Getter;
@@ -28,9 +29,13 @@ public class ReceiptDTO {
      */
     private BigDecimal amount;
     /**
-     * Receipt issue date.
+     * Day the receipt was issued.
      */
-    private LocalDateTime issueDate;
+    private LocalDate date;
+    /**
+     * Local time printed on the receipt; empty if there is none.
+     */
+    private LocalTime time;
     /**
      * Receipt items. Each item represents a part of the transaction amount. The sum of the
      * amounts of the items must match the transaction amount. If not transaction item is provided,

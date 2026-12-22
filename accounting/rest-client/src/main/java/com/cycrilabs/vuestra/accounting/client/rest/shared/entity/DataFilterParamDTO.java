@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.client.rest.shared.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import jakarta.ws.rs.QueryParam;
 
@@ -15,9 +15,9 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 public class DataFilterParamDTO {
     @QueryParam("startDate")
-    private LocalDateTime startDate;
+    private LocalDate startDate;
     @QueryParam("endDate")
-    private LocalDateTime endDate;
+    private LocalDate endDate;
     @QueryParam("desiredDataPoints")
     private Integer desiredDataPoints;
 }

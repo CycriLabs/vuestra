@@ -1,8 +1,9 @@
 package com.cycrilabs.vuestra.accounting.api.shared.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
+import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -10,7 +11,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
 public class DataPointDTO {
-    private LocalDateTime date;
+    private LocalDate date;
     private BigDecimal value;
 }

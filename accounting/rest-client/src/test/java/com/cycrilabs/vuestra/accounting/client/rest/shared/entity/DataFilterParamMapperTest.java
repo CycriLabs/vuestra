@@ -3,14 +3,14 @@ package com.cycrilabs.vuestra.accounting.client.rest.shared.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.DataFilterDTO;
 
 class DataFilterParamMapperTest {
-    private static final LocalDateTime START = LocalDateTime.of(2026, 1, 1, 0, 0);
+    private static final LocalDate START = LocalDate.of(2026, 1, 1);
 
     @Test
     void shouldMapTimeRangeAndDataPoints() {

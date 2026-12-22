@@ -1,14 +1,11 @@
 package com.cycrilabs.vuestra.accounting.core.transactions.control;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -25,6 +22,7 @@ import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportDates;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -46,73 +44,34 @@ public class TransactionsDataServiceImpl implements TransactionsDataService {
                         .endDate(filterParams.getEndDate())
                         .top(null)
                         .build());
-        final List<DataPointDTO> entries = processTransactions(transactions,
-                Optional.ofNullable(filterParams.getStartDate())
-                        .orElse(LocalDate.now().atStartOfDay()),
-                Optional.ofNullable(filterParams.getEndDate())
-                        .orElse(LocalDate.now().atTime(LocalTime.MAX)),
+        final List<LocalDate> dates = ReportDates.sample(
+                Optional.ofNullable(filterParams.getStartDate()).orElseGet(LocalDate::now),
+                Optional.ofNullable(filterParams.getEndDate()).orElseGet(LocalDate::now),
                 Optional.ofNullable(filterParams.getDesiredDataPoints())
-                        .orElse(DEFAULT_DATA_POINTS));
+                        .orElse(DEFAULT_DATA_POINTS)
+                        .intValue());
+        final List<DataPointDTO> entries = accumulate(transactions, dates);
         return new ListDTO<>(entries, Long.valueOf(entries.size()));
     }
 
     /**
-     * Processes scattered transactions into a consistent list of entries
-     *
-     * @param transactions List of input transactions
-     * @param startDate Start date of the time range
-     * @param endDate End date of the time range
-     * @param desiredDataPoints Desired number of data points
-     * @return List of consistent transaction entries
+     * Returns the sum of all transactions up to and including each of the ascending dates.
      */
-    private List<DataPointDTO> processTransactions(
-            final List<Transaction> transactions,
-            final LocalDateTime startDate,
-            final LocalDateTime endDate,
-            final Integer desiredDataPoints
-    ) {
-        // Sort transactions by issue date
-        final List<Transaction> sortedTransactions = transactions.stream()
-                .sorted(Comparator.comparing(Transaction::getIssueDate))
-                .toList();
+    static List<DataPointDTO> accumulate(final List<Transaction> transactions,
+            final List<LocalDate> dates) {
+        final TreeMap<LocalDate, BigDecimal> changes = new TreeMap<>();
+        transactions.forEach(
+                transaction -> changes.merge(transaction.getDate(), transaction.getAmount(),
+                        BigDecimal::add));
 
-        // Calculate time slot duration
-        final Duration totalDuration = Duration.between(startDate, endDate);
-        final Duration slotDuration = totalDuration.dividedBy(desiredDataPoints.longValue());
-
-        final List<DataPointDTO> processedEntries = new ArrayList<>();
-        BigDecimal runningBalance = BigDecimal.ZERO;
-
-        // Iterate through the desired number of data points
-        for (int i = 0; i < desiredDataPoints.intValue(); i++) {
-            // Calculate the current slot's start and end times
-            final LocalDateTime slotStart = startDate.plus(slotDuration.multipliedBy(i));
-            final LocalDateTime slotEnd = (i == desiredDataPoints.intValue() - 1)
-                                          ? endDate
-                                          : startDate.plus(slotDuration.multipliedBy(i + 1));
-
-            // Find transactions within this slot
-            final List<Transaction> slotTransactions = sortedTransactions.stream()
-                    .filter(t -> !t.getIssueDate().isBefore(slotStart) &&
-                            t.getIssueDate().isBefore(slotEnd))
-                    .toList();
-
-            // Calculate total change for the slot
-            final BigDecimal slotChange = slotTransactions.stream()
-                    .map(Transaction::getAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            // Update running balance
-            runningBalance = runningBalance.add(slotChange);
-
-            // Create entry for the slot
-            final DataPointDTO entry = new DataPointDTO();
-            entry.setDate(slotStart);
-            entry.setValue(runningBalance);
-
-            processedEntries.add(entry);
+        final List<DataPointDTO> entries = new ArrayList<>();
+        BigDecimal sum = BigDecimal.ZERO;
+        for (final LocalDate date : dates) {
+            while (!changes.isEmpty() && !changes.firstKey().isAfter(date)) {
+                sum = sum.add(changes.pollFirstEntry().getValue());
+            }
+            entries.add(new DataPointDTO(date, sum));
         }
-
-        return processedEntries;
+        return entries;
     }
 }

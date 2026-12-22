@@ -5,12 +5,10 @@ import static java.util.function.Predicate.not;
 import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -51,13 +49,6 @@ import io.quarkus.logging.Log;
 @ApplicationScoped
 public class TransactionsRepository {
     private static final int BATCH_SIZE = 50;
-    /**
-     * Fields of the API that are stored differently in the entity; the issue date is stored as
-     * date and time.
-     */
-    private static final Map<String, List<String>> SORT_FIELDS = Map.of(
-            "issueDate", List.of(Entry_.DATE, Entry_.TIME),
-            "description", List.of(Entry_.NAME));
 
     private final AuthenticatedUser authenticatedUser;
 
@@ -213,10 +204,12 @@ public class TransactionsRepository {
                     "%" + filterParams.getDescription().toLowerCase() + "%"));
         }
         if (Objects.nonNull(filterParams.getStartDate())) {
-            predicates.add(cb.not(issuedBefore(cb, root, filterParams.getStartDate())));
+            predicates.add(cb.greaterThanOrEqualTo(root.get(Entry_.date),
+                    filterParams.getStartDate()));
         }
         if (Objects.nonNull(filterParams.getEndDate())) {
-            predicates.add(issuedBefore(cb, root, filterParams.getEndDate()));
+            predicates.add(
+                    cb.lessThanOrEqualTo(root.get(Entry_.date), filterParams.getEndDate()));
         }
         if (Objects.nonNull(filterParams.getStatus()) && !filterParams.getStatus().isEmpty()) {
             predicates.add(root.get(Transaction_.STATUS).in(filterParams.getStatus()));
@@ -255,35 +248,37 @@ public class TransactionsRepository {
         return predicates;
     }
 
-    /**
-     * Creates a predicate that matches entries issued strictly before the given timestamp. The
-     * timestamp of an entry is its date plus its optional time (start of day if missing).
-     */
-    private static Predicate issuedBefore(final CriteriaBuilder cb, final Root<Transaction> root,
-            final LocalDateTime timestamp) {
-        final Expression<LocalTime> time =
-                cb.coalesce(root.get(Entry_.time), cb.literal(LocalTime.MIDNIGHT));
-        return cb.or(
-                cb.lessThan(root.get(Entry_.date), timestamp.toLocalDate()),
-                cb.and(cb.equal(root.get(Entry_.date), timestamp.toLocalDate()),
-                        cb.lessThan(time, timestamp.toLocalTime())));
-    }
-
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Transaction> root,
             final TransactionsFilterDTO filterParams) {
+        final List<Order> orders = new ArrayList<>();
         if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {
-            return List.of(cb.desc(root.get(Entry_.DATE)), cb.desc(root.get(Entry_.TIME)));
+            orders.add(cb.desc(root.get(Entry_.date)));
+            orders.add(cb.desc(timeOrStartOfDay(cb, root)));
+        } else {
+            for (final var sortParams : filterParams.getSort()) {
+                final boolean descending = sortParams.getOrder() == SortOrder.DESC;
+                sortExpressions(cb, root, sortParams.getField())
+                        .forEach(field -> orders.add(descending ? cb.desc(field) : cb.asc(field)));
+            }
         }
+        // many transactions have the same day and no time; pages need a fixed order
+        orders.add(cb.desc(root.get(Entry_.CREATED)));
+        orders.add(cb.asc(root.get(Entry_.ID)));
+        return orders;
+    }
 
-        return filterParams.getSort()
-                .stream()
-                .flatMap(sortParams -> SORT_FIELDS.getOrDefault(sortParams.getField(),
-                                List.of(sortParams.getField()))
-                        .stream()
-                        .map(field -> sortParams.getOrder() == SortOrder.DESC
-                                      ? cb.desc(root.get(field))
-                                      : cb.asc(root.get(field))))
-                .toList();
+    private static List<Expression<?>> sortExpressions(final CriteriaBuilder cb,
+            final Root<Transaction> root, final String field) {
+        return switch (field) {
+            case "date" -> List.of(root.get(Entry_.date), timeOrStartOfDay(cb, root));
+            case "description" -> List.of(root.get(Entry_.name));
+            default -> List.of(root.get(field));
+        };
+    }
+
+    private static Expression<LocalTime> timeOrStartOfDay(final CriteriaBuilder cb,
+            final Root<Transaction> root) {
+        return cb.coalesce(root.get(Entry_.time), cb.literal(LocalTime.MIDNIGHT));
     }
 
     private void prepareCategory(final Transaction entity) {

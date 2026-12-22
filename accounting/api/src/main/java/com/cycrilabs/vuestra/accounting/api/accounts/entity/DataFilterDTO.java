@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.accounts.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -12,7 +12,13 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 @NoArgsConstructor
 public class DataFilterDTO {
-    private LocalDateTime startDate;
-    private LocalDateTime endDate;
+    /**
+     * First day of the period.
+     */
+    private LocalDate startDate;
+    /**
+     * Last day of the period, included.
+     */
+    private LocalDate endDate;
     private Integer desiredDataPoints;
 }
