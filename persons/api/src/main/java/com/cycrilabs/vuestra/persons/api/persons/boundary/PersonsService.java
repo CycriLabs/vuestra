@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.api.persons.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
@@ -18,6 +19,18 @@ public interface PersonsService {
     PersonDTO read(UUID id) throws DataNotFoundException;
 
     PersonDTO readByEmail(String email) throws DataNotFoundException;
+
+    /**
+     * The colleagues of the current person: everyone else whose employment by one of the person's
+     * organizations has not ended, ordered by name. Empty if no person is connected to the login.
+     *
+     * @param search
+     *         case-insensitive search in first name, last name and email; {@code null} or blank
+     *         for all colleagues
+     * @param limit
+     *         maximum number of colleagues to return
+     */
+    List<PersonDTO> readColleagues(String search, int limit);
 
     /**
      * Resolve the person of a login by its email, ignoring case. A natural person with that email,

@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.persons.core.persons.control;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -15,6 +16,8 @@ import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
+import com.cycrilabs.vuestra.persons.core.organizations.boundary.EmploymentsRepository;
+import com.cycrilabs.vuestra.persons.core.organizations.control.OrganizationAccess;
 import com.cycrilabs.vuestra.persons.core.persons.boundary.PersonsRepository;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -27,6 +30,8 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class PersonsServiceImpl implements PersonsService {
     private final PersonMapper mapper;
     private final PersonsRepository repository;
+    private final EmploymentsRepository employmentsRepository;
+    private final OrganizationAccess organizationAccess;
 
     @Override
     public PersonDTO create(final CreatePersonDTO dto) throws DuplicateEntityKeyException {
@@ -65,6 +70,16 @@ public class PersonsServiceImpl implements PersonsService {
     public PersonDTO readByEmail(final String email) throws DataNotFoundException {
         final Person person = repository.readByEmail(email);
         return mapper.toDTO(person);
+    }
+
+    @Override
+    public List<PersonDTO> readColleagues(final String search, final int limit) {
+        return organizationAccess.currentPersonId()
+                .map(personId -> employmentsRepository.findColleagues(personId, search,
+                                LocalDate.now(), limit).stream()
+                        .map(mapper::toDTO)
+                        .toList())
+                .orElse(List.of());
     }
 
     @Override

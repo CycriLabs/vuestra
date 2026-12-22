@@ -11,8 +11,17 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.control.AccessEvaluator;
 import com.cycrilabs.vuestra.acl.ext.control.AccessGuard;
+import com.cycrilabs.vuestra.acl.ext.control.AclEntries;
+import com.cycrilabs.vuestra.acl.ext.control.OwnershipTransfer;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.GrantDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.projects.api.access.boundary.ProjectAccessService;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
@@ -54,6 +63,60 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
     public Set<UUID> filterIssues(final Collection<UUID> issueIds, final AccessContext context,
             final Permission required) {
         return issuesRepository.findAccessibleIds(issueIds, context, required);
+    }
+
+    @Override
+    public AccessDTO readAccess(final String slug, final AccessContext context)
+            throws DataNotFoundException {
+        return toDTO(requireManaged(slug, context), context);
+    }
+
+    @Override
+    public AccessDTO updateAccess(final String slug, final UpdateAccessDTO access,
+            final AccessContext context) throws DataNotFoundException {
+        final Project project = requireManaged(slug, context);
+        AclEntries.replace(project.getAclEntries(),
+                access.getEntries().stream().map(GrantDTO::toGrant).toList(), context,
+                project::addAclEntry);
+        project.setVisibility(access.getVisibility());
+        return toDTO(project, context);
+    }
+
+    @Override
+    public AccessDTO transferOwnership(final String slug, final TransferOwnershipDTO transfer,
+            final AccessContext context) throws DataNotFoundException {
+        final Project project = requireManaged(slug, context);
+        transfer(project, transfer.toPrincipal(), context);
+        return toDTO(project, context);
+    }
+
+    /**
+     * Make the target the owner of the project the user manages; the previous owner keeps an
+     * entry.
+     */
+    static void transfer(final Project project, final Principal target,
+            final AccessContext context) throws DataNotFoundException {
+        final Ownership ownership = project.getOwnership();
+        final Principal owner = ownership == null ? null : ownership.owner();
+        OwnershipTransfer.transfer(owner, Permission.MANAGE, target, context)
+                .ifPresent(grant -> AclEntries.put(project.getAclEntries(), grant,
+                        project::addAclEntry));
+        if (!target.equals(owner)) {
+            project.setOwnership(new Ownership(target));
+        }
+    }
+
+    private Project requireManaged(final String slug, final AccessContext context)
+            throws DataNotFoundException {
+        final Project project = projectsRepository.findBySlug(slug);
+        require(project, context, Permission.MANAGE, "Project", slug);
+        return project;
+    }
+
+    private static AccessDTO toDTO(final Project project, final AccessContext context) {
+        return AccessDTO.of(project, project.getAclEntries(),
+                AccessEvaluator.effective(project, project.getAclEntries(), context)
+                        .orElse(null));
     }
 
     private static Permission require(final Project project, final AccessContext context,

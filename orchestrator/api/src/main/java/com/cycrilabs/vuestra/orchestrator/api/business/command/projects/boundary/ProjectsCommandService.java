@@ -5,6 +5,9 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
@@ -35,4 +38,21 @@ public interface ProjectsCommandService {
 
     void deleteIssueAttachment(final String slug, final String businessId,
             final UUID attachmentId) throws DataNotFoundException;
+
+    /**
+     * Replace visibility and entries of a project; requires {@code MANAGE}.
+     *
+     * @return the saved access, with names
+     */
+    AccessDTO updateAccess(final String slug, @NotNull @Valid final UpdateAccessDTO request)
+            throws DataNotFoundException;
+
+    /**
+     * Transfer the ownership of a project to the current person, one of the person's active
+     * organizations or another person; requires {@code MANAGE}, which the previous owner keeps.
+     *
+     * @return the saved access, with names
+     */
+    AccessDTO transferOwnership(final String slug,
+            @NotNull @Valid final TransferOwnershipDTO request) throws DataNotFoundException;
 }

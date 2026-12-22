@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
@@ -44,4 +45,9 @@ public interface ProjectsQueryService {
     void writeIssueAttachment(final String slug, final String businessId,
             final UUID attachmentId, final OutputStream outputStream)
             throws DataNotFoundException;
+
+    /**
+     * Owner, visibility and entries of a project, with names; requires {@code MANAGE}.
+     */
+    AccessDTO readAccess(final String slug) throws DataNotFoundException;
 }

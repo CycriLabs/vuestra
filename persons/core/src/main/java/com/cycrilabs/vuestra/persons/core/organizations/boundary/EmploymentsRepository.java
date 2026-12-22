@@ -146,6 +146,43 @@ public class EmploymentsRepository {
     }
 
     /**
+     * Find the other persons with an active employment by one of the organizations the person is
+     * actively employed by. Ordered by last and first name.
+     *
+     * @param search
+     *         case-insensitive search in first name, last name and email; {@code null} or blank
+     *         for all
+     */
+    @NotNull
+    public List<Person> findColleagues(@NotNull final UUID personId, final String search,
+            @NotNull final LocalDate date, final int limit) {
+        final String pattern = "%" + (search == null ? ""
+                                                     : escapeLike(search.strip().toLowerCase()))
+                + "%";
+        return entityManager.createQuery("""
+                        SELECT p FROM Person p
+                        WHERE p.id <> :personId
+                          AND p.id IN (
+                            SELECT e.person.id FROM Employment e
+                            WHERE (e.endDate IS NULL OR e.endDate >= :date)
+                              AND e.organization.id IN (
+                                SELECT m.organization.id FROM Employment m
+                                WHERE m.person.id = :personId
+                                  AND (m.endDate IS NULL OR m.endDate >= :date)))
+                          AND (LOWER(p.firstName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(p.lastName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(CONCAT(p.firstName, ' ', p.lastName))
+                              LIKE :pattern ESCAPE '\\'
+                            OR LOWER(p.email) LIKE :pattern ESCAPE '\\')
+                        ORDER BY LOWER(p.lastName), LOWER(p.firstName), p.id""", Person.class)
+                .setParameter("personId", personId)
+                .setParameter("date", date)
+                .setParameter("pattern", pattern)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
+    /**
      * Count the active employments of each of the given organizations; organizations without
      * active employments are missing in the result.
      */

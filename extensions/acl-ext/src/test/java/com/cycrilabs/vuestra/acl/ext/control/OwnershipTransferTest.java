@@ -37,6 +37,12 @@ class OwnershipTransferTest {
     }
 
     @Test
+    void entitiesWithoutOwnerGetNoEntryForAPreviousOne() throws DataNotFoundException {
+        assertThat(OwnershipTransfer.transfer(null, Permission.MANAGE, OWNER, CONTEXT))
+                .isEmpty();
+    }
+
+    @Test
     void transferringRequiresManage() {
         assertThatThrownBy(() -> OwnershipTransfer.transfer(Principal.person(OTHER),
                 Permission.WRITE, Principal.person(ME), CONTEXT))

@@ -13,6 +13,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
@@ -34,6 +35,13 @@ public interface ProjectsQueryResource {
     @Path("{slug}/assignees")
     ListDTO<PersonDTO> getProjectAssignees(@PathParam("slug") final String slug,
             @BeanParam @Valid final ListRequestParamDTO requestParams);
+
+    /**
+     * Owner, visibility and entries of a project; 403 without the permission {@code MANAGE}.
+     */
+    @GET
+    @Path("{slug}/access")
+    AccessDTO readAccess(@PathParam("slug") final String slug);
 
     /**
      * List the attachments of a project, newest first.

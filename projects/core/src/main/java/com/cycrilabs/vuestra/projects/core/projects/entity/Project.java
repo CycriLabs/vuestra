@@ -27,6 +27,7 @@ import lombok.Setter;
 
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.acl.ext.entity.AccessControlled;
@@ -42,6 +43,9 @@ import com.cycrilabs.vuestra.projects.core.milestones.entity.Milestone;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.utility.strings.Slugifier;
 
+/**
+ * A project; of its attributes only owner and visibility are audited.
+ */
 @Getter
 @Setter
 @Entity
@@ -88,8 +92,10 @@ public class Project extends BaseEntity implements AccessControlled {
     /**
      * Owner of the project; empty for projects created before ownership existed.
      */
+    @Audited
     @Embedded
     private Ownership ownership;
+    @Audited
     @NotNull
     @Enumerated(EnumType.STRING)
     private Visibility visibility;

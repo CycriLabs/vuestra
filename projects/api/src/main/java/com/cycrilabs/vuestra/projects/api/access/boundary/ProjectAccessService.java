@@ -7,6 +7,9 @@ import java.util.UUID;
 import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -54,4 +57,40 @@ public interface ProjectAccessService {
     @NotNull
     Set<UUID> filterIssues(@NotNull Collection<UUID> issueIds, @NotNull AccessContext context,
             @NotNull Permission required);
+
+    /**
+     * Owner, visibility and entries of the project, without the names of the principals. Requires
+     * {@link Permission#MANAGE}, as the entries tell who else uses the project.
+     */
+    @NotNull
+    AccessDTO readAccess(@NotNull String slug, @NotNull AccessContext context)
+            throws DataNotFoundException;
+
+    /**
+     * Replace visibility and entries of the project; requires {@link Permission#MANAGE}. The
+     * caller checks that added persons exist.
+     *
+     * @return the saved access; without permission if the user removed their own access
+     * @throws com.cycrilabs.vuestra.acl.ext.control.InvalidAccessException
+     *         if a principal is contained twice
+     * @throws DataNotFoundException
+     *         if the project is not accessible, or an organization is added that the person is not
+     *         employed by
+     */
+    @NotNull
+    AccessDTO updateAccess(@NotNull String slug, @NotNull UpdateAccessDTO access,
+            @NotNull AccessContext context) throws DataNotFoundException;
+
+    /**
+     * Transfer the ownership of the project; requires {@link Permission#MANAGE}, which the
+     * previous owner keeps as an entry. The caller checks that a person as new owner exists.
+     *
+     * @return the saved access
+     * @throws DataNotFoundException
+     *         if the project is not accessible, or the person is not employed by the organization
+     *         that should become the owner
+     */
+    @NotNull
+    AccessDTO transferOwnership(@NotNull String slug, @NotNull TransferOwnershipDTO transfer,
+            @NotNull AccessContext context) throws DataNotFoundException;
 }

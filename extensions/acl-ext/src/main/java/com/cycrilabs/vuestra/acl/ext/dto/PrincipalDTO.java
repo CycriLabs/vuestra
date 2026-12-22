@@ -34,6 +34,13 @@ public class PrincipalDTO {
     private boolean unknown;
 
     /**
+     * A principal without its name, which the orchestrator resolves.
+     */
+    public static PrincipalDTO unresolved(final Principal principal) {
+        return new PrincipalDTO(principal.type(), principal.id(), null, null, false);
+    }
+
+    /**
      * A principal that no longer exists.
      */
     public static PrincipalDTO unknown(final Principal principal) {

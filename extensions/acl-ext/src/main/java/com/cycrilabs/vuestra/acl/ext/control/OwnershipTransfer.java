@@ -20,7 +20,7 @@ public final class OwnershipTransfer {
      * Check a transfer of the ownership and return the entry the previous owner keeps.
      *
      * @param owner
-     *         the current owner
+     *         the current owner; {@code null} if the entity has none
      * @param effective
      *         the effective permission of the user on the entity, which has to be
      *         {@link Permission#MANAGE}
@@ -30,7 +30,7 @@ public final class OwnershipTransfer {
      * @param context
      *         who transfers the ownership
      * @return the {@link Permission#MANAGE} entry for the previous owner, which replaces any
-     *         entry it already has; empty if the owner does not change
+     *         entry it already has; empty if the owner does not change or there was none
      * @throws DataNotFoundException
      *         if the target is an organization the person is not employed by
      * @throws AccessDeniedException
@@ -48,7 +48,7 @@ public final class OwnershipTransfer {
             }
             case ORGANIZATION -> AccessDefaults.requireActiveOrganization(context, target.id());
         }
-        if (target.equals(owner)) {
+        if (owner == null || target.equals(owner)) {
             return Optional.empty();
         }
         return Optional.of(new Grant(owner, Permission.MANAGE));

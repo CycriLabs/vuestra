@@ -7,6 +7,9 @@ import jakarta.ws.rs.NotFoundException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.ProjectsCommandService;
@@ -22,6 +25,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.ProjectsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.WorkflowsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.entity.UploadProjectAttachmentProcessRequestDTO;
+import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.UploadedFiles;
 import com.cycrilabs.vuestra.projects.api.projects.entity.UpdateProjectDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -54,6 +58,16 @@ public class ProjectsCommandResourceImpl implements ProjectsCommandResource {
     @Override
     public ProcessResponseDTO<String> delete(final String slug) {
         return service.delete(slug);
+    }
+
+    @Override
+    public AccessDTO updateAccess(final String slug, final UpdateAccessDTO request) {
+        return AccessErrors.answer(() -> service.updateAccess(slug, request));
+    }
+
+    @Override
+    public AccessDTO transferOwnership(final String slug, final TransferOwnershipDTO request) {
+        return AccessErrors.answer(() -> service.transferOwnership(slug, request));
     }
 
     @Override

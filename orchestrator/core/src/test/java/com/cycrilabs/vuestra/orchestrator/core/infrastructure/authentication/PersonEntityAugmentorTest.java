@@ -217,6 +217,11 @@ class PersonEntityAugmentorTest {
         }
 
         @Override
+        public List<PersonDTO> readColleagues(final String search, final int limit) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public PersonDTO readByEmail(final String email) throws DataNotFoundException {
             readEmails.add(email);
             throw new DataNotFoundException("not found");
