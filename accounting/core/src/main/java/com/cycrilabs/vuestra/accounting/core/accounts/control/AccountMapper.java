@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.accounts.control;
 
 import org.mapstruct.AfterMapping;
 import org.mapstruct.BeanMapping;
+import org.mapstruct.InjectionStrategy;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -22,12 +23,14 @@ import com.cycrilabs.vuestra.accounting.core.accounts.entity.CreditCardDetails;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.LoanDetails;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.PropertyDetails;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.VehicleDetails;
+import com.cycrilabs.vuestra.accounting.core.balances.entity.CurrentBalance;
 import com.cycrilabs.vuestra.accounting.core.institutions.control.InstitutionMapper;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
-        uses = { InstitutionMapper.class })
+        uses = { InstitutionMapper.class },
+        injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface AccountMapper {
-    AccountDTO toDTO(final Account entity);
+    AccountDTO toDTO(final Account entity, final CurrentBalance current);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "initialBalance" })
     @Mappings(value = {
@@ -35,9 +38,6 @@ public interface AccountMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "institution", source = "institutionId"),
-            // calculated by the balance engine
-            @Mapping(target = "balance", ignore = true),
-            @Mapping(target = "cashBalance", ignore = true),
     })
     Account fromDTO(final CreateAccountDTO dto);
 

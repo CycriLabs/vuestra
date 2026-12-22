@@ -35,6 +35,11 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         SELECT b FROM Balance b
         WHERE b.accountId = :accountId AND b.date <= :date
         ORDER BY b.date DESC""")
+@NamedQuery(name = Balance.FIND_LATEST_OF_ACCOUNTS, query = """
+        SELECT b FROM Balance b
+        WHERE b.accountId IN :accountIds AND b.date = (
+            SELECT MAX(p.date) FROM Balance p
+            WHERE p.accountId = b.accountId AND p.date <= :date)""")
 @NamedQuery(name = Balance.DELETE_FROM, query = """
         DELETE FROM Balance b WHERE b.accountId = :accountId AND b.date >= :from""")
 @NamedQuery(name = Balance.FIND_ACCOUNTS_WITHOUT_BALANCES, query = """
@@ -49,6 +54,7 @@ public class Balance extends BaseEntity {
     public static final String FIND_ALL_IN_PERIOD = "Balance.findAllInPeriod";
     public static final String FIND_BY_ACCOUNT_AND_PERIOD = "Balance.findByAccountAndPeriod";
     public static final String FIND_LATEST_ON_OR_BEFORE = "Balance.findLatestOnOrBefore";
+    public static final String FIND_LATEST_OF_ACCOUNTS = "Balance.findLatestOfAccounts";
     public static final String DELETE_FROM = "Balance.deleteFrom";
     public static final String FIND_ACCOUNTS_WITHOUT_BALANCES =
             "Balance.findAccountsWithoutBalances";

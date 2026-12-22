@@ -27,6 +27,7 @@ import com.cycrilabs.vuestra.accounting.api.shared.entity.Money;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
+import com.cycrilabs.vuestra.accounting.core.balances.boundary.BalancesRepository;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.boundary.ExchangeRatesRepository;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.control.CurrencyConverter;
@@ -52,6 +53,7 @@ public class TradesServiceImpl implements TradesService {
     private final AccountsRepository accountsRepository;
     private final ExchangeRatesRepository exchangeRatesRepository;
     private final AccountBalanceSync balanceSync;
+    private final BalancesRepository balancesRepository;
     private final EntryTagsServiceImpl entryTags;
     private final RequestExecutionContext requestExecutionContext;
     private final SecurityIcons icons;
@@ -241,13 +243,14 @@ public class TradesServiceImpl implements TradesService {
                                            .divide(holdingsValue, 4, RoundingMode.HALF_EVEN));
         }
 
+        final BigDecimal cashBalance = balancesRepository.findCurrent(accountId).cashBalance();
         final PortfolioDTO portfolio = new PortfolioDTO();
         portfolio.setAccountId(accountId);
         portfolio.setDate(today);
         portfolio.setCurrency(account.getCurrency());
-        portfolio.setCashBalance(account.getCashBalance());
+        portfolio.setCashBalance(cashBalance);
         portfolio.setHoldingsValue(holdingsValue);
-        portfolio.setTotalValue(account.getCashBalance().add(holdingsValue));
+        portfolio.setTotalValue(cashBalance.add(holdingsValue));
         portfolio.setCostBasis(costBasis);
         portfolio.setUnrealizedGain(holdingsValue.subtract(costBasis));
         portfolio.setRealizedGain(realizedGain);
