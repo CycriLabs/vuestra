@@ -1,8 +1,10 @@
 package com.cycrilabs.vuestra.accounting.core.reporting.control;
 
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportInterval;
 
@@ -33,5 +35,26 @@ public final class ReportDates {
         }
         dates.add(end);
         return dates;
+    }
+
+    /**
+     * Returns every day of the period, or the given number of evenly spaced days if the period is
+     * longer; the first and the last day are included.
+     */
+    public static List<LocalDate> sample(final LocalDate start, final LocalDate end,
+            final int maxDates) {
+        final long days = ChronoUnit.DAYS.between(start, end);
+        if (days < 0 || maxDates < 1) {
+            return List.of();
+        }
+        if (days < maxDates) {
+            return start.datesUntil(end.plusDays(1)).toList();
+        }
+        if (maxDates == 1) {
+            return List.of(end);
+        }
+        return IntStream.range(0, maxDates)
+                .mapToObj(i -> start.plusDays(days * i / (maxDates - 1)))
+                .toList();
     }
 }

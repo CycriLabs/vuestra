@@ -19,8 +19,7 @@ import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI,
         uses = { TransactionItemMapper.class, CategoryMapper.class, MerchantMapper.class })
 public interface TransactionMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "date", "time", "externalId",
-            "importId" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "externalId", "importId" })
     @Mapping(target = "description", source = "name")
     TransactionDTO toDTO(final Transaction entity);
 
@@ -33,9 +32,6 @@ public interface TransactionMapper {
             @Mapping(target = "merchant", ignore = true),
             @Mapping(target = "category", source = "categoryId"),
             @Mapping(target = "name", source = "description"),
-            // issueDate sets both, date and time
-            @Mapping(target = "date", ignore = true),
-            @Mapping(target = "time", ignore = true),
             // the currency is the one of the account and set when persisting
             @Mapping(target = "currency", ignore = true),
             @Mapping(target = "externalId", ignore = true),

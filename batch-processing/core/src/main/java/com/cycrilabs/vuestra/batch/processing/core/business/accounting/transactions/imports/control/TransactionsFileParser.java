@@ -4,7 +4,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,8 +67,10 @@ public class TransactionsFileParser {
         final CreateTransactionDTO transaction = new CreateTransactionDTO();
         transaction.setAmount(transactionJson.getJsonNumber("amount").bigDecimalValue());
         transaction.setKind(parseKind(transactionJson));
-        transaction.setIssueDate(
-                LocalDateTime.parse(transactionJson.getJsonString("issueDate").getString()));
+        transaction.setDate(LocalDate.parse(transactionJson.getString("date")));
+        if (transactionJson.containsKey("time")) {
+            transaction.setTime(LocalTime.parse(transactionJson.getString("time")));
+        }
         transaction.setCategoryId(
                 UUID.fromString(transactionJson.getJsonString("category").getString()));
         if (transactionJson.containsKey("description")) {

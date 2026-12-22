@@ -1,7 +1,8 @@
 package com.cycrilabs.vuestra.accounting.api.transactions.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -54,9 +55,13 @@ public class TransactionDTO extends BaseDTO {
      */
     private BigDecimal amount;
     /**
-     * Transaction issue date.
+     * Day of the transaction.
      */
-    private LocalDateTime issueDate;
+    private LocalDate date;
+    /**
+     * Local time of the transaction without a time zone; empty if it is not known.
+     */
+    private LocalTime time;
     /**
      * ISO 4217 currency code of the amount; this is the currency of the account.
      */

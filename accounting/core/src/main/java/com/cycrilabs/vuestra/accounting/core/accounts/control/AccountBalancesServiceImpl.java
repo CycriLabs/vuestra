@@ -1,11 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.accounts.control;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -25,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.core.balances.boundary.BalancesRepositor
 import com.cycrilabs.vuestra.accounting.core.balances.control.BalanceCalculator;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportDates;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
@@ -40,45 +37,29 @@ public class AccountBalancesServiceImpl implements AccountBalancesService {
     public ListDTO<DataPointDTO> read(final UUID accountId,
             final DataFilterDTO filterParams) throws DataNotFoundException {
         final Account account = accountsRepository.findById(accountId);
-        final LocalDateTime startDate = Optional.ofNullable(filterParams.getStartDate())
-                .orElse(LocalDate.now().atStartOfDay());
-        final LocalDateTime endDate = Optional.ofNullable(filterParams.getEndDate())
-                .orElse(LocalDate.now().atTime(LocalTime.MAX));
+        final LocalDate startDate = Optional.ofNullable(filterParams.getStartDate())
+                .orElse(LocalDate.now());
+        final LocalDate endDate = Optional.ofNullable(filterParams.getEndDate())
+                .orElse(LocalDate.now());
         final int desiredDataPoints = Optional.ofNullable(filterParams.getDesiredDataPoints())
                 .orElse(DEFAULT_DATA_POINTS)
                 .intValue();
 
         final TreeMap<LocalDate, BigDecimal> balances = new TreeMap<>();
         // the balance at the start is the one of the last day before the period
-        repository.findLatestOnOrBefore(account.getId(), startDate.toLocalDate())
+        repository.findLatestOnOrBefore(account.getId(), startDate)
                 .ifPresent(balance -> balances.put(balance.getDate(), balance.getBalance()));
         for (final Balance balance : repository.findByPeriod(account.getId(),
-                startDate.toLocalDate(), endDate.toLocalDate())) {
+                startDate, endDate)) {
             balances.put(balance.getDate(), balance.getBalance());
         }
 
         final List<DataPointDTO> dataPoints =
-                sample(balances, startDate, endDate, desiredDataPoints);
+                ReportDates.sample(startDate, endDate, desiredDataPoints)
+                        .stream()
+                        .map(date -> new DataPointDTO(date,
+                                BalanceCalculator.balanceAt(balances, date)))
+                        .toList();
         return new ListDTO<>(dataPoints, Long.valueOf(dataPoints.size()));
-    }
-
-    /**
-     * Samples the daily balances into the desired number of equally spaced data points. Each
-     * data point holds the balance at the end of the day of its timestamp.
-     */
-    private static List<DataPointDTO> sample(final TreeMap<LocalDate, BigDecimal> balances,
-            final LocalDateTime startDate, final LocalDateTime endDate,
-            final int desiredDataPoints) {
-        final Duration slotDuration =
-                Duration.between(startDate, endDate).dividedBy(desiredDataPoints);
-        final List<DataPointDTO> dataPoints = new ArrayList<>();
-        for (int i = 0; i < desiredDataPoints; i++) {
-            final LocalDateTime slotStart = startDate.plus(slotDuration.multipliedBy(i));
-            final DataPointDTO dataPoint = new DataPointDTO();
-            dataPoint.setDate(slotStart);
-            dataPoint.setValue(BalanceCalculator.balanceAt(balances, slotStart.toLocalDate()));
-            dataPoints.add(dataPoint);
-        }
-        return dataPoints;
     }
 }

@@ -42,7 +42,8 @@ public class TaskParseReceiptTransaction extends ServiceTask {
             createTransaction.setAmount(receipt.getAmount().negate());
             //            createTransaction.setCategoryId(receipt.getCategory());
             createTransaction.setDescription(receipt.getDescription());
-            createTransaction.setIssueDate(receipt.getIssueDate());
+            createTransaction.setDate(receipt.getDate());
+            createTransaction.setTime(receipt.getTime());
             createTransaction.setStatus(TransactionStatus.DRAFT);
             createTransaction.setItems(receipt.getItems().stream().map(item -> {
                 final CreateTransactionItemDTO mappedItem = new CreateTransactionItemDTO();

@@ -3,7 +3,7 @@ package com.cycrilabs.vuestra.accounting.client.rest.transactions.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
@@ -15,7 +15,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.SortQueryParamDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 
 class TransactionsFilterParamMapperTest {
-    private static final LocalDateTime START = LocalDateTime.of(2026, 10, 1, 0, 0);
+    private static final LocalDate START = LocalDate.of(2026, 10, 1);
 
     @Test
     void shouldMapFilters() {

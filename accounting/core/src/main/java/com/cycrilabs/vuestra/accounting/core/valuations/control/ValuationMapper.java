@@ -13,7 +13,7 @@ import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface ValuationMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "time", "issueDate", "excluded",
+    @BeanMapping(ignoreUnmappedSourceProperties = { "account", "time", "excluded",
             "status", "externalId", "importId", "lockedAttributes" })
     ValuationDTO toDTO(final Valuation entity);
 
