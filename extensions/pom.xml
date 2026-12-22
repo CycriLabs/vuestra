@@ -17,6 +17,7 @@
     <description>Vuestra Extensions Parent</description>
 
     <modules>
+        <module>acl-ext</module>
         <module>bpm-api</module>
         <module>bpm-spi</module>
         <module>jax-rs-ext</module>

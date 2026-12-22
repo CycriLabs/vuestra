@@ -164,6 +164,11 @@
             <!-- Vuestra: Extensions -->
             <dependency>
                 <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>acl-ext</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
                 <artifactId>bpm-api</artifactId>
                 <version>${project.version}</version>
             </dependency>
