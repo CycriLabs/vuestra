@@ -12,6 +12,7 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -24,4 +25,11 @@ public interface AccountsQueryResource {
     @GET
     @Path("{id}")
     AccountDTO read(@PathParam("id") final UUID id);
+
+    /**
+     * Owner, visibility and entries of an account; 403 without the permission {@code MANAGE}.
+     */
+    @GET
+    @Path("{id}/access")
+    AccessDTO readAccess(@PathParam("id") final UUID id);
 }

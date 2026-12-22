@@ -8,8 +8,12 @@ import jakarta.validation.constraints.NotNull;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 public interface AccountsCommandService {
     ProcessResponseDTO<AccountDTO> create(
@@ -17,4 +21,21 @@ public interface AccountsCommandService {
 
     ProcessResponseDTO<Void> update(final UUID id,
             final @NotNull @Valid ProcessRequestDTO<UpdateAccountDTO> payload);
+
+    /**
+     * Replace visibility and entries of an account; requires {@code MANAGE}.
+     *
+     * @return the saved access, with names
+     */
+    AccessDTO updateAccess(final UUID id, @NotNull @Valid final UpdateAccessDTO request)
+            throws DataNotFoundException;
+
+    /**
+     * Transfer the ownership of an account to the current person, one of the person's active
+     * organizations or another person; requires {@code MANAGE}, which the previous owner keeps.
+     *
+     * @return the saved access, with names
+     */
+    AccessDTO transferOwnership(final UUID id,
+            @NotNull @Valid final TransferOwnershipDTO request) throws DataNotFoundException;
 }

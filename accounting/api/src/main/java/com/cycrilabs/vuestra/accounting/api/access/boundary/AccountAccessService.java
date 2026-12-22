@@ -3,6 +3,9 @@ package com.cycrilabs.vuestra.accounting.api.access.boundary;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -50,4 +53,36 @@ public interface AccountAccessService {
      */
     Permission requireTransfer(UUID transferId, AccessContext context, Permission required)
             throws DataNotFoundException;
+
+    /**
+     * Owner, visibility and entries of the account, without the names of the principals. Requires
+     * {@link Permission#MANAGE}, as the entries tell who else uses the account.
+     */
+    AccessDTO readAccess(UUID accountId, AccessContext context) throws DataNotFoundException;
+
+    /**
+     * Replace visibility and entries of the account; requires {@link Permission#MANAGE}. The
+     * caller checks that added persons exist.
+     *
+     * @return the saved access; without permission if the user removed their own access
+     * @throws com.cycrilabs.vuestra.acl.ext.control.InvalidAccessException
+     *         if a principal is contained twice
+     * @throws DataNotFoundException
+     *         if the account is not accessible, or an organization is added that the person is not
+     *         employed by
+     */
+    AccessDTO updateAccess(UUID accountId, UpdateAccessDTO access, AccessContext context)
+            throws DataNotFoundException;
+
+    /**
+     * Transfer the ownership of the account; requires {@link Permission#MANAGE}, which the
+     * previous owner keeps as an entry. The caller checks that a person as new owner exists.
+     *
+     * @return the saved access
+     * @throws DataNotFoundException
+     *         if the account is not accessible, or the person is not employed by the organization
+     *         that should become the owner
+     */
+    AccessDTO transferOwnership(UUID accountId, TransferOwnershipDTO transfer,
+            AccessContext context) throws DataNotFoundException;
 }
