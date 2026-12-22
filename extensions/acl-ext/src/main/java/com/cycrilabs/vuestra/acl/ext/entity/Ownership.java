@@ -13,7 +13,8 @@ import lombok.Setter;
 
 /**
  * Owner of an access controlled entity: a person or an organization. Stored in the columns
- * {@code owner_type} and {@code owner_id}, without a foreign key into the persons module.
+ * {@code owner_type} and {@code owner_id}, without a foreign key into the persons module. Both
+ * columns are empty for entities without owner, e.g. ones created before ownership existed.
  */
 @Getter
 @Setter
@@ -30,9 +31,9 @@ public class Ownership {
     public static final String OWNER_ID = "ownerId";
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "owner_type", nullable = false)
+    @Column(name = "owner_type")
     private PrincipalType ownerType;
-    @Column(name = "owner_id", nullable = false)
+    @Column(name = "owner_id")
     private UUID ownerId;
 
     public Ownership(final Principal owner) {
@@ -41,9 +42,9 @@ public class Ownership {
     }
 
     /**
-     * The owner as principal.
+     * The owner as principal; {@code null} if the entity has no owner.
      */
     public Principal owner() {
-        return new Principal(ownerType, ownerId);
+        return ownerType == null || ownerId == null ? null : new Principal(ownerType, ownerId);
     }
 }

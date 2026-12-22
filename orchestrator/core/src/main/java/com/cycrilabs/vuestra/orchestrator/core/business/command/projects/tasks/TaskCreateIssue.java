@@ -7,6 +7,7 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.control.IssueSprintValidator;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -32,7 +33,8 @@ public class TaskCreateIssue extends ServiceTask {
         final String projectSlug = getVariable(ProjectProcessConstants.PROJECT_SLUG, String.class);
         if (validateOnly) {
             try {
-                final ProjectDTO project = projectsService.read(projectSlug);
+                final ProjectDTO project =
+                        projectsService.read(projectSlug, AccessContext.system());
                 if (project.getIssuePatternId() == null) {
                     throw new ProcessValidationError(MessageFormat.format(
                                     "Project \"{0}\" has no defined business identifiers pattern.",

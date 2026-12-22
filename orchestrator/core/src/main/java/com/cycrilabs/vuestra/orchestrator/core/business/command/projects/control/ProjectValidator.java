@@ -4,6 +4,7 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 
 @RequiredArgsConstructor
@@ -13,7 +14,7 @@ public class ProjectValidator {
 
     public boolean validateProjectExists(final String projectSlug) {
         try {
-            projectsService.read(projectSlug);
+            projectsService.read(projectSlug, AccessContext.system());
             return true;
         } catch (final Exception e) {
             return false;

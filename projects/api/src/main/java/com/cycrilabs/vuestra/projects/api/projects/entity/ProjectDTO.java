@@ -6,6 +6,9 @@ import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
 
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.acl.ext.entity.PrincipalType;
+import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 @Getter
@@ -29,4 +32,15 @@ public class ProjectDTO extends BaseDTO {
      * Whether the project is planned in sprints (Scrum).
      */
     private boolean scrumEnabled;
+    /**
+     * Owner of the project; missing for projects created before ownership existed.
+     */
+    private PrincipalType ownerType;
+    private UUID ownerId;
+    private Visibility visibility;
+    /**
+     * The effective permission of the current user on the project; missing where the project is
+     * part of another entity, e.g. an issue.
+     */
+    private Permission myPermission;
 }

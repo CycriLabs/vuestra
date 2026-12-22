@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Root;
 
 import org.hibernate.SessionFactory;
@@ -46,6 +47,7 @@ class AclPredicatesTest {
         sessionFactory = new MetadataSources(registry)
                 .addAnnotatedClass(Document.class)
                 .addAnnotatedClass(DocumentAcl.class)
+                .addAnnotatedClass(Page.class)
                 .buildMetadata()
                 .buildSessionFactory();
     }
@@ -124,6 +126,21 @@ class AclPredicatesTest {
     @Test
     void nothingMatchesWithoutAnyCondition() {
         assertThat(where(WITHOUT_PERSON, Permission.WRITE)).isEqualTo("1 <> 1");
+    }
+
+    @Test
+    void joinedEntitiesAreFilteredLikeRoots() {
+        final HibernateCriteriaBuilder cb = sessionFactory.getCriteriaBuilder();
+        final JpaCriteriaQuery<Page> query = cb.createQuery(Page.class);
+        final Root<Page> root = query.from(Page.class);
+        final Join<Page, Document> document = root.join("document");
+        query.select(root).where(AclPredicates.atLeast(cb, query, document, DocumentAcl.class,
+                "document", CONTEXT, Permission.READ));
+        final String hql = ((SqmSelectStatement<?>) query).toHqlString();
+
+        assertThat(hql).contains("join var_1.document var_1_1 where var_1_1.visibility = ")
+                .contains(" or var_1_1.ownership.ownerType = ")
+                .contains(".document = var_1_1 and ");
     }
 
     @Test

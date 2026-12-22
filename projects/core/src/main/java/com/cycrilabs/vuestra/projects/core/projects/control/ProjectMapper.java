@@ -15,12 +15,22 @@ import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface ProjectMapper {
-    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "issues", "milestones", "workflow" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "issues", "milestones", "workflow",
+            "ownership", "aclEntries" })
+    @Mappings(value = {
+            @Mapping(target = "ownerType", source = "ownership.ownerType"),
+            @Mapping(target = "ownerId", source = "ownership.ownerId"),
+            @Mapping(target = "myPermission", ignore = true)
+    })
     ProjectDTO toDTO(final Project entity);
 
-    @BeanMapping(ignoreUnmappedSourceProperties = { "workflowId" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "workflowId", "organizationId", "visibility",
+            "ownerType", "ownerId", "entries" })
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
+            @Mapping(target = "ownership", ignore = true),
+            @Mapping(target = "visibility", ignore = true),
+            @Mapping(target = "aclEntries", ignore = true),
             @Mapping(target = "slug", ignore = true),
             @Mapping(target = "deleted", ignore = true),
             @Mapping(target = "milestones", ignore = true),
@@ -45,7 +55,10 @@ public interface ProjectMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "workflow", ignore = true),
-            @Mapping(target = "workflowId", ignore = true)
+            @Mapping(target = "workflowId", ignore = true),
+            @Mapping(target = "ownership", ignore = true),
+            @Mapping(target = "visibility", ignore = true),
+            @Mapping(target = "aclEntries", ignore = true)
     })
     void patchDTO(final UpdateProjectDTO dto, @MappingTarget final Project entity);
 }

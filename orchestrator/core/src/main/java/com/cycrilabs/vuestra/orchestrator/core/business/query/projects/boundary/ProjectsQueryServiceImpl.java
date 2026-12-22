@@ -8,8 +8,10 @@ import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAccess;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentOwner;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentsController;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
@@ -25,24 +27,26 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class ProjectsQueryServiceImpl implements ProjectsQueryService {
+    private final ProjectAccess projectAccess;
     private final ProjectsService projectsService;
     private final PersonsService personsService;
     private final ProjectAttachmentsController attachmentsController;
 
     @Override
     public ListDTO<ProjectDTO> read(final ProjectsRequestDTO requestParams) {
-        return projectsService.read(requestParams);
+        return projectsService.read(requestParams, projectAccess.context());
     }
 
     @Override
     public ProjectDTO read(final String slug) throws DataNotFoundException {
-        return projectsService.read(slug);
+        return projectsService.read(slug, projectAccess.context());
     }
 
     @Override
     public ListDTO<PersonDTO> getProjectAssignees(final String slug,
             final PageRequestDTO requestParams)
             throws DataNotFoundException {
+        projectAccess.requireProject(slug, Permission.READ);
         final ListDTO<String> projectAssignees =
                 projectsService.getProjectAssignees(slug, requestParams);
         if (projectAssignees.getData().isEmpty()) {

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -39,8 +40,9 @@ public final class AclPredicates {
      *         the criteria builder
      * @param query
      *         the query the predicate is added to, for the subquery on the entries
-     * @param root
-     *         the access controlled entity
+     * @param entity
+     *         the access controlled entity: the query's root, or a join to it, e.g. from issues
+     *         to their project
      * @param entryClass
      *         the module's subclass of {@link AclEntryBase}
      * @param entityAttribute
@@ -52,7 +54,7 @@ public final class AclPredicates {
      * @return the predicate; always true for {@link AccessContext#system()}
      */
     public static <T extends AccessControlled, E extends AclEntryBase> Predicate atLeast(
-            final CriteriaBuilder cb, final CommonAbstractCriteria query, final Root<T> root,
+            final CriteriaBuilder cb, final CommonAbstractCriteria query, final From<?, T> entity,
             final Class<E> entryClass, final String entityAttribute, final AccessContext context,
             final Permission required) {
         final AclFilter filter = AclFilter.of(context, required);
@@ -62,9 +64,10 @@ public final class AclPredicates {
 
         final List<Predicate> anyOf = new ArrayList<>();
         if (filter.visibleToAuthenticated()) {
-            anyOf.add(cb.equal(root.get(AccessControlled.VISIBILITY), Visibility.AUTHENTICATED));
+            anyOf.add(cb.equal(entity.get(AccessControlled.VISIBILITY),
+                    Visibility.AUTHENTICATED));
         }
-        final Path<Object> ownership = root.get(AccessControlled.OWNERSHIP);
+        final Path<Object> ownership = entity.get(AccessControlled.OWNERSHIP);
         filter.personId().ifPresent(personId -> anyOf.add(cb.and(
                 cb.equal(ownership.get(Ownership.OWNER_TYPE), PrincipalType.PERSON),
                 cb.equal(ownership.get(Ownership.OWNER_ID), personId))));
@@ -74,13 +77,13 @@ public final class AclPredicates {
                     ownership.get(Ownership.OWNER_ID).in(filter.ownerOrganizationIds())));
         }
         if (filter.personId().isPresent() || !filter.entryOrganizationIds().isEmpty()) {
-            anyOf.add(cb.exists(entries(cb, query, root, entryClass, entityAttribute, filter)));
+            anyOf.add(cb.exists(entries(cb, query, entity, entryClass, entityAttribute, filter)));
         }
         return anyOf.isEmpty() ? cb.disjunction() : cb.or(anyOf.toArray(Predicate[]::new));
     }
 
     private static <E extends AclEntryBase> Subquery<UUID> entries(final CriteriaBuilder cb,
-            final CommonAbstractCriteria query, final Root<?> root, final Class<E> entryClass,
+            final CommonAbstractCriteria query, final From<?, ?> entity, final Class<E> entryClass,
             final String entityAttribute, final AclFilter filter) {
         final Subquery<UUID> subquery = query.subquery(UUID.class);
         final Root<E> entry = subquery.from(entryClass);
@@ -96,7 +99,7 @@ public final class AclPredicates {
         }
 
         return subquery.select(entry.get("id"))
-                .where(cb.equal(entry.get(entityAttribute), root),
+                .where(cb.equal(entry.get(entityAttribute), entity),
                         entry.get(AclEntryBase.PERMISSION).in(filter.entryPermissions()),
                         cb.or(principals.toArray(Predicate[]::new)));
     }

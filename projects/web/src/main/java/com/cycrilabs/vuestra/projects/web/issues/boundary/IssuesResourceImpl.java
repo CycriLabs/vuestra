@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.projects.web.issues.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -8,6 +9,7 @@ import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
@@ -24,11 +26,18 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class IssuesResourceImpl implements IssuesResource {
+    /**
+     * The standalone resources know nothing about the user's person and organizations, so they
+     * only see issues of projects visible to all authenticated users; the platform uses the
+     * orchestrator.
+     */
+    private static final AccessContext ACCESS_CONTEXT = AccessContext.of(null, List.of());
     private final IssuesService controller;
 
     @Override
     public ListDTO<IssueDTO> read(@NotNull final IssuesRequestParamDTO queryParams) {
-        return controller.read(IssuesRequestParamMapper.toIssuesRequest(queryParams));
+        return controller.read(IssuesRequestParamMapper.toIssuesRequest(queryParams),
+                ACCESS_CONTEXT);
     }
 
     @Override

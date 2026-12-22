@@ -8,6 +8,7 @@ import com.cycrilabs.vuestra.acl.ext.context.OrganizationMembership;
 import com.cycrilabs.vuestra.acl.ext.entity.AccessControlled;
 import com.cycrilabs.vuestra.acl.ext.entity.AclEntryBase;
 import com.cycrilabs.vuestra.acl.ext.entity.Grant;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
@@ -34,13 +35,14 @@ public final class AccessEvaluator {
      */
     public static Optional<Permission> effective(final AccessControlled entity,
             final Collection<? extends AclEntryBase> entries, final AccessContext context) {
-        return effective(entity.getOwnership().owner(), entity.getVisibility(),
+        final Ownership ownership = entity.getOwnership();
+        return effective(ownership == null ? null : ownership.owner(), entity.getVisibility(),
                 entries.stream().map(AclEntryBase::grant).toList(), context);
     }
 
     /**
-     * The effective permission on an entity with the given owner, visibility and entries; empty if
-     * the user may not even read it.
+     * The effective permission on an entity with the given owner ({@code null} if it has none),
+     * visibility and entries; empty if the user may not even read it.
      */
     public static Optional<Permission> effective(final Principal owner,
             final Visibility visibility, final Collection<Grant> grants,
@@ -57,6 +59,9 @@ public final class AccessEvaluator {
     }
 
     private static Permission ofOwner(final Principal owner, final AccessContext context) {
+        if (owner == null) {
+            return null;
+        }
         return switch (owner.type()) {
             case PERSON -> isCurrentPerson(owner, context) ? Permission.MANAGE : null;
             case ORGANIZATION -> context.organization(owner.id())

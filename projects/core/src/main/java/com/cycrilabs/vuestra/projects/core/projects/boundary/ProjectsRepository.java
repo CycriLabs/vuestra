@@ -11,8 +11,10 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.From;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -21,8 +23,12 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.control.AclPredicates;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.projects.entity.ProjectAclEntry;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
@@ -82,13 +88,18 @@ public class ProjectsRepository {
         }
     }
 
+    /**
+     * Find the projects matching the filter that the context may read.
+     */
     @NotNull
-    public List<Project> findByFilter(final ProjectsRequestDTO filterParams) {
+    public List<Project> findByFilter(final ProjectsRequestDTO filterParams,
+            final AccessContext context) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Project> cq = cb.createQuery(Project.class);
         final Root<Project> root = cq.from(Project.class);
 
         final Set<Predicate> predicates = createPredicates(cb, root, filterParams);
+        predicates.add(accessible(cb, cq, root, context, Permission.READ));
 
         cq.select(root).where(predicates.toArray(Predicate[]::new))
                 .orderBy(createOrderByClauses(cb, root, filterParams));
@@ -101,18 +112,34 @@ public class ProjectsRepository {
         return query.getResultList();
     }
 
+    /**
+     * Count the projects matching the filter that the context may read.
+     */
     @NotNull
-    public Long countByFilter(final ProjectsRequestDTO filterParams) {
+    public Long countByFilter(final ProjectsRequestDTO filterParams,
+            final AccessContext context) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
 
         final CriteriaQuery<Long> query = cb.createQuery(Long.class);
         final Root<Project> root = query.from(Project.class);
 
         final Set<Predicate> predicates = createPredicates(cb, root, filterParams);
+        predicates.add(accessible(cb, query, root, context, Permission.READ));
 
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * The predicate for projects the context holds at least the required permission on; also
+     * usable for joins to projects.
+     */
+    public static Predicate accessible(final CriteriaBuilder cb,
+            final CommonAbstractCriteria query, final From<?, Project> project,
+            final AccessContext context, final Permission required) {
+        return AclPredicates.atLeast(cb, query, project, ProjectAclEntry.class,
+                ProjectAclEntry.PROJECT, context, required);
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Project> root,

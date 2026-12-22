@@ -123,6 +123,14 @@ class AccessEvaluatorTest {
     }
 
     @Test
+    void entitiesWithoutOwnerAreOnlyAccessibleThroughEntriesAndVisibility() {
+        assertThat(effective(null, Visibility.PRIVATE)).isEmpty();
+        assertThat(effective(null, Visibility.AUTHENTICATED)).contains(Permission.READ);
+        assertThat(effective(null, Visibility.PRIVATE, grant(Principal.person(ME),
+                Permission.WRITE))).contains(Permission.WRITE);
+    }
+
+    @Test
     void systemManagesEverything() {
         assertThat(AccessEvaluator.effective(Principal.person(UUID.randomUUID()),
                 Visibility.PRIVATE, List.of(), AccessContext.system())).contains(Permission.MANAGE);

@@ -5,6 +5,7 @@ import jakarta.inject.Named;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.business.identifiers.api.identifiers.boundary.BusinessIdentifiersService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.projects.entity.ProjectProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -23,7 +24,7 @@ public class TaskCreateIssueBusinessIdentifier extends ServiceTask {
         try {
             final String projectSlug =
                     getVariable(ProjectProcessConstants.PROJECT_SLUG, String.class);
-            final ProjectDTO project = projectsService.read(projectSlug);
+            final ProjectDTO project = projectsService.read(projectSlug, AccessContext.system());
             final String issueBid = businessIdentifiersService.create(project.getIssuePatternId());
             setVariable(ProjectProcessConstants.ISSUE_BUSINESS_IDENTIFIER, issueBid);
         } catch (final Exception e) {

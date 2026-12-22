@@ -20,6 +20,10 @@
 
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>acl-ext</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>service-api</artifactId>
         </dependency>
         <dependency>
