@@ -15,6 +15,7 @@ import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
+import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
@@ -27,6 +28,8 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
@@ -63,18 +66,31 @@ public class IssuesRepository {
         }
     }
 
-    public Stream<Issue> findByFilter(@NotNull final IssuesRequestDTO requestParams) {
-        return findByFilter(null, requestParams);
+    /**
+     * Find the issues matching the filter in the projects the context may read.
+     */
+    public Stream<Issue> findByFilter(@NotNull final IssuesRequestDTO requestParams,
+            @NotNull final AccessContext context) {
+        return findByFilter(null, requestParams, context);
     }
 
+    /**
+     * Find the issues of the project matching the filter; the caller checks the access to the
+     * project.
+     */
     public Stream<Issue> findByFilter(final String projectSlug,
             @NotNull final IssuesRequestDTO requestParams) {
+        return findByFilter(projectSlug, requestParams, AccessContext.system());
+    }
+
+    private Stream<Issue> findByFilter(final String projectSlug,
+            final IssuesRequestDTO requestParams, final AccessContext context) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Issue> cq = cb.createQuery(Issue.class);
         final Root<Issue> root = cq.from(Issue.class);
 
         final Set<Predicate> predicates =
-                createPredicatesWithJoin(cb, root, projectSlug, requestParams);
+                createPredicatesWithJoin(cb, cq, root, projectSlug, requestParams, context);
 
         cq.select(root).where(predicates.toArray(Predicate[]::new))
                 .orderBy(createOrderByClauses(cb, root, requestParams));
@@ -87,18 +103,31 @@ public class IssuesRepository {
         return query.getResultStream();
     }
 
-    public Long countByFilter(@NotNull final IssuesRequestDTO requestParams) {
-        return countByFilter(null, requestParams);
+    /**
+     * Count the issues matching the filter in the projects the context may read.
+     */
+    public Long countByFilter(@NotNull final IssuesRequestDTO requestParams,
+            @NotNull final AccessContext context) {
+        return countByFilter(null, requestParams, context);
     }
 
+    /**
+     * Count the issues of the project matching the filter; the caller checks the access to the
+     * project.
+     */
     public Long countByFilter(final String projectSlug,
             @NotNull final IssuesRequestDTO requestParams) {
+        return countByFilter(projectSlug, requestParams, AccessContext.system());
+    }
+
+    private Long countByFilter(final String projectSlug, final IssuesRequestDTO requestParams,
+            final AccessContext context) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Long> query = cb.createQuery(Long.class);
         final Root<Issue> root = query.from(Issue.class);
 
         final Set<Predicate> predicates =
-                createPredicatesWithJoin(cb, root, projectSlug, requestParams);
+                createPredicatesWithJoin(cb, query, root, projectSlug, requestParams, context);
 
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
@@ -106,17 +135,22 @@ public class IssuesRepository {
     }
 
     private Set<Predicate> createPredicatesWithJoin(final CriteriaBuilder cb,
-            final Root<Issue> root, final String projectSlug,
-            final IssuesRequestDTO requestParams) {
+            final CommonAbstractCriteria query, final Root<Issue> root, final String projectSlug,
+            final IssuesRequestDTO requestParams, final AccessContext context) {
         if ((Objects.isNull(projectSlug) || projectSlug.isBlank()) && (Objects.isNull(
-                requestParams.getProjects()) || requestParams.getProjects().isEmpty())) {
+                requestParams.getProjects()) || requestParams.getProjects().isEmpty())
+                && context.isSystem()) {
             // If no projectSlug is provided, return all issues without filtering by project
             return createPredicates(cb, root, requestParams);
         }
 
-        // Join with Project entity to access projectSlug
-        final Join<Issue, Project> projectJoin = root.join(Issue_.PROJECT, JoinType.LEFT);
+        // Join with Project entity to access projectSlug and the project's access
+        final Join<Issue, Project> projectJoin = root.join(Issue_.PROJECT, JoinType.INNER);
         final Set<Predicate> predicates = createPredicates(cb, root, requestParams);
+        if (!context.isSystem()) {
+            predicates.add(ProjectsRepository.accessible(cb, query, projectJoin, context,
+                    Permission.READ));
+        }
 
         // Add predicate to filter by projectSlug
         if (Objects.nonNull(requestParams.getProjects()) && !requestParams.getProjects()
@@ -325,6 +359,25 @@ public class IssuesRepository {
      * below the SQL parameter limit.
      */
     @NotNull
+    /**
+     * The ids of the given issues whose project the context holds at least the required
+     * permission on; issues that do not exist are left out.
+     */
+    public Set<UUID> findAccessibleIds(@NotNull final Collection<UUID> ids,
+            @NotNull final AccessContext context, @NotNull final Permission required) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<UUID> query = cb.createQuery(UUID.class);
+        final Root<Issue> root = query.from(Issue.class);
+        final Join<Issue, Project> project = root.join(Issue_.PROJECT, JoinType.INNER);
+        query.select(root.get(Issue_.id)).where(root.get(Issue_.id).in(ids),
+                cb.equal(root.get(Issue_.deleted), Boolean.FALSE),
+                ProjectsRepository.accessible(cb, query, project, context, required));
+        return new HashSet<>(entityManager.createQuery(query).getResultList());
+    }
+
     public List<Issue> findAllByIds(@NotNull final Collection<UUID> ids) {
         final List<UUID> idList = ids.stream().filter(Objects::nonNull).distinct().toList();
         final List<Issue> issues = new ArrayList<>();

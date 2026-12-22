@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.orchestrator.web.business.query.projects.boundary;
 
 import java.io.OutputStream;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
@@ -28,10 +27,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.bo
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
-import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
-import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
@@ -51,13 +47,11 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     private final IssuesQueryResource issuesResource;
     private final WorkflowsQueryResource workflowsResource;
 
-    private final ProjectsService projectsService;
-    private final PersonsService personsService;
     private final ProjectsQueryService service;
 
     @Override
     public ListDTO<ProjectDTO> read(final ProjectsRequestParamDTO requestParams) {
-        return projectsService.read(
+        return service.read(
                 ListRequestParamMapper.apply(ProjectsRequestDTO.builder(), requestParams)
                         .title(requestParams.getTitle())
                         .states(requestParams.getStates())
@@ -68,7 +62,7 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     @Override
     public ProjectDTO read(final String slug) {
         try {
-            return projectsService.read(slug);
+            return service.read(slug);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
@@ -78,19 +72,8 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     public ListDTO<PersonDTO> getProjectAssignees(final String slug,
             final ListRequestParamDTO requestParams) {
         try {
-            final ListDTO<String> projectAssignees =
-                    projectsService.getProjectAssignees(slug,
-                            ListRequestParamMapper.toPageRequest(requestParams));
-            if (projectAssignees.getData().isEmpty()) {
-                return new ListDTO<>();
-            }
-            return personsService.read(ListRequestParamMapper.apply(
-                            PersonsRequestDTO.builder(), requestParams)
-                    .personsIds(projectAssignees.getData().stream()
-                            .map(UUID::fromString)
-                            .collect(Collectors.toSet()))
-                    .build()
-            );
+            return service.getProjectAssignees(slug,
+                    ListRequestParamMapper.toPageRequest(requestParams));
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }

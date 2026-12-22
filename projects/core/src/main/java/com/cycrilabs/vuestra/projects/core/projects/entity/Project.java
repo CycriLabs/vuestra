@@ -7,7 +7,10 @@ import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
@@ -22,9 +25,14 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import com.cycrilabs.vuestra.acl.ext.entity.AccessControlled;
+import com.cycrilabs.vuestra.acl.ext.entity.Grant;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
+import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 import com.cycrilabs.vuestra.projects.api.projects.entity.CreateProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectState;
@@ -42,7 +50,7 @@ import com.cycrilabs.vuestra.utility.strings.Slugifier;
 })
 @NamedQuery(name = Project.FIND_BY_SLUG,
         query = "SELECT p FROM Project p WHERE p.slug = :" + Project.COLUMN_SLUG)
-public class Project extends BaseEntity {
+public class Project extends BaseEntity implements AccessControlled {
     public static final String FIND_BY_SLUG = "Project.findBySlug";
 
     public static final String COLUMN_SLUG = "slug";
@@ -77,6 +85,17 @@ public class Project extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_WORKFLOW_ID, foreignKey = @ForeignKey(name = "fk_workflow_id"))
     private Workflow workflow;
+    /**
+     * Owner of the project; empty for projects created before ownership existed.
+     */
+    @Embedded
+    private Ownership ownership;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private Visibility visibility;
+    @BatchSize(size = 50)
+    @OneToMany(mappedBy = "project", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ProjectAclEntry> aclEntries = new ArrayList<>();
 
     @Override
     protected void prePersist() {
@@ -87,6 +106,16 @@ public class Project extends BaseEntity {
     public void addIssue(final Issue issue) {
         issues.add(issue);
         issue.setProject(this);
+    }
+
+    /**
+     * Add an ACL entry with the principal and permission of the grant.
+     */
+    public void addAclEntry(final Grant grant) {
+        final ProjectAclEntry entry = new ProjectAclEntry();
+        entry.apply(grant);
+        entry.setProject(this);
+        aclEntries.add(entry);
     }
 
     public void addMilestone(final Milestone milestone) {

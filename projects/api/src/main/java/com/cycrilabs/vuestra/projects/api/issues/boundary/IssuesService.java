@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.projects.api.issues.boundary;
 
 import java.util.UUID;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssuesResultDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkUpdateIssuesDTO;
@@ -12,7 +13,10 @@ import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 public interface IssuesService {
-    ListDTO<IssueDTO> read(IssuesRequestDTO requestParams);
+    /**
+     * Read the issues of the projects the context may read.
+     */
+    ListDTO<IssueDTO> read(IssuesRequestDTO requestParams, AccessContext context);
 
     IssueDTO read(UUID id) throws DataNotFoundException;
 

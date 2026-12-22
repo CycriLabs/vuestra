@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.projects.control;
 
 import java.util.List;
+import java.util.Objects;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -8,6 +9,14 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.control.AccessEvaluator;
+import com.cycrilabs.vuestra.acl.ext.control.AccessGuard;
+import com.cycrilabs.vuestra.acl.ext.dto.GrantDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.acl.ext.entity.Principal;
+import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.projects.api.projects.entity.CreateProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
@@ -42,25 +51,32 @@ public class ProjectsServiceImpl implements ProjectsService {
             final Workflow workflow = workflowsRepository.findById(project.getWorkflowId());
             entity.setWorkflow(workflow);
         }
+        applyAccess(entity, project);
         repository.persistProject(entity);
-        return mapper.toDTO(entity);
+        return toDTO(entity, AccessContext.system());
     }
 
     @Override
-    public ListDTO<ProjectDTO> read(@NotNull final ProjectsRequestDTO requestParams) {
+    public ListDTO<ProjectDTO> read(@NotNull final ProjectsRequestDTO requestParams,
+            @NotNull final AccessContext context) {
         final List<ProjectDTO> projects =
-                repository.findByFilter(requestParams)
+                repository.findByFilter(requestParams, context)
                         .stream()
-                        .map(mapper::toDTO)
+                        .map(project -> toDTO(project, context))
                         .toList();
-        final Long projectsCount = repository.countByFilter(requestParams);
+        final Long projectsCount = repository.countByFilter(requestParams, context);
         return new ListDTO<>(projects, projectsCount);
     }
 
     @Override
-    public ProjectDTO read(@NotNull final String slug) throws DataNotFoundException {
+    public ProjectDTO read(@NotNull final String slug, @NotNull final AccessContext context)
+            throws DataNotFoundException {
         final Project project = repository.findBySlug(slug);
-        return mapper.toDTO(project);
+        final Permission permission = AccessGuard.require(project, project.getAclEntries(),
+                context, Permission.READ, "Project", slug);
+        final ProjectDTO dto = mapper.toDTO(project);
+        dto.setMyPermission(permission);
+        return dto;
     }
 
     @Override
@@ -92,6 +108,29 @@ public class ProjectsServiceImpl implements ProjectsService {
         final List<String> entities = repository.findProjectAssignees(entity, requestParams);
         final Long count = repository.countProjectAssignees(entity);
         return new ListDTO<>(entities, count);
+    }
+
+    /**
+     * Set owner, visibility and entries of a new project from the DTO, as the orchestrator
+     * prepared them.
+     */
+    static void applyAccess(final Project entity, final CreateProjectDTO project) {
+        if (project.getOwnerType() != null && project.getOwnerId() != null) {
+            entity.setOwnership(new Ownership(
+                    new Principal(project.getOwnerType(), project.getOwnerId())));
+        }
+        entity.setVisibility(Objects.requireNonNullElse(project.getVisibility(),
+                Visibility.PRIVATE));
+        project.getEntries().stream()
+                .map(GrantDTO::toGrant)
+                .forEach(entity::addAclEntry);
+    }
+
+    private ProjectDTO toDTO(final Project project, final AccessContext context) {
+        final ProjectDTO dto = mapper.toDTO(project);
+        dto.setMyPermission(AccessEvaluator.effective(project, project.getAclEntries(), context)
+                .orElse(null));
+        return dto;
     }
 
     /**

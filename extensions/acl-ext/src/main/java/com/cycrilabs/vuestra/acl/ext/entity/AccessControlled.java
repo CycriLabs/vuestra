@@ -16,6 +16,9 @@ public interface AccessControlled {
      */
     String VISIBILITY = "visibility";
 
+    /**
+     * The owner; {@code null} or empty if the entity has no owner.
+     */
     Ownership getOwnership();
 
     Visibility getVisibility();

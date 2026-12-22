@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.projects.api.issues.boundary.IssuesService;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkDeleteIssuesDTO;
 import com.cycrilabs.vuestra.projects.api.issues.entity.BulkIssueFailureDTO;
@@ -42,11 +43,12 @@ public class IssuesServiceImpl implements IssuesService {
     private final RequestExecutionContext requestExecutionContext;
 
     @Override
-    public ListDTO<IssueDTO> read(@NotNull final IssuesRequestDTO requestParams) {
-        final List<IssueDTO> issues = repository.findByFilter(requestParams)
+    public ListDTO<IssueDTO> read(@NotNull final IssuesRequestDTO requestParams,
+            @NotNull final AccessContext context) {
+        final List<IssueDTO> issues = repository.findByFilter(requestParams, context)
                 .map(mapper::toDTO)
                 .toList();
-        final Long issuesCount = repository.countByFilter(requestParams);
+        final Long issuesCount = repository.countByFilter(requestParams, context);
         return new ListDTO<>(issues, issuesCount);
     }
 
@@ -159,10 +161,13 @@ public class IssuesServiceImpl implements IssuesService {
                 .sort(requestParams.getSort())
                 .parents(Set.of(id))
                 .build();
-        final List<IssueDTO> childIssues = repository.findByFilter(updatedRequestParams)
-                .map(mapper::toDTO)
-                .toList();
-        final Long childIssuesCount = repository.countByFilter(updatedRequestParams);
+        // children belong to the parent's project, whose access the caller checks
+        final List<IssueDTO> childIssues =
+                repository.findByFilter(updatedRequestParams, AccessContext.system())
+                        .map(mapper::toDTO)
+                        .toList();
+        final Long childIssuesCount =
+                repository.countByFilter(updatedRequestParams, AccessContext.system());
         return new ListDTO<>(childIssues, childIssuesCount);
     }
 }

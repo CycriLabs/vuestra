@@ -10,6 +10,8 @@ import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentStatus;
@@ -28,7 +30,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
  * Attachments of projects and issues are linked to {@code PROJECTS/PROJECT/<project id>} and
  * {@code PROJECTS/ISSUE/<issue id>}; ids are used instead of slug or business id, so renames do
  * not orphan attachments. Every operation checks that the owning project or issue exists and is
- * not deleted; there is no project role model, so this plus authentication is the authorization.
+ * not deleted, and the access to the project: reading attachments requires
+ * {@link Permission#READ}, uploading and deleting them {@link Permission#WRITE}.
  */
 @RequiredArgsConstructor
 @RequestScoped
@@ -41,10 +44,11 @@ public class ProjectAttachmentsController {
     private final AttachmentUploadController attachmentUploadController;
     private final ProjectsService projectsService;
     private final ProjectIssuesService projectIssuesService;
+    private final ProjectAccess projectAccess;
 
     public ListDTO<ProjectAttachmentDTO> list(final ProjectAttachmentOwner owner)
             throws DataNotFoundException {
-        final Link link = resolve(owner);
+        final Link link = resolve(owner, Permission.READ);
         // an empty sort lists the newest attachments first
         final AttachmentsFilterRequestDTO filter = AttachmentsFilterRequestDTO.builder()
                 .top(Integer.valueOf(MAX_ATTACHMENTS))
@@ -71,7 +75,7 @@ public class ProjectAttachmentsController {
         if (file == null) {
             throw new BadRequestException("A file is required");
         }
-        final Link link = resolve(owner);
+        final Link link = resolve(owner, Permission.WRITE);
 
         final CreateAttachmentDTO payload = new CreateAttachmentDTO();
         payload.setBusinessModule(BusinessModule.PROJECTS.name());
@@ -85,18 +89,18 @@ public class ProjectAttachmentsController {
 
     public ProjectAttachmentDTO read(final ProjectAttachmentOwner owner, final UUID attachmentId)
             throws DataNotFoundException {
-        return toDTO(load(owner, attachmentId));
+        return toDTO(load(owner, attachmentId, Permission.READ));
     }
 
     public void stream(final ProjectAttachmentOwner owner, final UUID attachmentId,
             final OutputStream outputStream) throws DataNotFoundException {
-        load(owner, attachmentId);
+        load(owner, attachmentId, Permission.READ);
         attachmentsService.getAttachmentStream(attachmentId, outputStream);
     }
 
     public void delete(final ProjectAttachmentOwner owner, final UUID attachmentId)
             throws DataNotFoundException {
-        load(owner, attachmentId);
+        load(owner, attachmentId, Permission.WRITE);
         attachmentsService.delete(attachmentId);
     }
 
@@ -116,9 +120,9 @@ public class ProjectAttachmentsController {
      * Loads the attachment if the owner is accessible and the attachment is linked to it and not
      * deleted, so attachments cannot be reached through another project or issue.
      */
-    private AttachmentDTO load(final ProjectAttachmentOwner owner, final UUID attachmentId)
-            throws DataNotFoundException {
-        final Link link = resolve(owner);
+    private AttachmentDTO load(final ProjectAttachmentOwner owner, final UUID attachmentId,
+            final Permission required) throws DataNotFoundException {
+        final Link link = resolve(owner, required);
         final AttachmentDTO attachment = attachmentsService.loadAttachment(attachmentId);
         final boolean linked = attachment.getEntityLinks()
                 .stream()
@@ -135,16 +139,20 @@ public class ProjectAttachmentsController {
     }
 
     /**
-     * Ensures that the project or issue exists and is not deleted and returns its link.
+     * Ensures that the project or issue exists and is not deleted and that the current user holds
+     * the required permission on the project, and returns its link.
      */
-    private Link resolve(final ProjectAttachmentOwner owner) throws DataNotFoundException {
+    private Link resolve(final ProjectAttachmentOwner owner, final Permission required)
+            throws DataNotFoundException {
+        projectAccess.requireProject(owner.projectSlug(), required);
         if (owner.isIssue()) {
             final UUID issueId =
                     projectIssuesService.read(owner.projectSlug(), owner.issueBusinessId())
                             .getId();
             return new Link(BUSINESS_TYPE_ISSUE, issueId.toString());
         }
-        final UUID projectId = projectsService.read(owner.projectSlug()).getId();
+        final UUID projectId =
+                projectsService.read(owner.projectSlug(), AccessContext.system()).getId();
         return new Link(BUSINESS_TYPE_PROJECT, projectId.toString());
     }
 
