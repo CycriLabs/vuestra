@@ -62,6 +62,10 @@
         </dependency>
 
         <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>acl-ext</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.cycrilabs.vuestra</groupId>
             <artifactId>bpm-spi</artifactId>
         </dependency>
