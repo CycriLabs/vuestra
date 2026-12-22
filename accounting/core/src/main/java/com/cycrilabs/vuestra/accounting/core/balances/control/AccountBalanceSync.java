@@ -32,9 +32,8 @@ import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 import io.quarkus.hibernate.orm.PersistenceUnit;
 
 /**
- * Keeps the daily balances and the current balance of accounts in sync with their entries. Every
- * change of a final entry must be followed by a call to {@link #recalculate(UUID, LocalDate)} in
- * the same transaction.
+ * Keeps the daily balances of accounts in sync with their entries. Every change of a final entry
+ * must be followed by a call to {@link #recalculate(UUID, LocalDate)} in the same transaction.
  */
 @ApplicationScoped
 public class AccountBalanceSync {
@@ -86,8 +85,6 @@ public class AccountBalanceSync {
         repository.persist(balances.stream()
                 .map(balance -> toEntity(account, balance))
                 .toList());
-
-        updateCurrentBalance(account, start, balances, today);
     }
 
     /**
@@ -160,22 +157,6 @@ public class AccountBalanceSync {
         anchor.get().setTime(null);
         entityManager.flush();
         return true;
-    }
-
-    private static void updateCurrentBalance(final Account account, final StartState start,
-            final List<DailyBalance> balances, final LocalDate today) {
-        BigDecimal cash = start == null ? BigDecimal.ZERO : start.cashBalance();
-        BigDecimal nonCash = start == null ? BigDecimal.ZERO : start.nonCashBalance();
-        // entries in the future do not change the current balance
-        for (final DailyBalance balance : balances) {
-            if (balance.date().isAfter(today)) {
-                break;
-            }
-            cash = balance.cashBalance();
-            nonCash = balance.nonCashBalance();
-        }
-        account.setCashBalance(cash);
-        account.setBalance(cash.add(nonCash));
     }
 
     private static Movement toMovement(final Entry entry) {

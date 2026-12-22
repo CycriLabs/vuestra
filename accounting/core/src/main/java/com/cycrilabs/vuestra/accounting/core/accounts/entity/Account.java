@@ -1,7 +1,5 @@
 package com.cycrilabs.vuestra.accounting.core.accounts.entity;
 
-import java.math.BigDecimal;
-
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -66,18 +64,6 @@ public class Account extends BaseEntity {
     @NotNull
     @Enumerated(EnumType.STRING)
     private AccountStatus status;
-    /**
-     * Current balance; calculated from the entries by the balance engine and never set directly.
-     */
-    @NotNull
-    @Column(precision = 19, scale = 4)
-    private BigDecimal balance = BigDecimal.ZERO;
-    /**
-     * Cash part of the current {@link #balance}.
-     */
-    @NotNull
-    @Column(precision = 19, scale = 4)
-    private BigDecimal cashBalance = BigDecimal.ZERO;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_INSTITUTION_ID, foreignKey = @ForeignKey(name = "fk_institution"))
     private Institution institution;

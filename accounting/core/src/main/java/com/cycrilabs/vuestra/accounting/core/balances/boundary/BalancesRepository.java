@@ -1,9 +1,12 @@
 package com.cycrilabs.vuestra.accounting.core.balances.boundary;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -12,6 +15,7 @@ import jakarta.persistence.EntityManager;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.api.valuations.entity.ValuationKind;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
+import com.cycrilabs.vuestra.accounting.core.balances.entity.CurrentBalance;
 import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
 import com.cycrilabs.vuestra.accounting.core.valuations.entity.Valuation;
 
@@ -41,6 +45,27 @@ public class BalancesRepository {
                 .setMaxResults(1)
                 .getResultStream()
                 .findFirst();
+    }
+
+    /**
+     * Finds the balance of the account today.
+     */
+    public CurrentBalance findCurrent(final UUID accountId) {
+        return findLatestOnOrBefore(accountId, LocalDate.now())
+                .map(CurrentBalance::of)
+                .orElse(CurrentBalance.ZERO);
+    }
+
+    /**
+     * Finds the balances of the accounts today by account ID; accounts without entries up to
+     * today are missing.
+     */
+    public Map<UUID, CurrentBalance> findCurrent(final Collection<UUID> accountIds) {
+        return entityManager.createNamedQuery(Balance.FIND_LATEST_OF_ACCOUNTS, Balance.class)
+                .setParameter("accountIds", accountIds)
+                .setParameter("date", LocalDate.now())
+                .getResultStream()
+                .collect(Collectors.toMap(Balance::getAccountId, CurrentBalance::of));
     }
 
     /**
