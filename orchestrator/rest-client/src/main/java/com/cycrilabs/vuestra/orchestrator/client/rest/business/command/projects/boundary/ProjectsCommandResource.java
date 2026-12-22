@@ -7,11 +7,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateProjectPayloadDTO;
@@ -34,6 +38,23 @@ public interface ProjectsCommandResource {
     @DELETE
     @Path("{slug}")
     ProcessResponseDTO<String> delete(@PathParam("slug") final String slug);
+
+    /**
+     * Replace visibility and entries of a project; 403 without the permission {@code MANAGE}.
+     */
+    @PUT
+    @Path("{slug}/access")
+    AccessDTO updateAccess(@PathParam("slug") final String slug,
+            @NotNull @Valid final UpdateAccessDTO request);
+
+    /**
+     * Transfer the ownership of a project; the previous owner keeps a {@code MANAGE} entry. 403
+     * without the permission {@code MANAGE}.
+     */
+    @PUT
+    @Path("{slug}/access/owner")
+    AccessDTO transferOwnership(@PathParam("slug") final String slug,
+            @NotNull @Valid final TransferOwnershipDTO request);
 
     /**
      * Attach a file to a project.

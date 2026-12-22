@@ -12,6 +12,7 @@ import jakarta.ws.rs.core.StreamingOutput;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
@@ -26,6 +27,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.bo
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectSprintsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.ProjectsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
@@ -77,6 +79,11 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public AccessDTO readAccess(final String slug) {
+        return AccessErrors.answer(() -> service.readAccess(slug));
     }
 
     @Override
