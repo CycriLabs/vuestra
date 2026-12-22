@@ -17,10 +17,16 @@ import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transfers.boundary.TransfersRepository;
 import com.cycrilabs.vuestra.accounting.core.transfers.entity.Transfer;
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.GrantDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.AclEntryBase;
 import com.cycrilabs.vuestra.acl.ext.entity.Grant;
 import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.acl.ext.entity.Principal;
+import com.cycrilabs.vuestra.acl.ext.entity.PrincipalType;
 import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -100,6 +106,71 @@ class AccountAccessServiceImplTest {
                 Optional.of(Permission.MANAGE))).contains(Permission.READ);
         assertThat(AccountAccessServiceImpl.ofTransfer(Optional.empty(), Optional.empty()))
                 .isEmpty();
+    }
+
+    @Test
+    void accessRequiresManage() {
+        assertThatThrownBy(() -> service(shared, null, null).readAccess(shared.getId(), CONTEXT))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service(hidden, null, null).readAccess(hidden.getId(), CONTEXT))
+                .isInstanceOf(DataNotFoundException.class);
+        assertThatThrownBy(() -> service(shared, null, null).updateAccess(shared.getId(),
+                access(Visibility.AUTHENTICATED), CONTEXT))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service(shared, null, null).transferOwnership(shared.getId(),
+                toPerson(ME), CONTEXT)).isInstanceOf(AccessDeniedException.class);
+        assertThat(shared.getVisibility()).isEqualTo(Visibility.PRIVATE);
+    }
+
+    @Test
+    void visibilityAndEntriesAreReplaced() throws DataNotFoundException {
+        final UUID other = UUID.randomUUID();
+        own.addAclEntry(new Grant(Principal.person(UUID.randomUUID()), Permission.WRITE));
+
+        final AccessDTO saved = service(own, null, null).updateAccess(own.getId(),
+                access(Visibility.AUTHENTICATED,
+                        new GrantDTO(PrincipalType.PERSON, other, Permission.READ)), CONTEXT);
+
+        assertThat(own.getVisibility()).isEqualTo(Visibility.AUTHENTICATED);
+        assertThat(own.getAclEntries()).extracting(AclEntryBase::grant)
+                .containsExactly(new Grant(Principal.person(other), Permission.READ));
+        assertThat(saved.getMyPermission()).isEqualTo(Permission.MANAGE);
+    }
+
+    @Test
+    void thePreviousOwnerKeepsAnEntry() throws DataNotFoundException {
+        final UUID other = UUID.randomUUID();
+
+        service(own, null, null).transferOwnership(own.getId(), toPerson(other), CONTEXT);
+
+        assertThat(own.getOwnership().owner()).isEqualTo(Principal.person(other));
+        assertThat(own.getAclEntries()).extracting(AclEntryBase::grant)
+                .containsExactly(new Grant(Principal.person(ME), Permission.MANAGE));
+    }
+
+    @Test
+    void transferringToTheOwnerChangesNothing() throws DataNotFoundException {
+        final Ownership ownership = own.getOwnership();
+
+        service(own, null, null).transferOwnership(own.getId(), toPerson(ME), CONTEXT);
+
+        assertThat(own.getOwnership()).isSameAs(ownership);
+        assertThat(own.getAclEntries()).isEmpty();
+    }
+
+    private static UpdateAccessDTO access(final Visibility visibility,
+            final GrantDTO... entries) {
+        final UpdateAccessDTO access = new UpdateAccessDTO();
+        access.setVisibility(visibility);
+        access.setEntries(List.of(entries));
+        return access;
+    }
+
+    private static TransferOwnershipDTO toPerson(final UUID person) {
+        final TransferOwnershipDTO transfer = new TransferOwnershipDTO();
+        transfer.setOwnerType(PrincipalType.PERSON);
+        transfer.setOwnerId(person);
+        return transfer;
     }
 
     private static Account account(final UUID owner) {

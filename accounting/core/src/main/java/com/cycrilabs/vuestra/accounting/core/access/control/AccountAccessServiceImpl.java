@@ -19,7 +19,15 @@ import com.cycrilabs.vuestra.accounting.core.transfers.entity.Transfer;
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.control.AccessEvaluator;
 import com.cycrilabs.vuestra.acl.ext.control.AccessGuard;
+import com.cycrilabs.vuestra.acl.ext.control.AclEntries;
+import com.cycrilabs.vuestra.acl.ext.control.OwnershipTransfer;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.GrantDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -64,6 +72,51 @@ public class AccountAccessServiceImpl implements AccountAccessService {
                         effective(transfer.getOutflowTransaction().getAccount(), context),
                         effective(transfer.getInflowTransaction().getAccount(), context)),
                 required, "Transfer", transferId);
+    }
+
+    @Override
+    public AccessDTO readAccess(final UUID accountId, final AccessContext context)
+            throws DataNotFoundException {
+        return toDTO(requireManaged(accountId, context), context);
+    }
+
+    @Override
+    public AccessDTO updateAccess(final UUID accountId, final UpdateAccessDTO access,
+            final AccessContext context) throws DataNotFoundException {
+        final Account account = requireManaged(accountId, context);
+        AclEntries.replace(account.getAclEntries(),
+                access.getEntries().stream().map(GrantDTO::toGrant).toList(), context,
+                account::addAclEntry);
+        account.setVisibility(access.getVisibility());
+        return toDTO(account, context);
+    }
+
+    @Override
+    public AccessDTO transferOwnership(final UUID accountId, final TransferOwnershipDTO transfer,
+            final AccessContext context) throws DataNotFoundException {
+        final Account account = requireManaged(accountId, context);
+        final Principal target = transfer.toPrincipal();
+        final Ownership ownership = account.getOwnership();
+        final Principal owner = ownership == null ? null : ownership.owner();
+        OwnershipTransfer.transfer(owner, Permission.MANAGE, target, context)
+                .ifPresent(grant -> AclEntries.put(account.getAclEntries(), grant,
+                        account::addAclEntry));
+        if (!target.equals(owner)) {
+            account.setOwnership(new Ownership(target));
+        }
+        return toDTO(account, context);
+    }
+
+    private Account requireManaged(final UUID accountId, final AccessContext context)
+            throws DataNotFoundException {
+        final Account account = accountsRepository.findById(accountId);
+        AccessGuard.require(effective(account, context), Permission.MANAGE, "Account", accountId);
+        return account;
+    }
+
+    private static AccessDTO toDTO(final Account account, final AccessContext context) {
+        return AccessDTO.of(account, account.getAclEntries(),
+                effective(account, context).orElse(null));
     }
 
     private static Permission require(final Entry entry, final AccessContext context,

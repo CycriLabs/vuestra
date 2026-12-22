@@ -8,10 +8,12 @@ import jakarta.ws.rs.NotFoundException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.AccountsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -32,5 +34,10 @@ public class AccountsQueryResourceImpl implements AccountsQueryResource {
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public AccessDTO readAccess(final UUID id) {
+        return AccessErrors.answer(() -> service.readAccess(id));
     }
 }

@@ -24,6 +24,7 @@ import lombok.Setter;
 
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountStatus;
@@ -90,8 +91,10 @@ public class Account extends BaseEntity implements AccessControlled {
     /**
      * Owner of the account; empty for accounts created before ownership existed.
      */
+    @Audited
     @Embedded
     private Ownership ownership;
+    @Audited
     @NotNull
     @Enumerated(EnumType.STRING)
     private Visibility visibility;

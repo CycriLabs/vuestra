@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -15,6 +16,9 @@ import jakarta.ws.rs.core.MediaType;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 
@@ -29,4 +33,21 @@ public interface AccountsCommandResource {
     @Path("{id}")
     ProcessResponseDTO<Void> update(@PathParam("id") final UUID id,
             final @NotNull @Valid ProcessRequestDTO<UpdateAccountDTO> payload);
+
+    /**
+     * Replace visibility and entries of an account; 403 without the permission {@code MANAGE}.
+     */
+    @PUT
+    @Path("{id}/access")
+    AccessDTO updateAccess(@PathParam("id") final UUID id,
+            @NotNull @Valid final UpdateAccessDTO request);
+
+    /**
+     * Transfer the ownership of an account; the previous owner keeps a {@code MANAGE} entry. 403
+     * without the permission {@code MANAGE}.
+     */
+    @PUT
+    @Path("{id}/access/owner")
+    AccessDTO transferOwnership(@PathParam("id") final UUID id,
+            @NotNull @Valid final TransferOwnershipDTO request);
 }
