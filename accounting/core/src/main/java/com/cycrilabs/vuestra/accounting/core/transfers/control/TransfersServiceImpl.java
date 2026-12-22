@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.accounting.core.transfers.control;
 
 import java.math.BigDecimal;
+import java.text.MessageFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -31,6 +33,8 @@ import com.cycrilabs.vuestra.accounting.core.transactions.control.TransactionVal
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transfers.boundary.TransfersRepository;
 import com.cycrilabs.vuestra.accounting.core.transfers.entity.Transfer;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -141,9 +145,12 @@ public class TransfersServiceImpl implements TransfersService {
     }
 
     @Override
-    public ListDTO<TransferDTO> match(final MatchTransfersDTO payload) {
+    public ListDTO<TransferDTO> match(final MatchTransfersDTO payload,
+            final AccessContext context) {
         final List<TransferMatcher.Match> matches = TransferMatcher.match(
-                repository.findMatchCandidates(payload == null ? null : payload.getSince()),
+                repository.findMatchCandidates(
+                        accountsRepository.findAccessibleIds(context, Permission.WRITE),
+                        payload == null ? null : payload.getSince()),
                 repository.findRejectedPairs(),
                 config.maxDateDifferenceDays());
         final List<TransferDTO> transfers = matches.stream()
@@ -155,17 +162,43 @@ public class TransfersServiceImpl implements TransfersService {
     }
 
     @Override
-    public ListDTO<TransferDTO> read(final TransfersFilterDTO filter) {
-        final List<TransferDTO> data = repository.findByFilter(filter)
+    public ListDTO<TransferDTO> read(final TransfersFilterDTO filter,
+            final AccessContext context) {
+        final Set<UUID> readable =
+                accountsRepository.findAccessibleIds(context, Permission.READ);
+        final List<TransferDTO> data = repository.findByFilter(filter, readable)
                 .stream()
                 .map(mapper::toDTO)
+                .map(transfer -> withoutHiddenAccounts(transfer, readable))
                 .toList();
-        return new ListDTO<>(data, repository.countByFilter(filter));
+        return new ListDTO<>(data, repository.countByFilter(filter, readable));
     }
 
     @Override
-    public TransferDTO read(final UUID id) throws DataNotFoundException {
-        return mapper.toDTO(repository.findById(id));
+    public TransferDTO read(final UUID id, final AccessContext context)
+            throws DataNotFoundException {
+        final TransferDTO transfer = withoutHiddenAccounts(
+                mapper.toDTO(repository.findById(id)),
+                accountsRepository.findAccessibleIds(context, Permission.READ));
+        if (transfer.getOutflowTransaction() == null && transfer.getInflowTransaction() == null) {
+            throw new DataNotFoundException(
+                    MessageFormat.format("Transfer \"{0}\" not found.", id));
+        }
+        return transfer;
+    }
+
+    /**
+     * Removes the transactions of accounts that are not readable from the transfer.
+     */
+    static TransferDTO withoutHiddenAccounts(final TransferDTO transfer,
+            final Set<UUID> readable) {
+        if (!readable.contains(transfer.getOutflowTransaction().getAccountId())) {
+            transfer.setOutflowTransaction(null);
+        }
+        if (!readable.contains(transfer.getInflowTransaction().getAccountId())) {
+            transfer.setInflowTransaction(null);
+        }
+        return transfer;
     }
 
     /**

@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,17 +58,20 @@ public class DividendReportBuilder {
     }
 
     /**
+     * @param accountIds the accounts to count
      * @throws com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException
      *         if an amount cannot be converted to the currency
      */
-    public DividendReportDTO build(final int year, final String currency) {
+    public DividendReportDTO build(final Collection<UUID> accountIds, final int year,
+            final String currency) {
         final LocalDate today = LocalDate.now(clock);
         final DividendReportCalculator.Input.InputBuilder input =
                 DividendReportCalculator.Input.builder()
                         .year(year)
                         .today(today)
                         .currency(currency)
-                        .firstDataDate(repository.findEarliestFinalTradeDate().orElse(null))
+                        .firstDataDate(repository.findEarliestFinalTradeDate(accountIds)
+                                .orElse(null))
                         .forecastYears(config.forecastYears())
                         .matchDays(config.matchDays())
                         .lastSyncAt(dividendsRepository.findLastSyncSuccess()
@@ -83,13 +87,13 @@ public class DividendReportBuilder {
                 today.minusYears(1).minusDays(config.matchDays()));
         final LocalDate end = max(Year.of(year).atMonth(12).atEndOfMonth(),
                 horizon.plusDays(config.matchDays()));
-        repository.findFinalDividends(start, end)
+        repository.findFinalDividends(accountIds, start, end)
                 .stream()
                 .filter(trade -> !trade.isExcluded())
                 .map(DividendReportBuilder::toReceived)
                 .forEach(input::received);
 
-        final List<DividendReportCalculator.Position> positions = positions();
+        final List<DividendReportCalculator.Position> positions = positions(accountIds);
         positions.forEach(input::position);
         final List<UUID> heldIds = positions.stream()
                 .filter(position -> position.quantityAt(today).signum() > 0)
@@ -103,13 +107,14 @@ public class DividendReportBuilder {
     }
 
     /**
-     * The positions of all securities ever traded, summed over all investment accounts.
+     * The positions of all securities ever traded, summed over the accounts.
      */
-    private List<DividendReportCalculator.Position> positions() {
+    private List<DividendReportCalculator.Position> positions(
+            final Collection<UUID> accountIds) {
         final Map<UUID, DividendReportCalculator.ReportSecurity> securities =
                 new LinkedHashMap<>();
         final Map<UUID, NavigableMap<LocalDate, BigDecimal>> quantities = new LinkedHashMap<>();
-        for (final Trade trade : repository.findFinalPositionTrades()) {
+        for (final Trade trade : repository.findFinalPositionTrades(accountIds)) {
             final UUID securityId = trade.getSecurity().getId();
             securities.computeIfAbsent(securityId, id -> toSecurity(trade.getSecurity()));
             final NavigableMap<LocalDate, BigDecimal> series =

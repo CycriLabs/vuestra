@@ -29,6 +29,7 @@ import com.cycrilabs.vuestra.accounting.api.budgets.entity.InvalidBudgetExceptio
 import com.cycrilabs.vuestra.accounting.api.budgets.entity.UpdateBudgetCategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.budgets.entity.UpdateBudgetDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryClassification;
+import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.budgets.boundary.BudgetsRepository;
 import com.cycrilabs.vuestra.accounting.core.budgets.control.BudgetCalculator.Actuals;
 import com.cycrilabs.vuestra.accounting.core.budgets.control.BudgetCalculator.CategoryResult;
@@ -43,6 +44,8 @@ import com.cycrilabs.vuestra.accounting.core.reporting.control.IncomeStatementBu
 import com.cycrilabs.vuestra.accounting.core.reporting.control.IncomeStatementCalculator;
 import com.cycrilabs.vuestra.accounting.core.reporting.control.ReportingConfig;
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.Classification;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 
 @RequiredArgsConstructor
 @Transactional
@@ -51,20 +54,22 @@ public class BudgetsServiceImpl implements BudgetsService {
     private static final int SUGGESTION_MONTHS = 12;
 
     private final BudgetsRepository repository;
+    private final AccountsRepository accountsRepository;
     private final CategoriesRepository categoriesRepository;
     private final IncomeStatementBuilder incomeStatementBuilder;
     private final ReportingConfig reportingConfig;
 
     @Override
-    public BudgetDTO read(final String month) {
+    public BudgetDTO read(final String month, final AccessContext context) {
         final BudgetMonth budgetMonth = validMonth(month);
         final Budget budget = repository.findByPeriod(budgetMonth.startDate(),
                 budgetMonth.endDate()).orElse(null);
-        return toDTO(budgetMonth, budget);
+        return toDTO(budgetMonth, budget, readable(context));
     }
 
     @Override
-    public BudgetDTO update(final String month, final UpdateBudgetDTO payload) {
+    public BudgetDTO update(final String month, final UpdateBudgetDTO payload,
+            final AccessContext context) {
         final BudgetMonth budgetMonth = validMonth(month);
         final Budget budget = findOrBootstrap(budgetMonth);
         if (payload.getBudgetedSpending() != null) {
@@ -73,12 +78,12 @@ public class BudgetsServiceImpl implements BudgetsService {
         if (payload.getExpectedIncome() != null) {
             budget.setExpectedIncome(payload.getExpectedIncome());
         }
-        return toDTO(budgetMonth, budget);
+        return toDTO(budgetMonth, budget, readable(context));
     }
 
     @Override
     public BudgetDTO updateCategory(final String month, final UUID categoryId,
-            final UpdateBudgetCategoryDTO payload) {
+            final UpdateBudgetCategoryDTO payload, final AccessContext context) {
         final BudgetMonth budgetMonth = validMonth(month);
         final Budget budget = findOrBootstrap(budgetMonth);
         final BudgetCategory budgetCategory = budget.getCategories()
@@ -88,19 +93,20 @@ public class BudgetsServiceImpl implements BudgetsService {
                 .orElseThrow(() -> new InvalidBudgetException(
                         "Budgets can only be allocated to root expense categories"));
         budgetCategory.setBudgetedSpending(payload.getBudgetedSpending());
-        return toDTO(budgetMonth, budget);
+        return toDTO(budgetMonth, budget, readable(context));
     }
 
     @Override
-    public BudgetSuggestionsDTO suggest(final String month) {
+    public BudgetSuggestionsDTO suggest(final String month, final AccessContext context) {
         final BudgetMonth budgetMonth = validMonth(month);
+        final Set<UUID> accountIds = readable(context);
         final String currency = repository.findByPeriod(budgetMonth.startDate(),
                         budgetMonth.endDate())
                 .map(Budget::getCurrency)
                 .orElse(reportingConfig.currency());
         final List<Category> roots = rootExpenseCategories();
         final Map<UUID, UUID> parents = parents();
-        final YearMonth earliest = repository.findEarliestEntryDate()
+        final YearMonth earliest = repository.findEarliestEntryDate(accountIds)
                 .map(YearMonth::from)
                 .orElse(budgetMonth.month());
 
@@ -114,7 +120,8 @@ public class BudgetsServiceImpl implements BudgetsService {
             if (past.isBefore(earliest)) {
                 break;
             }
-            final Actuals actuals = actuals(past.atDay(1), past.atEndOfMonth(), currency);
+            final Actuals actuals = actuals(accountIds, past.atDay(1),
+                    past.atEndOfMonth(), currency);
             income.add(actuals.income());
             spending.add(actuals.spending());
             final Map<UUID, BigDecimal> byRoot = new HashMap<>();
@@ -159,6 +166,10 @@ public class BudgetsServiceImpl implements BudgetsService {
         suggestion.setAverage12Months(twelve.average());
         suggestion.setMedian12Months(twelve.median());
         return suggestion;
+    }
+
+    private Set<UUID> readable(final AccessContext context) {
+        return accountsRepository.findAccessibleIds(context, Permission.READ);
     }
 
     private BudgetMonth validMonth(final String month) {
@@ -216,9 +227,10 @@ public class BudgetsServiceImpl implements BudgetsService {
                 .collect(Collectors.toMap(Category::getId, Category::getParentId));
     }
 
-    private Actuals actuals(final LocalDate start, final LocalDate end, final String currency) {
-        final IncomeStatementCalculator.Result result = incomeStatementBuilder.build(start, end,
-                currency, Classification::includedInBudget);
+    private Actuals actuals(final Set<UUID> accountIds, final LocalDate start,
+            final LocalDate end, final String currency) {
+        final IncomeStatementCalculator.Result result = incomeStatementBuilder.build(accountIds,
+                start, end, currency, Classification::includedInBudget);
         final Map<UUID, BigDecimal> spending = new HashMap<>();
         result.categories().forEach((categoryId, totals) -> {
             if (totals.expense().signum() != 0) {
@@ -228,7 +240,8 @@ public class BudgetsServiceImpl implements BudgetsService {
         return new Actuals(result.total().income(), result.total().expense(), spending);
     }
 
-    private BudgetDTO toDTO(final BudgetMonth month, final Budget budget) {
+    private BudgetDTO toDTO(final BudgetMonth month, final Budget budget,
+            final Set<UUID> accountIds) {
         final String currency = budget == null ? reportingConfig.currency() : budget.getCurrency();
         final List<Category> roots = rootExpenseCategories();
         final Map<UUID, Category> categories = categoriesRepository.findAll()
@@ -244,7 +257,7 @@ public class BudgetsServiceImpl implements BudgetsService {
                         budget == null ? null : budget.getExpectedIncome(), allocations),
                 roots.stream().map(Category::getId).toList(),
                 parents(),
-                actuals(month.startDate(), month.endDate(), currency));
+                actuals(accountIds, month.startDate(), month.endDate(), currency));
 
         final BudgetDTO dto = new BudgetDTO();
         dto.setId(budget == null ? null : budget.getId());

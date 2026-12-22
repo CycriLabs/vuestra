@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.web.accounts.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -15,6 +16,7 @@ import com.cycrilabs.vuestra.accounting.api.accounts.entity.CreateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.accounts.boundary.AccountsResource;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -23,6 +25,11 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountsResourceImpl implements AccountsResource {
+    /**
+     * The standalone resources know nothing about the user's person and organizations, so they
+     * only see accounts visible to all authenticated users; the platform uses the orchestrator.
+     */
+    private static final AccessContext ACCESS_CONTEXT = AccessContext.of(null, List.of());
     private final AccountsService controller;
 
     @Override
@@ -36,13 +43,14 @@ public class AccountsResourceImpl implements AccountsResource {
 
     @Override
     public ListDTO<AccountDTO> read(final ListRequestParamDTO listRequestParam) {
-        return controller.read(ListRequestParamMapper.toPageRequest(listRequestParam));
+        return controller.read(ListRequestParamMapper.toPageRequest(listRequestParam),
+                ACCESS_CONTEXT);
     }
 
     @Override
     public AccountDTO read(final UUID id) {
         try {
-            return controller.read(id);
+            return controller.read(id, ACCESS_CONTEXT);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

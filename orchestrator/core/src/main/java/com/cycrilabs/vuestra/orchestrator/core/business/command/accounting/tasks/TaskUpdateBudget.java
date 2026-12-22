@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.budgets.entity.InvalidBudgetExceptio
 import com.cycrilabs.vuestra.accounting.api.budgets.entity.UpdateBudgetDTO;
 import com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.access.CurrentAccessContext;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
@@ -22,6 +23,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskUpdateBudget extends ServiceTask {
     private final BudgetsService budgetsService;
+    private final CurrentAccessContext currentAccessContext;
 
     @Override
     protected void execute() {
@@ -39,7 +41,8 @@ public class TaskUpdateBudget extends ServiceTask {
         }
 
         try {
-            final BudgetDTO budget = budgetsService.update(month, payload);
+            final BudgetDTO budget = budgetsService.update(month, payload,
+                    currentAccessContext.get());
             generalVariableAccessor.setProcessResult(budget);
         } catch (final InvalidBudgetException | MissingExchangeRateException e) {
             throw new ProcessValidationError(e.getMessage());

@@ -47,7 +47,7 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         WHERE NOT EXISTS (SELECT 1 FROM Balance b WHERE b.accountId = e.accountId)""")
 @NamedQuery(name = Balance.FIND_ALL_IN_PERIOD, query = """
         SELECT b FROM Balance b
-        WHERE b.date <= :end AND (b.date >= :start OR b.date = (
+        WHERE b.accountId IN :accountIds AND b.date <= :end AND (b.date >= :start OR b.date = (
             SELECT MAX(p.date) FROM Balance p
             WHERE p.accountId = b.accountId AND p.date < :start))""")
 public class Balance extends BaseEntity {

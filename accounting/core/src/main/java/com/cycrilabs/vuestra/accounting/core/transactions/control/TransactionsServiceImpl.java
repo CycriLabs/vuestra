@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -22,6 +23,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotal
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
+import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.exchangerates.boundary.ExchangeRatesRepository;
@@ -31,6 +33,8 @@ import com.cycrilabs.vuestra.accounting.core.rules.control.RuleEvaluator;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -46,6 +50,7 @@ public class TransactionsServiceImpl implements TransactionsService {
     private final TransactionValidator validator;
     private final TransactionStatusTransitionValidator transitionValidator;
     private final TransactionsRepository repository;
+    private final AccountsRepository accountsRepository;
     private final RequestExecutionContext requestExecutionContext;
     private final AccountBalanceSync balanceSync;
     private final RuleEngine ruleEngine;
@@ -105,18 +110,24 @@ public class TransactionsServiceImpl implements TransactionsService {
     }
 
     @Override
-    public ListDTO<TransactionDTO> read(final TransactionsFilterDTO filterParams) {
-        final List<TransactionDTO> data = repository.findByFilter(filterParams)
+    public ListDTO<TransactionDTO> read(final TransactionsFilterDTO filterParams,
+            final AccessContext context) {
+        final Set<UUID> accountIds =
+                accountsRepository.findAccessibleIds(context, Permission.READ);
+        final List<TransactionDTO> data = repository.findByFilter(accountIds, filterParams)
                 .stream()
                 .map(mapper::toDTO)
                 .toList();
-        final Long dataCount = repository.countByFilter(filterParams);
+        final Long dataCount = repository.countByFilter(accountIds, filterParams);
         return new ListDTO<>(data, dataCount);
     }
 
     @Override
-    public TransactionTotalsDTO totals(final TransactionsFilterDTO filterParams) {
-        return TransactionTotalsCalculator.calculate(repository.sumByFilter(filterParams),
+    public TransactionTotalsDTO totals(final TransactionsFilterDTO filterParams,
+            final AccessContext context) {
+        return TransactionTotalsCalculator.calculate(repository.sumByFilter(
+                        accountsRepository.findAccessibleIds(context, Permission.READ),
+                        filterParams),
                 exchangeRatesRepository.loadConverter(), reportingConfig.currency());
     }
 

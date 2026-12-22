@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -29,16 +30,19 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.contr
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ReceiptAttachmentController;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.control.AccountAccess;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountTransactionsCommandServiceImpl implements AccountTransactionsCommandService {
+    private final AccountAccess accountAccess;
     private final ProcessStarter processStarter;
     private final ReceiptAttachmentController receiptAttachmentController;
 
     @Override
     public ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
             final ProcessRequestDTO<CreateTransactionDTO> request) {
+        accountAccess.requireAccount(accountId, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId)
         );
@@ -49,6 +53,7 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @Override
     public ProcessResponseDTO<TransactionDTO> update(final UUID accountId, final UUID id,
             final ProcessRequestDTO<UpdateTransactionAttributesDTO> request) {
+        accountAccess.requireEntry(accountId, id, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(AccountingProcessConstants.TRANSACTION_ID, id)
@@ -59,6 +64,8 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @Override
     public ProcessResponseDTO<TransactionDTO> discardDraftTransaction(final UUID accountId,
             final ProcessRequestDTO<DiscardDraftTransactionDTO> request) {
+        accountAccess.requireEntry(accountId, request.getData().getTransactionId(),
+                Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(AccountingProcessConstants.TRANSACTION_ID,
@@ -71,6 +78,8 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @Override
     public ProcessResponseDTO<TransactionDTO> applyDraftTransaction(final UUID accountId,
             final ProcessRequestDTO<ApplyDraftTransactionDTO> request) {
+        accountAccess.requireEntry(accountId, request.getData().getTransactionId(),
+                Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(AccountingProcessConstants.TRANSACTION_ID,
@@ -83,6 +92,7 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @Override
     public ProcessResponseDTO<TransactionDTO> createReceiptTransaction(final UUID accountId,
             final CreateReceiptTransactionProcessRequestDTO request) {
+        accountAccess.requireAccount(accountId, Permission.WRITE);
         final AttachmentDTO attachment =
                 receiptAttachmentController.uploadReceipt(
                         request.getPayload().getData().getName(),
@@ -101,6 +111,8 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @Override
     public ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
             final AttachReceiptProcessRequestDTO request) {
+        accountAccess.requireEntry(accountId,
+                request.getPayload().getData().getTransactionId(), Permission.WRITE);
         final AttachmentDTO attachment =
                 receiptAttachmentController.uploadReceipt(
                         request.getPayload().getData().getName(),

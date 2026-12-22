@@ -44,16 +44,19 @@ import com.cycrilabs.vuestra.accounting.core.entries.entity.Entry;
         SELECT DISTINCT t.accountId FROM Trade t WHERE t.security = :security""")
 @NamedQuery(name = Trade.FIND_BY_TYPE_AND_STATUS_IN_PERIOD, query = """
         SELECT t FROM Trade t JOIN FETCH t.security
-        WHERE t.type = :type AND t.status = :status AND t.date >= :start AND t.date <= :end""")
+        WHERE t.accountId IN :accountIds AND t.type = :type AND t.status = :status
+            AND t.date >= :start AND t.date <= :end""")
 @NamedQuery(name = Trade.FIND_FINAL_POSITION_TRADES, query = """
         SELECT t FROM Trade t JOIN FETCH t.security
-        WHERE t.status = :status AND t.type <> :dividend
+        WHERE t.accountId IN :accountIds AND t.status = :status AND t.type <> :dividend
         ORDER BY t.date""")
-@NamedQuery(name = Trade.FIND_EARLIEST_FINAL_DATE,
-        query = "SELECT MIN(t.date) FROM Trade t WHERE t.status = :status")
+@NamedQuery(name = Trade.FIND_EARLIEST_FINAL_DATE, query = """
+        SELECT MIN(t.date) FROM Trade t
+        WHERE t.accountId IN :accountIds AND t.status = :status""")
 @NamedQuery(name = Trade.FIND_HELD_SECURITY_IDS, query = """
         SELECT t.security.id FROM Trade t
-        WHERE t.status = :status AND t.type <> :dividend AND t.date <= :date
+        WHERE t.accountId IN :accountIds AND t.status = :status
+            AND t.type <> :dividend AND t.date <= :date
         GROUP BY t.security.id
         HAVING SUM(t.qty) > 0""")
 @Audited

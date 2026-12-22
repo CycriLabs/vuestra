@@ -34,7 +34,8 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
         WHERE t.outflowTransaction = :transaction OR t.inflowTransaction = :transaction""")
 @NamedQuery(name = Transfer.FIND_MATCH_CANDIDATES, query = """
         SELECT t FROM Transaction t
-        WHERE t.status = :status
+        WHERE t.accountId IN :accountIds
+            AND t.status = :status
             AND t.kind IN :kinds
             AND t.date >= :since
             AND NOT EXISTS (

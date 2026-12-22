@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.core.transfers.boundary;
 
 import java.text.MessageFormat;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -23,6 +25,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransfersFilterDTO;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
+import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction_;
 import com.cycrilabs.vuestra.accounting.core.transfers.control.TransferMatcher.Pair;
 import com.cycrilabs.vuestra.accounting.core.transfers.entity.RejectedTransfer;
 import com.cycrilabs.vuestra.accounting.core.transfers.entity.Transfer;
@@ -71,12 +74,16 @@ public class TransfersRepository {
         return entity;
     }
 
-    public List<Transfer> findByFilter(final TransfersFilterDTO filter) {
+    /**
+     * Finds the transfers matching the filter from or to one of the accounts.
+     */
+    public List<Transfer> findByFilter(final TransfersFilterDTO filter,
+            final Collection<UUID> accountIds) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Transfer> cq = cb.createQuery(Transfer.class);
         final Root<Transfer> root = cq.from(Transfer.class);
 
-        cq.select(root).where(createPredicates(cb, root, filter))
+        cq.select(root).where(createPredicates(cb, root, filter, accountIds))
                 .orderBy(cb.desc(root.get(Transfer_.CREATED)));
 
         final TypedQuery<Transfer> query = entityManager.createQuery(cq);
@@ -87,21 +94,29 @@ public class TransfersRepository {
         return query.getResultList();
     }
 
-    public Long countByFilter(final TransfersFilterDTO filter) {
+    public Long countByFilter(final TransfersFilterDTO filter,
+            final Collection<UUID> accountIds) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
         final Root<Transfer> root = cq.from(Transfer.class);
 
-        cq.select(cb.count(root)).where(createPredicates(cb, root, filter));
+        cq.select(cb.count(root)).where(createPredicates(cb, root, filter, accountIds));
         return entityManager.createQuery(cq).getSingleResult();
     }
 
     private static Predicate[] createPredicates(final CriteriaBuilder cb,
-            final Root<Transfer> root, final TransfersFilterDTO filter) {
+            final Root<Transfer> root, final TransfersFilterDTO filter,
+            final Collection<UUID> accountIds) {
+        final List<Predicate> predicates = new ArrayList<>();
+        predicates.add(cb.or(
+                root.get(Transfer_.outflowTransaction).get(Transaction_.ACCOUNT_ID)
+                        .in(accountIds),
+                root.get(Transfer_.inflowTransaction).get(Transaction_.ACCOUNT_ID)
+                        .in(accountIds)));
         if (Objects.nonNull(filter.getStatus()) && !filter.getStatus().isEmpty()) {
-            return new Predicate[] { root.get(Transfer_.STATUS).in(filter.getStatus()) };
+            predicates.add(root.get(Transfer_.STATUS).in(filter.getStatus()));
         }
-        return new Predicate[0];
+        return predicates.toArray(Predicate[]::new);
     }
 
     /**
@@ -116,12 +131,15 @@ public class TransfersRepository {
     }
 
     /**
-     * Finds final transactions that are not part of a transfer and may be suggested as one.
+     * Finds final transactions of the accounts that are not part of a transfer and may be
+     * suggested as one.
      *
      * @param since only transactions on or after this date; all if {@code null}
      */
-    public List<Transaction> findMatchCandidates(final LocalDate since) {
+    public List<Transaction> findMatchCandidates(final Collection<UUID> accountIds,
+            final LocalDate since) {
         return entityManager.createNamedQuery(Transfer.FIND_MATCH_CANDIDATES, Transaction.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .setParameter("kinds", MATCHABLE_KINDS)
                 .setParameter("since", since == null ? EARLIEST_DATE : since)

@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.accounting.api.rules.entity.RuleConditionDTO;
 import com.cycrilabs.vuestra.accounting.api.rules.entity.RuleDTO;
 import com.cycrilabs.vuestra.accounting.api.rules.entity.RuleOperator;
 import com.cycrilabs.vuestra.accounting.api.rules.entity.SaveRuleDTO;
+import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.categories.entity.Category;
 import com.cycrilabs.vuestra.accounting.core.merchants.entity.Merchant;
@@ -35,6 +36,8 @@ import com.cycrilabs.vuestra.accounting.core.rules.entity.RuleCondition;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.TaggableType;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -48,6 +51,7 @@ public class RulesServiceImpl implements RulesService {
     private final RulesRepository repository;
     private final RuleEngine engine;
     private final ReportsRepository reportsRepository;
+    private final AccountsRepository accountsRepository;
     private final RuleMapper mapper;
 
     @Override
@@ -90,11 +94,12 @@ public class RulesServiceImpl implements RulesService {
     }
 
     @Override
-    public RuleApplicationResultDTO apply(final UUID id, final ApplyRuleDTO payload)
-            throws DataNotFoundException {
+    public RuleApplicationResultDTO apply(final UUID id, final ApplyRuleDTO payload,
+            final AccessContext context) throws DataNotFoundException {
         final Rule rule = repository.findById(id);
         final boolean dryRun = payload != null && payload.isDryRun();
         final List<Transaction> transactions = reportsRepository.findFinalTransactions(
+                accountsRepository.findAccessibleIds(context, Permission.WRITE),
                 rule.getEffectiveDate() == null ? EARLIEST : rule.getEffectiveDate(), LATEST);
         final Map<UUID, Set<UUID>> tags = reportsRepository.findTags(
                 transactions.stream().map(Transaction::getId).toList(),

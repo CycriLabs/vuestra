@@ -11,7 +11,8 @@ import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 /**
  * Links the two transactions of money moved between two accounts: the outflow from the source
- * account and the inflow into the destination account.
+ * account and the inflow into the destination account. A transaction is missing if the current user
+ * may not read its account.
  */
 @Getter
 @Setter

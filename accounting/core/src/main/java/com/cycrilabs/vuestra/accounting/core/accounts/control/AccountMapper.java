@@ -30,14 +30,24 @@ import com.cycrilabs.vuestra.accounting.core.institutions.control.InstitutionMap
         uses = { InstitutionMapper.class },
         injectionStrategy = InjectionStrategy.CONSTRUCTOR)
 public interface AccountMapper {
+    @BeanMapping(ignoreUnmappedSourceProperties = { "ownership", "aclEntries" })
+    @Mappings(value = {
+            @Mapping(target = "ownerType", source = "entity.ownership.ownerType"),
+            @Mapping(target = "ownerId", source = "entity.ownership.ownerId"),
+            @Mapping(target = "myPermission", ignore = true),
+    })
     AccountDTO toDTO(final Account entity, final CurrentBalance current);
 
-    @BeanMapping(ignoreUnmappedSourceProperties = { "initialBalance" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "initialBalance", "organizationId",
+            "visibility", "ownerType", "ownerId", "entries" })
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "institution", source = "institutionId"),
+            @Mapping(target = "ownership", ignore = true),
+            @Mapping(target = "visibility", ignore = true),
+            @Mapping(target = "aclEntries", ignore = true),
     })
     Account fromDTO(final CreateAccountDTO dto);
 

@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.accounting.web.earnings.boundary;
 
 import static com.cycrilabs.vuestra.jax.rs.ext.MediaType.JSON_UTF8_TYPE;
 
+import java.util.List;
+
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
@@ -19,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.earnings.entity.EarningsSyncInProgre
 import com.cycrilabs.vuestra.accounting.api.earnings.entity.SyncEarningsDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.earnings.boundary.EarningsResource;
 import com.cycrilabs.vuestra.accounting.client.rest.earnings.entity.EarningsCalendarParamDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
@@ -26,13 +29,18 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 @RequiredArgsConstructor
 @RequestScoped
 public class EarningsResourceImpl implements EarningsResource {
+    /**
+     * The standalone resources know nothing about the user's person and organizations, so they
+     * only see accounts visible to all authenticated users; the platform uses the orchestrator.
+     */
+    private static final AccessContext ACCESS_CONTEXT = AccessContext.of(null, List.of());
     private final EarningsService service;
     private final EarningsSyncService sync;
 
     @Override
     public EarningsCalendarDTO calendar(final EarningsCalendarParamDTO params) {
         try {
-            return service.calendar(params.toFilter());
+            return service.calendar(params.toFilter(), ACCESS_CONTEXT);
         } catch (final IllegalArgumentException e) {
             throw new BadRequestException(e.getMessage());
         }

@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
@@ -29,6 +30,7 @@ import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthPointDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportInterval;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportTotalDTO;
+import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
 import com.cycrilabs.vuestra.accounting.core.accounts.entity.Account;
 import com.cycrilabs.vuestra.accounting.core.balances.entity.Balance;
 import com.cycrilabs.vuestra.accounting.core.categories.boundary.CategoriesRepository;
@@ -43,6 +45,8 @@ import com.cycrilabs.vuestra.accounting.core.reporting.control.NetWorthCalculato
 import com.cycrilabs.vuestra.accounting.core.reporting.entity.Classification;
 import com.cycrilabs.vuestra.accounting.core.tags.boundary.TagsRepository;
 import com.cycrilabs.vuestra.accounting.core.tags.entity.Tag;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 
 @RequiredArgsConstructor
 @Transactional
@@ -56,6 +60,7 @@ public class ReportsServiceImpl implements ReportsService {
 
     private final IncomeStatementBuilder incomeStatementBuilder;
     private final ReportsRepository repository;
+    private final AccountsRepository accountsRepository;
     private final ExchangeRatesRepository exchangeRatesRepository;
     private final CategoriesRepository categoriesRepository;
     private final MerchantsRepository merchantsRepository;
@@ -64,12 +69,14 @@ public class ReportsServiceImpl implements ReportsService {
     private final DividendReportBuilder dividendReportBuilder;
 
     @Override
-    public IncomeStatementDTO incomeStatement(final ReportFilterDTO filter) {
+    public IncomeStatementDTO incomeStatement(final ReportFilterDTO filter,
+            final AccessContext context) {
+        final Set<UUID> accountIds = readable(context);
         final String currency = currencyOf(filter);
-        final Result result = incomeStatementBuilder.build(filter.getStartDate(),
+        final Result result = incomeStatementBuilder.build(accountIds, filter.getStartDate(),
                 filter.getEndDate(), currency, Classification::includedInReports);
 
-        final Map<UUID, String> accounts = repository.findAllAccounts()
+        final Map<UUID, String> accounts = repository.findAccounts(accountIds)
                 .stream()
                 .collect(Collectors.toMap(Account::getId, Account::getName));
         final Map<UUID, String> merchants = merchantsRepository.findAll()
@@ -96,18 +103,19 @@ public class ReportsServiceImpl implements ReportsService {
     }
 
     @Override
-    public NetWorthDTO netWorth(final NetWorthFilterDTO filter) {
+    public NetWorthDTO netWorth(final NetWorthFilterDTO filter, final AccessContext context) {
+        final Set<UUID> accountIds = readable(context);
         final String currency = currencyOf(filter);
         final ReportInterval interval =
                 filter.getInterval() == null ? ReportInterval.MONTH : filter.getInterval();
 
         final Map<UUID, TreeMap<LocalDate, BigDecimal>> balances = new LinkedHashMap<>();
-        for (final Balance balance : repository.findBalances(filter.getStartDate(),
-                filter.getEndDate())) {
+        for (final Balance balance : repository.findBalances(accountIds,
+                filter.getStartDate(), filter.getEndDate())) {
             balances.computeIfAbsent(balance.getAccountId(), id -> new TreeMap<>())
                     .put(balance.getDate(), balance.getBalance());
         }
-        final List<AccountBalances> accounts = repository.findAllAccounts()
+        final List<AccountBalances> accounts = repository.findAccounts(accountIds)
                 .stream()
                 .map(account -> new AccountBalances(account.getType().classification(),
                         account.getCurrency(),
@@ -134,11 +142,16 @@ public class ReportsServiceImpl implements ReportsService {
     }
 
     @Override
-    public DividendReportDTO dividends(final DividendReportFilterDTO filter) {
+    public DividendReportDTO dividends(final DividendReportFilterDTO filter,
+            final AccessContext context) {
         final int year = filter.getYear() == null ? Year.now().getValue() : filter.getYear();
         final String currency =
                 filter.getCurrency() == null ? config.currency() : filter.getCurrency();
-        return dividendReportBuilder.build(year, currency);
+        return dividendReportBuilder.build(readable(context), year, currency);
+    }
+
+    private Set<UUID> readable(final AccessContext context) {
+        return accountsRepository.findAccessibleIds(context, Permission.READ);
     }
 
     private String currencyOf(final ReportFilterDTO filter) {

@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.reporting.control;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -38,8 +39,9 @@ public class IncomeStatementBuilder {
     private final ExchangeRatesRepository exchangeRatesRepository;
 
     /**
-     * Sums the income and expenses of the period.
+     * Sums the income and expenses of the accounts in the period.
      *
+     * @param accountIds the accounts to count
      * @param start the first day of the period
      * @param end the last day of the period
      * @param currency the currency of the result
@@ -47,11 +49,13 @@ public class IncomeStatementBuilder {
      *                {@link Classification#includedInReports()} or
      *                {@link Classification#includedInBudget()}
      */
-    public Result build(final LocalDate start, final LocalDate end, final String currency,
+    public Result build(final Collection<UUID> accountIds, final LocalDate start,
+            final LocalDate end, final String currency,
             final Predicate<Classification> counted) {
         final CurrencyConverter converter = exchangeRatesRepository.loadConverter();
         final List<Transaction> transactions = new ArrayList<>();
-        for (final Transaction transaction : repository.findFinalTransactions(start, end)) {
+        for (final Transaction transaction : repository.findFinalTransactions(accountIds, start,
+                end)) {
             if (counted.test(FinancialClassification.classify(transaction))) {
                 transactions.add(transaction);
             }
@@ -64,17 +68,17 @@ public class IncomeStatementBuilder {
                 .map(transaction -> toEntry(transaction, converter, currency,
                         tags.getOrDefault(transaction.getId(), Set.of())))
                 .toList());
-        entries.addAll(dividends(start, end, currency, counted, converter));
+        entries.addAll(dividends(accountIds, start, end, currency, counted, converter));
         return IncomeStatementCalculator.calculate(entries);
     }
 
     /**
      * Dividends are uncategorized income of their investment account.
      */
-    private List<StatementEntry> dividends(final LocalDate start, final LocalDate end,
-            final String currency, final Predicate<Classification> counted,
-            final CurrencyConverter converter) {
-        final List<Trade> dividends = repository.findFinalDividends(start, end)
+    private List<StatementEntry> dividends(final Collection<UUID> accountIds,
+            final LocalDate start, final LocalDate end, final String currency,
+            final Predicate<Classification> counted, final CurrencyConverter converter) {
+        final List<Trade> dividends = repository.findFinalDividends(accountIds, start, end)
                 .stream()
                 .filter(dividend -> counted.test(FinancialClassification.classify(dividend)))
                 .toList();

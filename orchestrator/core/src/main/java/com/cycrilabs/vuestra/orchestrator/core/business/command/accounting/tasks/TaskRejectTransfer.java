@@ -9,6 +9,7 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.transfers.boundary.TransfersService;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -27,7 +28,7 @@ public class TaskRejectTransfer extends ServiceTask {
 
         try {
             if (validateOnly) {
-                transfersService.read(id);
+                transfersService.read(id, AccessContext.system());
             } else {
                 transfersService.reject(id);
             }
