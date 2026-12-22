@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.accounting.core.budgets.boundary;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -44,6 +46,17 @@ public class BudgetsRepository {
     public Optional<LocalDate> findEarliestEntryDate() {
         return Optional.ofNullable(entityManager.createNamedQuery(Entry.FIND_EARLIEST_FINAL_DATE,
                         LocalDate.class)
+                .setParameter("status", TransactionStatus.FINAL)
+                .getSingleResult());
+    }
+
+    /**
+     * Finds the date of the earliest final entry of the given accounts.
+     */
+    public Optional<LocalDate> findEarliestEntryDate(final Collection<UUID> accountIds) {
+        return Optional.ofNullable(entityManager.createNamedQuery(
+                        Entry.FIND_EARLIEST_FINAL_DATE_OF_ACCOUNTS, LocalDate.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .getSingleResult());
     }

@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.accounting.web.transfers.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -20,6 +21,7 @@ import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransferDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransfersFilterDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transfers.boundary.TransfersResource;
 import com.cycrilabs.vuestra.accounting.client.rest.transfers.entity.TransfersFilterParamDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -27,6 +29,11 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class TransfersResourceImpl implements TransfersResource {
+    /**
+     * The standalone resources know nothing about the user's person and organizations, so they
+     * only see accounts visible to all authenticated users; the platform uses the orchestrator.
+     */
+    private static final AccessContext ACCESS_CONTEXT = AccessContext.of(null, List.of());
     private final TransfersService controller;
 
     @Override
@@ -53,7 +60,7 @@ public class TransfersResourceImpl implements TransfersResource {
 
     @Override
     public ListDTO<TransferDTO> match(final MatchTransfersDTO payload) {
-        return controller.match(payload);
+        return controller.match(payload, ACCESS_CONTEXT);
     }
 
     @Override
@@ -83,13 +90,13 @@ public class TransfersResourceImpl implements TransfersResource {
         return controller.read(
                 ListRequestParamMapper.apply(TransfersFilterDTO.builder(), filterParams)
                         .status(filterParams.getStatus())
-                        .build());
+                        .build(), ACCESS_CONTEXT);
     }
 
     @Override
     public TransferDTO read(final UUID id) {
         try {
-            return controller.read(id);
+            return controller.read(id, ACCESS_CONTEXT);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

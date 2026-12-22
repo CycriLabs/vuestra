@@ -6,11 +6,15 @@ import com.cycrilabs.vuestra.accounting.api.reports.entity.IncomeStatementDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.NetWorthFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.reports.entity.ReportFilterDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 
+/**
+ * Reports over the accounts the context may read.
+ */
 public interface ReportsService {
-    IncomeStatementDTO incomeStatement(ReportFilterDTO filter);
+    IncomeStatementDTO incomeStatement(ReportFilterDTO filter, AccessContext context);
 
-    NetWorthDTO netWorth(NetWorthFilterDTO filter);
+    NetWorthDTO netWorth(NetWorthFilterDTO filter, AccessContext context);
 
     /**
      * Dividends of a year per month: received dividends and the forecast from the held
@@ -19,5 +23,5 @@ public interface ReportsService {
      * @throws com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException
      *         if an amount cannot be converted to the currency of the report
      */
-    DividendReportDTO dividends(DividendReportFilterDTO filter);
+    DividendReportDTO dividends(DividendReportFilterDTO filter, AccessContext context);
 }

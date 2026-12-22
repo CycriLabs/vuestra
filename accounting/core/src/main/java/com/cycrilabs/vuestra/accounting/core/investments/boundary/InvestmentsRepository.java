@@ -196,10 +196,12 @@ public class InvestmentsRepository {
 
     /**
      * The securities held at the end of the day: those with a positive quantity summed over the
-     * final trades of all investment accounts.
+     * final trades of the accounts.
      */
-    public List<UUID> findHeldSecurityIds(final LocalDate date) {
+    public List<UUID> findHeldSecurityIds(final Collection<UUID> accountIds,
+            final LocalDate date) {
         return entityManager.createNamedQuery(Trade.FIND_HELD_SECURITY_IDS, UUID.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .setParameter("dividend", TradeType.DIVIDEND)
                 .setParameter("date", date)

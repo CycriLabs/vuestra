@@ -40,7 +40,8 @@ import com.cycrilabs.vuestra.accounting.core.merchants.entity.Merchant;
 @PrimaryKeyJoinColumn(foreignKey = @ForeignKey(name = "fk_transactions_entry"))
 @NamedQuery(name = Transaction.FIND_BY_STATUS_IN_PERIOD, query = """
         SELECT DISTINCT t FROM Transaction t LEFT JOIN FETCH t.items
-        WHERE t.status = :status AND t.date >= :start AND t.date <= :end""")
+        WHERE t.accountId IN :accountIds AND t.status = :status
+            AND t.date >= :start AND t.date <= :end""")
 @Audited
 public class Transaction extends Entry {
     public static final String FIND_BY_STATUS_IN_PERIOD = "Transaction.findByStatusInPeriod";

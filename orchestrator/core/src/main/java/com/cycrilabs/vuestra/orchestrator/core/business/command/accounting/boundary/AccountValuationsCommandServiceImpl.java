@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.accounting.api.valuations.entity.ReconcileAccountDT
 import com.cycrilabs.vuestra.accounting.api.valuations.entity.ReconciliationDTO;
 import com.cycrilabs.vuestra.accounting.api.valuations.entity.UpdateValuationDTO;
 import com.cycrilabs.vuestra.accounting.api.valuations.entity.ValuationDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.EmptyDataDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
@@ -23,15 +24,18 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.contr
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ReconcileAccountProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.UpdateValuationProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.control.AccountAccess;
 
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountValuationsCommandServiceImpl implements AccountValuationsCommandService {
+    private final AccountAccess accountAccess;
     private final ProcessStarter processStarter;
 
     @Override
     public ProcessResponseDTO<ValuationDTO> create(final UUID accountId,
             final ProcessRequestDTO<CreateValuationDTO> request) {
+        accountAccess.requireAccount(accountId, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId)
         );
@@ -41,6 +45,7 @@ public class AccountValuationsCommandServiceImpl implements AccountValuationsCom
     @Override
     public ProcessResponseDTO<Void> update(final UUID accountId, final UUID id,
             final ProcessRequestDTO<UpdateValuationDTO> request) {
+        accountAccess.requireEntry(accountId, id, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(ProcessConstants.ENTITY_ID, id)
@@ -51,6 +56,7 @@ public class AccountValuationsCommandServiceImpl implements AccountValuationsCom
     @Override
     public ProcessResponseDTO<Void> delete(final UUID accountId, final UUID id,
             final ProcessRequestDTO<EmptyDataDTO> request) {
+        accountAccess.requireEntry(accountId, id, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(ProcessConstants.ENTITY_ID, id)
@@ -61,6 +67,7 @@ public class AccountValuationsCommandServiceImpl implements AccountValuationsCom
     @Override
     public ProcessResponseDTO<ReconciliationDTO> reconcile(final UUID accountId,
             final ProcessRequestDTO<ReconcileAccountDTO> request) {
+        accountAccess.requireAccount(accountId, Permission.WRITE);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId)
         );

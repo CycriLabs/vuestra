@@ -8,19 +8,24 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 public interface TransactionsService {
-    ListDTO<TransactionDTO> read(TransactionsFilterDTO filterParams);
+    /**
+     * The transactions matching the filter of all accounts the context may read.
+     */
+    ListDTO<TransactionDTO> read(TransactionsFilterDTO filterParams, AccessContext context);
 
     /**
-     * Debit and credit of all transactions matching the filter in the reporting currency.
+     * Debit and credit of the transactions matching the filter of all accounts the context may
+     * read, in the reporting currency.
      *
      * @throws com.cycrilabs.vuestra.accounting.api.exchangerates.entity.MissingExchangeRateException
      *         if a transaction cannot be converted into the reporting currency
      */
-    TransactionTotalsDTO totals(TransactionsFilterDTO filterParams);
+    TransactionTotalsDTO totals(TransactionsFilterDTO filterParams, AccessContext context);
 
     TransactionDTO create(UUID accountId, CreateTransactionDTO payload) throws
             DataNotFoundException;

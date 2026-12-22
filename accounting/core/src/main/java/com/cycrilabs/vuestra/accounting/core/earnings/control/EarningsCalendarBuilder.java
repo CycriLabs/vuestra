@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.accounting.core.earnings.control;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -53,7 +54,8 @@ public class EarningsCalendarBuilder {
     /**
      * @throws IllegalArgumentException if the period ends before it starts
      */
-    public EarningsCalendarDTO build(final EarningsCalendarFilterDTO filter) {
+    public EarningsCalendarDTO build(final EarningsCalendarFilterDTO filter,
+            final Collection<UUID> accountIds) {
         final LocalDate today = LocalDate.now(clock);
         final LocalDate from = filter.getFrom() == null
                                ? today.minusMonths(DEFAULT_MONTHS)
@@ -72,7 +74,8 @@ public class EarningsCalendarBuilder {
                 .stream()
                 .map(entry -> entry.getSecurity().getId())
                 .collect(Collectors.toSet());
-        final Set<UUID> owned = new HashSet<>(investmentsRepository.findHeldSecurityIds(today));
+        final Set<UUID> owned = new HashSet<>(
+                investmentsRepository.findHeldSecurityIds(accountIds, today));
         final Set<UUID> selected = EarningsCalendarCalculator.select(scope, watched, owned);
         return EarningsCalendarCalculator.calculate(EarningsCalendarCalculator.Input.builder()
                 .from(from)

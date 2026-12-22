@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.AccountsQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.control.AccountAccess;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -16,15 +17,16 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequiredArgsConstructor
 @RequestScoped
 public class AccountsQueryServiceImpl implements AccountsQueryService {
+    private final AccountAccess accountAccess;
     private final AccountsService service;
 
     @Override
     public ListDTO<AccountDTO> read(final PageRequestDTO listRequestParamDTO) {
-        return service.read(listRequestParamDTO);
+        return service.read(listRequestParamDTO, accountAccess.context());
     }
 
     @Override
     public AccountDTO read(final UUID id) throws DataNotFoundException {
-        return service.read(id);
+        return service.read(id, accountAccess.context());
     }
 }

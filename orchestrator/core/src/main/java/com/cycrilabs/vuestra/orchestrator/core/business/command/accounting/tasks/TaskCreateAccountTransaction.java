@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -45,7 +46,7 @@ public class TaskCreateAccountTransaction extends ServiceTask {
             }
 
             try {
-                final AccountDTO account = accountsService.read(accountId);
+                final AccountDTO account = accountsService.read(accountId, AccessContext.system());
                 assert account != null : "Account not found but no exception thrown by service";
             } catch (final NotFoundException e) {
                 throw new ProcessValidationError(

@@ -10,6 +10,9 @@ import lombok.Setter;
 import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetClass;
 import com.cycrilabs.vuestra.accounting.api.shared.entity.AssetSubClass;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.acl.ext.entity.PrincipalType;
+import com.cycrilabs.vuestra.acl.ext.entity.Visibility;
 import com.cycrilabs.vuestra.service.api.common.BaseDTO;
 
 @Getter
@@ -69,6 +72,16 @@ public class AccountDTO extends BaseDTO {
      * Details of a {@link AccountType#VEHICLE} account.
      */
     private VehicleDetailsDTO vehicle;
+    private PrincipalType ownerType;
+    /**
+     * Person or organization that owns the account; missing for accounts without owner.
+     */
+    private UUID ownerId;
+    private Visibility visibility;
+    /**
+     * The effective permission of the current user on the account.
+     */
+    private Permission myPermission;
 
     /**
      * Derived from the {@link #type}.

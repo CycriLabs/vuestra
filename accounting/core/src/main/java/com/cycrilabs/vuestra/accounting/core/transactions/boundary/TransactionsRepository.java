@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -125,13 +126,13 @@ public class TransactionsRepository {
         return entity;
     }
 
-    public List<Transaction> findByFilter(final UUID accountId,
+    public List<Transaction> findByFilter(final Collection<UUID> accountIds,
             final TransactionsFilterDTO filterParams) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Transaction> cq = cb.createQuery(Transaction.class);
         final Root<Transaction> root = cq.from(Transaction.class);
 
-        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, accountId);
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, accountIds);
 
         cq.select(root).where(predicates.toArray(Predicate[]::new))
                 .orderBy(createOrderByClauses(cb, root, filterParams));
@@ -147,13 +148,14 @@ public class TransactionsRepository {
         return query.getResultList();
     }
 
-    public Long countByFilter(final UUID accountId, final TransactionsFilterDTO filterParams) {
+    public Long countByFilter(final Collection<UUID> accountIds,
+            final TransactionsFilterDTO filterParams) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
 
         final CriteriaQuery<Long> query = cb.createQuery(Long.class);
         final Root<Transaction> root = query.from(Transaction.class);
 
-        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, accountId);
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, accountIds);
 
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
@@ -161,15 +163,16 @@ public class TransactionsRepository {
     }
 
     /**
-     * Sums the negative and positive amounts of all transactions matching the filter per currency
-     * and day; paging and sorting are ignored.
+     * Sums the negative and positive amounts of all transactions of the accounts matching the
+     * filter per currency and day; paging and sorting are ignored.
      */
-    public List<DailySum> sumByFilter(final TransactionsFilterDTO filterParams) {
+    public List<DailySum> sumByFilter(final Collection<UUID> accountIds,
+            final TransactionsFilterDTO filterParams) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Tuple> query = cb.createTupleQuery();
         final Root<Transaction> root = query.from(Transaction.class);
 
-        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, null);
+        final Set<Predicate> predicates = createPredicates(cb, root, filterParams, accountIds);
         final Expression<BigDecimal> amount = root.get(Entry_.amount);
         final Expression<BigDecimal> zero = cb.literal(BigDecimal.ZERO);
         final Expression<String> currency = root.get(Entry_.currency);
@@ -193,20 +196,19 @@ public class TransactionsRepository {
                 .toList();
     }
 
-    public List<Transaction> findByFilter(final TransactionsFilterDTO filterParams) {
-        return findByFilter(null, filterParams);
+    public List<Transaction> findByFilter(final UUID accountId,
+            final TransactionsFilterDTO filterParams) {
+        return findByFilter(Set.of(accountId), filterParams);
     }
 
-    public Long countByFilter(final TransactionsFilterDTO filterParams) {
-        return countByFilter(null, filterParams);
+    public Long countByFilter(final UUID accountId, final TransactionsFilterDTO filterParams) {
+        return countByFilter(Set.of(accountId), filterParams);
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb, final Root<Transaction> root,
-            final TransactionsFilterDTO filterParams, final UUID accountId) {
+            final TransactionsFilterDTO filterParams, final Collection<UUID> accountIds) {
         final Set<Predicate> predicates = new HashSet<>();
-        if (Objects.nonNull(accountId)) {
-            predicates.add(cb.equal(root.get(Transaction_.ACCOUNT_ID), accountId));
-        }
+        predicates.add(root.get(Transaction_.ACCOUNT_ID).in(accountIds));
         if (Objects.nonNull(filterParams.getDescription()) && !filterParams.getDescription()
                 .isBlank()) {
             predicates.add(cb.like(cb.lower(root.get(Transaction_.NAME)),

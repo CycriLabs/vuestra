@@ -1,0 +1,53 @@
+package com.cycrilabs.vuestra.accounting.api.access.boundary;
+
+import java.util.UUID;
+
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+
+/**
+ * Checks the access to accounts and to the data of accounts. Balances, entries (transactions,
+ * trades and valuations) with their tags, and transfers have no access control of their own:
+ * reading them requires {@link Permission#READ} on their account, changing them
+ * {@link Permission#WRITE}.
+ * <p>
+ * Each method throws a {@link DataNotFoundException} if the user may not even read the account,
+ * and an {@link AccessDeniedException} if the user may read it but lacks the required permission.
+ */
+public interface AccountAccessService {
+    /**
+     * Require a permission on the account.
+     *
+     * @return the effective permission
+     */
+    Permission requireAccount(UUID accountId, AccessContext context, Permission required)
+            throws DataNotFoundException;
+
+    /**
+     * Require a permission on the account of the entry, i.e. of a transaction, a trade or a
+     * valuation.
+     *
+     * @return the effective permission
+     */
+    Permission requireEntry(UUID entryId, AccessContext context, Permission required)
+            throws DataNotFoundException;
+
+    /**
+     * Require a permission on the account of the entry, which has to be the given account.
+     *
+     * @return the effective permission
+     */
+    Permission requireEntry(UUID accountId, UUID entryId, AccessContext context,
+            Permission required) throws DataNotFoundException;
+
+    /**
+     * Require a permission on the transfer. It can be read by everybody who may read one of its
+     * two accounts; changing it requires the permission on both.
+     *
+     * @return the effective permission
+     */
+    Permission requireTransfer(UUID transferId, AccessContext context, Permission required)
+            throws DataNotFoundException;
+}

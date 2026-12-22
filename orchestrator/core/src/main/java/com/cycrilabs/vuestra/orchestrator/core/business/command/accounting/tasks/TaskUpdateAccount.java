@@ -14,6 +14,7 @@ import com.cycrilabs.vuestra.accounting.api.accounts.entity.AccountDTO;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.InvalidAccountException;
 import com.cycrilabs.vuestra.accounting.api.accounts.entity.UpdateAccountDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -40,7 +41,7 @@ public class TaskUpdateAccount extends ServiceTask {
             }
 
             try {
-                final AccountDTO account = accountsService.read(id);
+                final AccountDTO account = accountsService.read(id, AccessContext.system());
             } catch (final Exception e) {
                 throw new ProcessValidationError(
                         MessageFormat.format("Account with ID \"{0}\" not found.", id));

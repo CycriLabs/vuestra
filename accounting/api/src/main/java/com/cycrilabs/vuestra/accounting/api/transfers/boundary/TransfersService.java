@@ -8,6 +8,7 @@ import com.cycrilabs.vuestra.accounting.api.transfers.entity.LinkTransferDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.MatchTransfersDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransferDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransfersFilterDTO;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -32,13 +33,23 @@ public interface TransfersService {
 
     /**
      * Suggests pending transfers for unlinked transactions that look like the two sides of a
-     * transfer.
+     * transfer, among the accounts the context may change.
      *
      * @return the created pending transfers
      */
-    ListDTO<TransferDTO> match(MatchTransfersDTO payload);
+    ListDTO<TransferDTO> match(MatchTransfersDTO payload, AccessContext context);
 
-    ListDTO<TransferDTO> read(TransfersFilterDTO filter);
+    /**
+     * The transfers with at least one account the context may read; the transaction of an account
+     * it may not read is missing.
+     */
+    ListDTO<TransferDTO> read(TransfersFilterDTO filter, AccessContext context);
 
-    TransferDTO read(UUID id) throws DataNotFoundException;
+    /**
+     * The transfer; the transaction of an account the context may not read is missing.
+     *
+     * @throws DataNotFoundException
+     *         if it does not exist or the context may read neither account
+     */
+    TransferDTO read(UUID id, AccessContext context) throws DataNotFoundException;
 }

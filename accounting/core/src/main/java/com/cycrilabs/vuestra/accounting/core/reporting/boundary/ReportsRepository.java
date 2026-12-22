@@ -35,11 +35,13 @@ public class ReportsRepository {
     EntityManager entityManager;
 
     /**
-     * Finds the final transactions of the period including their items.
+     * Finds the final transactions of the accounts in the period including their items.
      */
-    public List<Transaction> findFinalTransactions(final LocalDate start, final LocalDate end) {
+    public List<Transaction> findFinalTransactions(final Collection<UUID> accountIds,
+            final LocalDate start, final LocalDate end) {
         return entityManager.createNamedQuery(Transaction.FIND_BY_STATUS_IN_PERIOD,
                         Transaction.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .setParameter("start", start)
                 .setParameter("end", end)
@@ -47,11 +49,13 @@ public class ReportsRepository {
     }
 
     /**
-     * Finds the final dividends of the period.
+     * Finds the final dividends of the accounts in the period.
      */
-    public List<Trade> findFinalDividends(final LocalDate start, final LocalDate end) {
+    public List<Trade> findFinalDividends(final Collection<UUID> accountIds,
+            final LocalDate start, final LocalDate end) {
         return entityManager.createNamedQuery(Trade.FIND_BY_TYPE_AND_STATUS_IN_PERIOD,
                         Trade.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("type", TradeType.DIVIDEND)
                 .setParameter("status", TransactionStatus.FINAL)
                 .setParameter("start", start)
@@ -60,22 +64,25 @@ public class ReportsRepository {
     }
 
     /**
-     * Finds the final buys and sells of all investment accounts in chronological order.
+     * Finds the final buys and sells of the accounts in chronological order.
      */
-    public List<Trade> findFinalPositionTrades() {
+    public List<Trade> findFinalPositionTrades(final Collection<UUID> accountIds) {
         return entityManager.createNamedQuery(Trade.FIND_FINAL_POSITION_TRADES, Trade.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .setParameter("dividend", TradeType.DIVIDEND)
                 .getResultList();
     }
 
     /**
-     * The date of the first final trade, i.e. the first holding or dividend, of any investment
-     * account; empty without trades.
+     * The date of the first final trade, i.e. the first holding or dividend, of the accounts;
+     * empty without trades.
      */
-    public Optional<LocalDate> findEarliestFinalTradeDate() {
+    public Optional<LocalDate> findEarliestFinalTradeDate(
+            final Collection<UUID> accountIds) {
         return Optional.ofNullable(entityManager.createNamedQuery(Trade.FIND_EARLIEST_FINAL_DATE,
                         LocalDate.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("status", TransactionStatus.FINAL)
                 .getSingleResult());
     }
@@ -101,16 +108,20 @@ public class ReportsRepository {
         return tags;
     }
 
-    public List<Account> findAllAccounts() {
-        return entityManager.createNamedQuery(Account.FIND_ALL, Account.class).getResultList();
+    public List<Account> findAccounts(final Collection<UUID> accountIds) {
+        return entityManager.createNamedQuery(Account.FIND_BY_IDS, Account.class)
+                .setParameter("ids", accountIds)
+                .getResultList();
     }
 
     /**
-     * Finds the balances of all accounts in the period plus the last balance of each account
+     * Finds the balances of the accounts in the period plus the last balance of each account
      * before the period.
      */
-    public List<Balance> findBalances(final LocalDate start, final LocalDate end) {
+    public List<Balance> findBalances(final Collection<UUID> accountIds,
+            final LocalDate start, final LocalDate end) {
         return entityManager.createNamedQuery(Balance.FIND_ALL_IN_PERIOD, Balance.class)
+                .setParameter("accountIds", accountIds)
                 .setParameter("start", start)
                 .setParameter("end", end)
                 .getResultList();

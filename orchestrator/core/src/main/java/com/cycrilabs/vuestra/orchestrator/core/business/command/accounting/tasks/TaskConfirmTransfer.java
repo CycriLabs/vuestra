@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.transfers.entity.ConfirmTransferDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.InvalidTransferException;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransferDTO;
 import com.cycrilabs.vuestra.accounting.api.transfers.entity.TransferStatus;
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
@@ -33,7 +34,7 @@ public class TaskConfirmTransfer extends ServiceTask {
 
         try {
             if (validateOnly) {
-                final TransferDTO transfer = transfersService.read(id);
+                final TransferDTO transfer = transfersService.read(id, AccessContext.system());
                 if (transfer.getStatus() != TransferStatus.PENDING) {
                     throw new ProcessValidationError(MessageFormat.format(
                             "Transfer with ID \"{0}\" is not pending.", id));
