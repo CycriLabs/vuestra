@@ -1,7 +1,6 @@
 package com.cycrilabs.vuestra.batch.processing.api.schedules.entity;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -49,6 +48,6 @@ public class BatchScheduleDTO {
      * Newest execution started by the schedule, also by "execute now".
      */
     private BatchExecutionDTO lastExecution;
-    private LocalDateTime created;
-    private LocalDateTime updated;
+    private Instant created;
+    private Instant updated;
 }

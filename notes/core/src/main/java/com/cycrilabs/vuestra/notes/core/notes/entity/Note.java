@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.core.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -60,7 +60,7 @@ public class Note extends BaseEntity {
      */
     @Column(columnDefinition = "text")
     private String plainText;
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
 
     @BatchSize(size = 100)
     @ElementCollection

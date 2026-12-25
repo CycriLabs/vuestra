@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.timelogs.core.logs.control;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -37,7 +37,7 @@ public class TimeLogSummaryServiceImpl implements TimeLogSummaryService {
      */
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByUser(final String userId,
-            final LocalDateTime startDate, final LocalDateTime endDate) {
+            final Instant startDate, final Instant endDate) {
         final TimeLogRequestDTO params = TimeLogRequestDTO.builder()
                 .userId(userId)
                 .startTime(startDate)
@@ -69,8 +69,8 @@ public class TimeLogSummaryServiceImpl implements TimeLogSummaryService {
      */
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByEntity(final String businessIdentifier,
-            final String businessType, final String businessModule, final LocalDateTime startDate,
-            final LocalDateTime endDate) {
+            final String businessType, final String businessModule, final Instant startDate,
+            final Instant endDate) {
         final TimeLogRequestDTO params = TimeLogRequestDTO.builder()
                 .businessType(businessType)
                 .businessIdentifier(businessIdentifier)
@@ -128,7 +128,7 @@ public class TimeLogSummaryServiceImpl implements TimeLogSummaryService {
      */
     private TimeLogSummaryDTO createSummary(final List<TimeLogDTO> timeLogs, final String userId,
             final String businessIdentifier, final String businessType, final String businessModule,
-            final LocalDateTime startTime, final LocalDateTime endTime) {
+            final Instant startTime, final Instant endTime) {
         final long totalMinutes = timeLogs.stream()
                 .filter(this::hasValidTimeRange)
                 .mapToLong(this::calculateDurationMinutes)

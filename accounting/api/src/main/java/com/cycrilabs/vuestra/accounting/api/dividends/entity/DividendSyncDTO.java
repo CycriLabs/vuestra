@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.dividends.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,8 +27,8 @@ public class DividendSyncDTO {
      * Whether securities whose dividends were synchronized recently were synchronized again.
      */
     private boolean force;
-    private LocalDateTime startedAt;
-    private LocalDateTime finishedAt;
+    private Instant startedAt;
+    private Instant finishedAt;
     /**
      * Number of selected securities: those held in an investment account.
      */
@@ -58,7 +58,7 @@ public class DividendSyncDTO {
      * Latest time the dividends of any security were synchronized successfully, this run
      * included; {@code null} if never.
      */
-    private LocalDateTime lastSuccessAt;
+    private Instant lastSuccessAt;
     /**
      * Reason the run was stopped or failed as a whole; {@code null} otherwise.
      */

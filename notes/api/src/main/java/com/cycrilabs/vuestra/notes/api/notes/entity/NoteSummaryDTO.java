@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.api.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -26,7 +26,7 @@ public class NoteSummaryDTO extends BaseDTO {
     private UUID notebookId;
     private boolean pinned;
     private List<String> tags = new ArrayList<>();
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
     private String businessModule;
     private String businessType;
     private String businessIdentifier;
@@ -38,5 +38,5 @@ public class NoteSummaryDTO extends BaseDTO {
     /**
      * Last time the current user visited the note, if ever.
      */
-    private LocalDateTime lastVisited;
+    private Instant lastVisited;
 }

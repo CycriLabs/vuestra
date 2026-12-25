@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -28,5 +28,5 @@ public class AttachmentVersionDTO {
     /**
      * Time the content of this version was uploaded.
      */
-    private LocalDateTime created;
+    private Instant created;
 }

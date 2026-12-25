@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.query.timelogs.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogSummaryDTO;
@@ -14,7 +14,7 @@ public interface TimeLogsSummaryQueryService {
      * @param endTime   filter by end time (to)
      * @return list of time log summaries
      */
-    ListDTO<TimeLogSummaryDTO> getSummaryByUser(String userId, LocalDateTime startTime, LocalDateTime endTime);
+    ListDTO<TimeLogSummaryDTO> getSummaryByUser(String userId, Instant startTime, Instant endTime);
 
     /**
      * Get time log summary by business entity.
@@ -30,8 +30,8 @@ public interface TimeLogsSummaryQueryService {
             String businessIdentifier,
             String businessType,
             String businessModule,
-            LocalDateTime startTime,
-            LocalDateTime endTime
+            Instant startTime,
+            Instant endTime
     );
 
     /**
@@ -41,5 +41,5 @@ public interface TimeLogsSummaryQueryService {
      * @param endTime   filter by end time (to)
      * @return list of time log summaries
      */
-    ListDTO<TimeLogSummaryDTO> getMySummary(LocalDateTime startTime, LocalDateTime endTime);
+    ListDTO<TimeLogSummaryDTO> getMySummary(Instant startTime, Instant endTime);
 }

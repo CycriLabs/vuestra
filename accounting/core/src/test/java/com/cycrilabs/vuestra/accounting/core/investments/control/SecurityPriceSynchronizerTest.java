@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.tuple;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -47,7 +46,7 @@ import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableExcep
 class SecurityPriceSynchronizerTest {
     private static final LocalDate DAY = LocalDate.of(2026, 10, 16);
     private static final Instant CLOSE = Instant.parse("2026-10-16T15:30:00Z");
-    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 18, 0);
+    private static final Instant STARTED = Instant.parse("2026-10-16T18:00:00Z");
     private static final MarketDataMapper MAPPER = new MarketDataMapperImpl();
 
     private final FakeProvider provider = new FakeProvider();

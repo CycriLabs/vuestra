@@ -3,7 +3,8 @@ package com.cycrilabs.vuestra.timelogs.client.rest.logs.entity;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,7 @@ import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.timelogs.api.logs.entity.TimeLogRequestDTO;
 
 class TimeLogRequestParamMapperTest {
-    private static final LocalDateTime START = LocalDateTime.of(2026, 11, 2, 8, 0);
+    private static final Instant START = Instant.parse("2026-11-02T08:00:00Z");
 
     @Test
     void shouldMapFilters() {
@@ -23,7 +24,7 @@ class TimeLogRequestParamMapperTest {
         params.setBusinessType("ISSUE");
         params.setBusinessModule("PROJECTS");
         params.setStartTime(START);
-        params.setEndTime(START.plusHours(8));
+        params.setEndTime(START.plus(Duration.ofHours(8)));
 
         final TimeLogRequestDTO request = TimeLogRequestParamMapper.toRequest(params);
 
@@ -32,7 +33,7 @@ class TimeLogRequestParamMapperTest {
         assertEquals("ISSUE", request.getBusinessType());
         assertEquals("PROJECTS", request.getBusinessModule());
         assertEquals(START, request.getStartTime());
-        assertEquals(START.plusHours(8), request.getEndTime());
+        assertEquals(START.plus(Duration.ofHours(8)), request.getEndTime());
     }
 
     @Test

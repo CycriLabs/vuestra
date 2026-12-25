@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.notes.core.notes.control;
 
 import java.text.MessageFormat;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -83,7 +83,7 @@ public class NotesServiceImpl implements NotesService {
         final boolean nameChanged = changes(payload.getName(), entity.getName());
         final boolean contentChanged = changes(payload.getContent(), entity.getContent());
         final boolean bodyChanged = changes(payload.getBody(), entity.getBody());
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         if (AutoVersionPolicy.shouldSnapshot(nameChanged || contentChanged || bodyChanged,
                 repository.findLatestVersionCreated(id), now)) {
             createSnapshot(entity, NoteVersionKind.AUTO, null);
@@ -138,7 +138,7 @@ public class NotesServiceImpl implements NotesService {
     @Override
     public ListDTO<NoteSummaryDTO> readSummaries(final NotesFilterRequestDTO filter) {
         final String user = authenticatedUser.getCreator();
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         final List<String> searchWords = SearchTerms.words(filter.getSearch());
         final List<Note> notes = repository.findSummaries(filter, searchWords, user, now);
         final Long count = repository.countSummaries(filter, searchWords, user, now);
@@ -151,7 +151,7 @@ public class NotesServiceImpl implements NotesService {
         if (user == null) {
             return new ListDTO<>(List.of(), 0L);
         }
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         final int top = pageRequest.getTop() == null
                         ? DEFAULT_RECENT_TOP
                         : pageRequest.getTop().intValue();
@@ -164,7 +164,7 @@ public class NotesServiceImpl implements NotesService {
     @Override
     public ListDTO<TagDTO> readTags() {
         final List<TagDTO> tags =
-                repository.findTags(authenticatedUser.getCreator(), LocalDateTime.now());
+                repository.findTags(authenticatedUser.getCreator(), Instant.now());
         return new ListDTO<>(tags, Long.valueOf(tags.size()));
     }
 
@@ -172,7 +172,7 @@ public class NotesServiceImpl implements NotesService {
     public ListDTO<NoteSummaryDTO> readBacklinks(final UUID id) throws DataNotFoundException {
         findVisible(id);
         final String user = authenticatedUser.getCreator();
-        final List<Note> notes = repository.findBacklinks(id, user, LocalDateTime.now());
+        final List<Note> notes = repository.findBacklinks(id, user, Instant.now());
         return new ListDTO<>(toSummaries(notes, List.of(), user), Long.valueOf(notes.size()));
     }
 
@@ -185,12 +185,12 @@ public class NotesServiceImpl implements NotesService {
         }
         final NoteVisit visit = repository.findVisit(id, user);
         if (visit != null) {
-            visit.setVisited(LocalDateTime.now());
+            visit.setVisited(Instant.now());
             return;
         }
         final NoteVisit newVisit = new NoteVisit();
         newVisit.setNoteId(id);
-        newVisit.setVisited(LocalDateTime.now());
+        newVisit.setVisited(Instant.now());
         repository.persist(newVisit);
     }
 
@@ -277,7 +277,7 @@ public class NotesServiceImpl implements NotesService {
 
     private List<NoteSummaryDTO> toSummaries(final List<Note> notes,
             final List<String> searchWords, final String user) {
-        final Map<UUID, LocalDateTime> visits =
+        final Map<UUID, Instant> visits =
                 repository.findVisits(user, notes.stream().map(Note::getId).toList());
         return notes.stream()
                 .map(note -> {

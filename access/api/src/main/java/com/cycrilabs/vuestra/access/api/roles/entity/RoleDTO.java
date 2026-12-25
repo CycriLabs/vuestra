@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.access.api.roles.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -44,6 +44,6 @@ public class RoleDTO {
      */
     private long assignmentCount;
     private String creator;
-    private LocalDateTime created;
-    private LocalDateTime updated;
+    private Instant created;
+    private Instant updated;
 }

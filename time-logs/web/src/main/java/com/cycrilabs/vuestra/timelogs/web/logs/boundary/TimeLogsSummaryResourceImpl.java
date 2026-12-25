@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.web.logs.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.core.SecurityContext;
@@ -24,22 +24,22 @@ public class TimeLogsSummaryResourceImpl implements TimeLogsSummaryResource {
 
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByUser(final String userId,
-            final LocalDateTime startDate,
-            final LocalDateTime endDate) {
+            final Instant startDate,
+            final Instant endDate) {
         return summaryController.getSummaryByUser(userId, startDate, endDate);
     }
 
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByEntity(final String businessIdentifier,
-            final String businessType, final String businessModule, final LocalDateTime startTime,
-            final LocalDateTime endTime) {
+            final String businessType, final String businessModule, final Instant startTime,
+            final Instant endTime) {
         return summaryController.getSummaryByEntity(businessIdentifier, businessType,
                 businessModule, startTime, endTime);
     }
 
     @Override
-    public ListDTO<TimeLogSummaryDTO> getMySummary(final LocalDateTime startDate,
-            final LocalDateTime endDate) {
+    public ListDTO<TimeLogSummaryDTO> getMySummary(final Instant startDate,
+            final Instant endDate) {
         final String userId = getUserId();
         return summaryController.getSummaryByUser(userId, startDate, endDate);
     }

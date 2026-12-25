@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.watchlist.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -27,7 +27,7 @@ public class WatchlistEntryDTO extends BaseDTO {
     private UUID id;
     private UUID securityId;
     private SecurityDTO security;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
     /**
      * Latest known price of the security; {@code null} if no price is known.
      */
@@ -53,5 +53,5 @@ public class WatchlistEntryDTO extends BaseDTO {
     /**
      * Time the note was last changed; {@code null} if the entry has no note.
      */
-    private LocalDateTime notesUpdatedAt;
+    private Instant notesUpdatedAt;
 }

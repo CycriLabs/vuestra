@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.core.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.Entity;
@@ -23,5 +23,5 @@ public class NoteVisit extends BaseEntity {
     @NotNull
     private UUID noteId;
     @NotNull
-    private LocalDateTime visited;
+    private Instant visited;
 }
