@@ -99,17 +99,36 @@ class BalanceCalculatorTest {
     }
 
     @Test
-    void investmentValuationsChangeTheHoldingsButKeepTheCash() {
+    void valuationsOfInvestmentAccountsWithoutHoldingsChangeTheCash() {
         final List<DailyBalance> balances = BalanceCalculator.calculate(AccountType.INVESTMENT,
                 null, List.of(
-                        valuation(D1, amount("0")),
+                        valuation(D1, amount("500")),
                         flow(D2, amount("10000")),
                         valuation(D3, amount("10800"))), D3);
 
-        assertThat(day(balances, D3).cashBalance()).isEqualByComparingTo("10000");
-        assertThat(day(balances, D3).nonCashAdjustments()).isEqualByComparingTo("800");
-        assertThat(day(balances, D3).nonCashBalance()).isEqualByComparingTo("800");
-        assertThat(day(balances, D3).balance()).isEqualByComparingTo("10800");
+        assertThat(day(balances, D1).cashBalance()).isEqualByComparingTo("500");
+        assertThat(day(balances, D3).cashAdjustments()).isEqualByComparingTo("300");
+        assertThat(day(balances, D3).cashBalance()).isEqualByComparingTo("10800");
+        assertThat(day(balances, D3).nonCashAdjustments()).isEqualByComparingTo("0");
+        assertThat(day(balances, D3).nonCashBalance()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void theFirstTradeKeepsTheOpeningBalance() {
+        final DailyBalance beforeTrade = day(BalanceCalculator.calculate(AccountType.INVESTMENT,
+                null, List.of(valuation(D1, amount("500"))), D2), D2);
+        final TreeMap<LocalDate, BigDecimal> holdings = new TreeMap<>();
+        holdings.put(D3, amount("100"));
+
+        // only the days from the trade on are calculated again
+        final List<DailyBalance> balances = BalanceCalculator.calculate(AccountType.INVESTMENT,
+                new StartState(D2, beforeTrade.cashBalance(), beforeTrade.nonCashBalance()),
+                List.of(trade(D3, amount("-100"), amount("100"))), holdings, D3);
+
+        assertThat(day(balances, D3).cashBalance()).isEqualByComparingTo("400");
+        assertThat(day(balances, D3).nonCashBalance()).isEqualByComparingTo("100");
+        assertThat(day(balances, D3).netMarketFlows()).isEqualByComparingTo("0");
+        assertThat(day(balances, D3).balance()).isEqualByComparingTo("500");
     }
 
     @Test

@@ -26,9 +26,10 @@ import com.cycrilabs.vuestra.accounting.api.shared.entity.MoneyDirection;
  *     of the holdings is known, it is the non-cash balance; the difference to the traded value
  *     is recorded as market flow.</li>
  *     <li>A valuation sets the total balance at the end of its day, after all flows of that day.
- *     The difference to the calculated balance is recorded as adjustment: of the cash balance
- *     for cash accounts and for investment accounts with known holdings, of the non-cash balance
- *     otherwise (e.g. the estimated value of a property).</li>
+ *     The difference to the calculated balance is recorded as adjustment: of the non-cash
+ *     balance for non-cash accounts (e.g. the estimated value of a property), of the cash
+ *     balance otherwise. The non-cash balance of an investment account is therefore always the
+ *     value of its holdings.</li>
  * </ul>
  * The calculator is free of side effects, so that the balance invariants can be tested without
  * a database.
@@ -184,8 +185,7 @@ public final class BalanceCalculator {
 
         // the holdings change by the traded value and by the market
         BigDecimal marketFlows = BigDecimal.ZERO;
-        final boolean withHoldings = holdingsValue != null;
-        if (withHoldings) {
+        if (holdingsValue != null) {
             final BigDecimal traded = holdingsInflows.subtract(holdingsOutflows);
             marketFlows = holdingsValue.subtract(nonCash).subtract(traded);
             nonCash = holdingsValue;
@@ -195,7 +195,7 @@ public final class BalanceCalculator {
         BigDecimal nonCashAdjustment = BigDecimal.ZERO;
         if (valuation != null) {
             final BigDecimal difference = valuation.subtract(cash.add(nonCash));
-            if (type.balanceType() == AccountBalanceType.CASH || withHoldings) {
+            if (cashFlows) {
                 cashAdjustment = difference;
                 cash = cash.add(difference);
             } else {
