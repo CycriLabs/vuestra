@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.dividends.control;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.accounting.api.dividends.entity.DividendSyncDTO;
@@ -29,7 +29,7 @@ public final class DividendSyncRun {
      *         {@code null} if there was none
      */
     public DividendSyncRun(final DividendSyncTrigger trigger, final String provider,
-            final boolean force, final LocalDateTime startedAt, final LocalDateTime lastSuccessAt) {
+            final boolean force, final Instant startedAt, final Instant lastSuccessAt) {
         result.setStatus(DividendSyncStatus.RUNNING);
         result.setTrigger(trigger);
         result.setProvider(provider);
@@ -46,7 +46,7 @@ public final class DividendSyncRun {
      * Counts a security whose dividends were read and stored.
      */
     public synchronized void succeed(final DividendSyncStore.Saved saved,
-            final LocalDateTime at) {
+            final Instant at) {
         result.setSucceeded(result.getSucceeded() + 1);
         result.setCreated(result.getCreated() + saved.created());
         result.setUpdated(result.getUpdated() + saved.updated());
@@ -89,7 +89,7 @@ public final class DividendSyncRun {
      *
      * @return a copy of the result
      */
-    public synchronized DividendSyncDTO finish(final LocalDateTime finishedAt) {
+    public synchronized DividendSyncDTO finish(final Instant finishedAt) {
         result.setFinishedAt(finishedAt);
         if (result.getStatus() == DividendSyncStatus.RUNNING) {
             if (!aborted && result.getFailed() == 0) {

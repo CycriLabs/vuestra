@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.earnings.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -39,7 +39,7 @@ public final class EarningsCalendarCalculator {
     public record Input(LocalDate from, LocalDate to, EarningsScope scope, LocalDate today,
                         Set<UUID> watched, Set<UUID> owned,
                         Collection<Security> securities, List<EarningsEvent> events,
-                        Set<UUID> securityIdsWithEvents, LocalDateTime lastSuccessAt) {
+                        Set<UUID> securityIdsWithEvents, Instant lastSuccessAt) {
     }
 
     /**

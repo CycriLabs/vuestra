@@ -2,12 +2,13 @@ package com.cycrilabs.vuestra.notes.core.notes.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
 class AutoVersionPolicyTest {
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 10, 7, 12, 0);
+    private static final Instant NOW = Instant.parse("2026-10-07T12:00:00Z");
 
     @Test
     void doesNotSnapshotUnchangedNotes() {
@@ -21,8 +22,8 @@ class AutoVersionPolicyTest {
 
     @Test
     void throttlesSnapshots() {
-        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minusMinutes(5), NOW)).isFalse();
-        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minusMinutes(15), NOW)).isFalse();
-        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minusMinutes(16), NOW)).isTrue();
+        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minus(Duration.ofMinutes(5)), NOW)).isFalse();
+        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minus(Duration.ofMinutes(15)), NOW)).isFalse();
+        assertThat(AutoVersionPolicy.shouldSnapshot(true, NOW.minus(Duration.ofMinutes(16)), NOW)).isTrue();
     }
 }

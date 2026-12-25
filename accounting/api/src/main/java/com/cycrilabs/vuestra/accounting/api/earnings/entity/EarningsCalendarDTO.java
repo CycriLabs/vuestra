@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.earnings.entity;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,5 +39,5 @@ public class EarningsCalendarDTO {
     /**
      * Latest successful earnings synchronization of any security; {@code null} if never.
      */
-    private LocalDateTime lastSuccessAt;
+    private Instant lastSuccessAt;
 }

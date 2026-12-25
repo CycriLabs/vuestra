@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -28,15 +26,14 @@ class AccountingSyncJobsTest {
         final SecurityPriceSyncDTO last = new SecurityPriceSyncDTO();
         last.setStatus(SecurityPriceSyncStatus.SUCCEEDED);
         last.setProvider("yfinance");
-        last.setLastSuccessAt(LocalDateTime.of(2026, 11, 12, 22, 31));
+        last.setLastSuccessAt(Instant.parse("2026-11-12T22:31:00Z"));
 
         final SecurityPriceSyncDTO run = AccountingSyncJobs.pendingPriceSync(
                 execution(BatchExecutionSource.SCHEDULED), last);
 
         assertThat(run.getStatus()).isEqualTo(SecurityPriceSyncStatus.RUNNING);
         assertThat(run.getTrigger()).isEqualTo(SecurityPriceSyncTrigger.SCHEDULED);
-        assertThat(run.getStartedAt())
-                .isEqualTo(LocalDateTime.ofInstant(CREATED, ZoneId.systemDefault()));
+        assertThat(run.getStartedAt()).isEqualTo(CREATED);
         assertThat(run.getProvider()).isEqualTo("yfinance");
         assertThat(run.getLastSuccessAt()).isEqualTo(last.getLastSuccessAt());
         assertThat(run.getFailures()).isEmpty();

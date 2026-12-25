@@ -1,5 +1,8 @@
 package com.cycrilabs.vuestra.blog.core.posts.entity;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.NamedQuery;
@@ -45,6 +48,7 @@ public class Post extends BaseEntity {
     @Override
     protected void prePersist() {
         super.prePersist();
-        slug = Slugifier.slugify(title, getCreated());
+        slug = Slugifier.slugify(title,
+                LocalDate.ofInstant(getCreated(), ZoneId.systemDefault()));
     }
 }

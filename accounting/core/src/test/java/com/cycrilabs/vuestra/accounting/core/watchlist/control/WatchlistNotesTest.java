@@ -2,15 +2,15 @@ package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 
 class WatchlistNotesTest {
-    private static final LocalDateTime EARLIER = LocalDateTime.of(2026, 11, 1, 8, 0);
-    private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 11, 9, 30);
+    private static final Instant EARLIER = Instant.parse("2026-11-01T08:00:00Z");
+    private static final Instant NOW = Instant.parse("2026-11-11T09:30:00Z");
 
     @Test
     void trimsTheNoteAndKeepsLineBreaksInside() {
@@ -75,7 +75,7 @@ class WatchlistNotesTest {
         assertThat(entry.getNotesUpdated()).isNull();
     }
 
-    private static WatchlistEntry entry(final String notes, final LocalDateTime notesUpdated) {
+    private static WatchlistEntry entry(final String notes, final Instant notesUpdated) {
         final WatchlistEntry entry = new WatchlistEntry();
         entry.setNotes(notes);
         entry.setNotesUpdated(notesUpdated);

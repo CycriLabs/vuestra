@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.reports.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,5 +42,5 @@ public class DividendReportDTO {
     /**
      * Latest successful dividend synchronization of any security; {@code null} if never.
      */
-    private LocalDateTime lastSyncAt;
+    private Instant lastSyncAt;
 }

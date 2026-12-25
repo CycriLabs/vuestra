@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.bpm.cibseven.impl.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Map;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -85,7 +85,7 @@ public class ProcessStarterImpl implements ProcessStarter {
         final ProcessResponseDTO<R> response = new ProcessResponseDTO<>();
         response.setMetadata(new ProcessResponseMetadataDTO());
         response.getMetadata().setProcessId(process.getProcessId());
-        response.getMetadata().setProcessStartTime(LocalDateTime.now());
+        response.getMetadata().setProcessStartTime(Instant.now());
         return response;
     }
 

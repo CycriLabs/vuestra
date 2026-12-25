@@ -2,8 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.Collection;
 import java.util.Objects;
 
@@ -26,16 +24,16 @@ public final class WatchlistPricePolicy {
      * The end of the last synchronization run that did not fail, which is only known since the
      * start of the application, or else the latest success of a watched security.
      *
-     * @param runLastSuccessAt the end of the last run that did not fail in the given zone;
-     *         {@code null} if there was none
+     * @param runLastSuccessAt the end of the last run that did not fail; {@code null} if there was
+     *         none
      * @param securityLastSuccesses the last successful synchronizations of the watched
      *         securities; {@code null} for a security that was never synchronized
      * @return {@code null} if neither is known
      */
-    public static Instant lastSuccessfulSyncAt(final LocalDateTime runLastSuccessAt,
-            final ZoneId zone, final Collection<Instant> securityLastSuccesses) {
+    public static Instant lastSuccessfulSyncAt(final Instant runLastSuccessAt,
+            final Collection<Instant> securityLastSuccesses) {
         if (runLastSuccessAt != null) {
-            return runLastSuccessAt.atZone(zone).toInstant();
+            return runLastSuccessAt;
         }
         return securityLastSuccesses.stream()
                 .filter(Objects::nonNull)

@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.investments.control;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncDTO;
@@ -29,7 +29,7 @@ public final class SecurityPriceSyncRun {
      *         there was none
      */
     public SecurityPriceSyncRun(final SecurityPriceSyncTrigger trigger, final String provider,
-            final LocalDateTime startedAt, final LocalDateTime lastSuccessAt) {
+            final Instant startedAt, final Instant lastSuccessAt) {
         result.setStatus(SecurityPriceSyncStatus.RUNNING);
         result.setTrigger(trigger);
         result.setProvider(provider);
@@ -77,7 +77,7 @@ public final class SecurityPriceSyncRun {
      *
      * @return a copy of the result
      */
-    public synchronized SecurityPriceSyncDTO finish(final LocalDateTime finishedAt) {
+    public synchronized SecurityPriceSyncDTO finish(final Instant finishedAt) {
         result.setFinishedAt(finishedAt);
         if (result.getStatus() == SecurityPriceSyncStatus.RUNNING) {
             if (!aborted && result.getFailed() == 0) {

@@ -2,7 +2,7 @@ package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class WatchlistGroupMapperTest {
         group.setName("Dividend stocks");
         group.setPosition(2);
         group.setCreator("alice");
-        group.setCreated(LocalDateTime.of(2026, 11, 11, 9, 0));
+        group.setCreated(Instant.parse("2026-11-11T09:00:00Z"));
 
         final WatchlistGroupDTO dto = mapper.toDTO(group, 3);
 

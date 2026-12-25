@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.core.notes.control;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -27,7 +27,7 @@ public class NoteExpiryServiceImpl implements NoteExpiryService {
     @Override
     @Transactional
     public NoteExpiryDTO expireNotes() {
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         final int expired = entityManager.createQuery("""
                         UPDATE Note n SET n.status = :deleted, n.updated = :now
                         WHERE n.status = :active AND n.expiresAt < :now

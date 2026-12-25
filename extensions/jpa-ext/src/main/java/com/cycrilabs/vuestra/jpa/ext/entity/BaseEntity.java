@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.jpa.ext.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import jakarta.persistence.GeneratedValue;
@@ -36,19 +36,19 @@ public class BaseEntity {
     /**
      * Creation time of the entity.
      */
-    private LocalDateTime created;
+    private Instant created;
     /**
      * Last update of the entity.
      */
-    private LocalDateTime updated;
+    private Instant updated;
 
     /**
      * Set creation and update time before persisting.
      */
     @PrePersist
     protected void prePersist() {
-        created = LocalDateTime.now();
-        updated = LocalDateTime.now();
+        created = Instant.now();
+        updated = Instant.now();
     }
 
     /**
@@ -56,6 +56,6 @@ public class BaseEntity {
      */
     @PreUpdate
     protected void preUpdate() {
-        updated = LocalDateTime.now();
+        updated = Instant.now();
     }
 }

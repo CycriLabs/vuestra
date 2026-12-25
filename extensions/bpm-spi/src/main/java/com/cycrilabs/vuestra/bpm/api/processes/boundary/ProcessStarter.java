@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.bpm.api.processes.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.Map;
 
@@ -93,7 +93,7 @@ public interface ProcessStarter {
         final ProcessResponseDTO<R> response = new ProcessResponseDTO<>();
         response.setMetadata(new ProcessResponseMetadataDTO());
         response.getMetadata().setProcessInstanceId(process.getProcessId());
-        response.getMetadata().setProcessStartTime(LocalDateTime.now());
+        response.getMetadata().setProcessStartTime(Instant.now());
         return response;
     }
 

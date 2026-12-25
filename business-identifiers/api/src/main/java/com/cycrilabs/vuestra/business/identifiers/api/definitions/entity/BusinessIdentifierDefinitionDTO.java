@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.business.identifiers.api.definitions.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -14,6 +14,6 @@ public class BusinessIdentifierDefinitionDTO {
     private long step = 1;
     private String format;
     private String creator;
-    private LocalDateTime created;
-    private LocalDateTime updated;
+    private Instant created;
+    private Instant updated;
 }

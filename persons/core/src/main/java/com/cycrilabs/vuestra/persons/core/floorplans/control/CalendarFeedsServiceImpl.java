@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -47,7 +47,7 @@ public class CalendarFeedsServiceImpl implements CalendarFeedsService {
         final String token = CalendarFeedTokens.generate();
         feed.setTokenHash(CalendarFeedTokens.hash(token));
         calendarFeedsRepository.save(feed);
-        return new CalendarFeedDTO(true, LocalDateTime.now(), token);
+        return new CalendarFeedDTO(true, Instant.now(), token);
     }
 
     @Override
@@ -59,7 +59,7 @@ public class CalendarFeedsServiceImpl implements CalendarFeedsService {
     /**
      * When the current token was created: regenerating replaces the token of the stored feed.
      */
-    private static LocalDateTime createdOf(final CalendarFeed feed) {
+    private static Instant createdOf(final CalendarFeed feed) {
         return feed.getUpdated() == null ? feed.getCreated() : feed.getUpdated();
     }
 }

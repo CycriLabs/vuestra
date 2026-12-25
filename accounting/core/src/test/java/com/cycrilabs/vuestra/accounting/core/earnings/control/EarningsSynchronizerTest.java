@@ -8,7 +8,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -37,7 +36,7 @@ import com.cycrilabs.vuestra.integrations.shared.entity.ProviderUnavailableExcep
 
 class EarningsSynchronizerTest {
     private static final Instant NOW = Instant.parse("2026-10-26T06:30:00Z");
-    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 26, 6, 30);
+    private static final Instant STARTED = Instant.parse("2026-10-26T06:30:00Z");
 
     private final InMemoryEarningsDataProvider provider = new InMemoryEarningsDataProvider();
     private final FakeStore store = new FakeStore();
@@ -72,7 +71,7 @@ class EarningsSynchronizerTest {
         assertThat(result.getSecurities()).isEqualTo(2);
         assertThat(result.getSucceeded()).isEqualTo(2);
         assertThat(result.getCreated()).isEqualTo(3);
-        assertThat(result.getLastSuccessAt()).isEqualTo(LocalDateTime.of(2026, 10, 26, 6, 30));
+        assertThat(result.getLastSuccessAt()).isEqualTo(Instant.parse("2026-10-26T06:30:00Z"));
         assertThat(provider.requests).extracting(Map.Entry::getValue)
                 .containsOnly(LocalDate.of(2023, 1, 1));
         assertThat(store.events.get(ibm.securityId()).values())

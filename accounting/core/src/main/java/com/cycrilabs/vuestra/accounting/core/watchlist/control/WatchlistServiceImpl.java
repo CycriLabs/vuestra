@@ -1,9 +1,8 @@
 package com.cycrilabs.vuestra.accounting.core.watchlist.control;
 
 import java.text.MessageFormat;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -70,7 +69,7 @@ public class WatchlistServiceImpl implements WatchlistService {
                         fundamentals.get(entry.getSecurity().getId()),
                         hasIcons.get(entry.getSecurity().getId()), today))
                 .toList();
-        final LocalDateTime runLastSuccessAt = synchronizer.current()
+        final Instant runLastSuccessAt = synchronizer.current()
                 .map(SecurityPriceSyncDTO::getLastSuccessAt)
                 .orElse(null);
         final Map<UUID, Long> entryCounts = WatchlistGroups.countEntries(entries);
@@ -79,7 +78,7 @@ public class WatchlistServiceImpl implements WatchlistService {
                         entryCounts.getOrDefault(group.getId(), 0L)))
                 .toList();
         return new WatchlistDTO(data, WatchlistPricePolicy.lastSuccessfulSyncAt(
-                runLastSuccessAt, ZoneId.systemDefault(), entries.stream()
+                runLastSuccessAt, entries.stream()
                         .map(entry -> entry.getSecurity().getPriceSyncLastSuccessAt())
                         .toList()), groups);
     }
@@ -104,7 +103,7 @@ public class WatchlistServiceImpl implements WatchlistService {
                 entry.setGroups(WatchlistGroups.resolve(repository.findGroups(),
                         payload.getGroupIds()));
             }
-            WatchlistNotes.apply(entry, payload.getNotes(), LocalDateTime.now());
+            WatchlistNotes.apply(entry, payload.getNotes(), Instant.now());
             repository.persist(entry);
         }
         return toDTO(entry);
@@ -125,7 +124,7 @@ public class WatchlistServiceImpl implements WatchlistService {
     public WatchlistEntryDTO updateNotes(final UUID securityId,
             final UpdateWatchlistEntryNotesDTO payload) throws DataNotFoundException {
         final WatchlistEntry entry = findEntry(securityId);
-        WatchlistNotes.apply(entry, payload.getNotes(), LocalDateTime.now());
+        WatchlistNotes.apply(entry, payload.getNotes(), Instant.now());
         return toDTO(entry);
     }
 

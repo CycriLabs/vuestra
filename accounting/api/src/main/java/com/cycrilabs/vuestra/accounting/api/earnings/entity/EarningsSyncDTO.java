@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.earnings.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -27,8 +27,8 @@ public class EarningsSyncDTO {
      * Whether securities whose earnings were synchronized recently were synchronized again.
      */
     private boolean force;
-    private LocalDateTime startedAt;
-    private LocalDateTime finishedAt;
+    private Instant startedAt;
+    private Instant finishedAt;
     /**
      * Number of selected securities: those on the watchlist or held in an investment account,
      * each counted once.
@@ -59,7 +59,7 @@ public class EarningsSyncDTO {
      * Latest time the earnings of any security were synchronized successfully, this run
      * included; {@code null} if never.
      */
-    private LocalDateTime lastSuccessAt;
+    private Instant lastSuccessAt;
     /**
      * Reason the run was stopped or failed as a whole; {@code null} otherwise.
      */

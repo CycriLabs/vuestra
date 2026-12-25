@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.query.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -22,5 +22,5 @@ public class NoteAssetDTO {
     private String fileName;
     private String mimeType;
     private long size;
-    private LocalDateTime created;
+    private Instant created;
 }

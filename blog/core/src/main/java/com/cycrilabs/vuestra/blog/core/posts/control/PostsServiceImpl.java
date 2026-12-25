@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.blog.core.posts.control;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -28,7 +28,7 @@ public class PostsServiceImpl implements PostsService {
 
     @Override
     public PostDTO create(final CreatePostDTO post) throws DuplicateEntityKeyException {
-        final String slug = Slugifier.slugify(post.getTitle(), LocalDateTime.now());
+        final String slug = Slugifier.slugify(post.getTitle(), LocalDate.now());
         final Post existingEntity = repository.findBySlug(slug);
         if (existingEntity != null) {
             throw new DuplicateEntityKeyException("Post", slug);

@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.client.rest.logs.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
@@ -36,8 +36,8 @@ public interface TimeLogsSummaryResource {
     @Path("/by-user")
     ListDTO<TimeLogSummaryDTO> getSummaryByUser(
             @QueryParam("userId") String userId,
-            @QueryParam("startTime") LocalDateTime startTime,
-            @QueryParam("endTime") LocalDateTime endTime
+            @QueryParam("startTime") Instant startTime,
+            @QueryParam("endTime") Instant endTime
     );
 
     /**
@@ -56,8 +56,8 @@ public interface TimeLogsSummaryResource {
             @QueryParam("businessIdentifier") String businessIdentifier,
             @QueryParam("businessType") String businessType,
             @QueryParam("businessModule") String businessModule,
-            @QueryParam("startTime") LocalDateTime startTime,
-            @QueryParam("endTime") LocalDateTime endTime
+            @QueryParam("startTime") Instant startTime,
+            @QueryParam("endTime") Instant endTime
     );
 
     /**
@@ -70,7 +70,7 @@ public interface TimeLogsSummaryResource {
     @GET
     @Path("/my")
     ListDTO<TimeLogSummaryDTO> getMySummary(
-            @QueryParam("startTime") LocalDateTime startTime,
-            @QueryParam("endTime") LocalDateTime endTime
+            @QueryParam("startTime") Instant startTime,
+            @QueryParam("endTime") Instant endTime
     );
 }

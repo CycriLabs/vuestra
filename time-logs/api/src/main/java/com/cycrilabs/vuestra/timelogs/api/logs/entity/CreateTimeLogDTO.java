@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.api.logs.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,8 +21,8 @@ public class CreateTimeLogDTO {
     @NotBlank(message = "Business module is required")
     private String businessModule;
     @NotNull(message = "Start time is required")
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private Instant startTime;
+    private Instant endTime;
     private String description;
     @NotBlank
     private String userId;
