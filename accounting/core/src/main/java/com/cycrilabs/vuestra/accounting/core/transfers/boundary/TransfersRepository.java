@@ -116,6 +116,13 @@ public class TransfersRepository {
         if (Objects.nonNull(filter.getStatus()) && !filter.getStatus().isEmpty()) {
             predicates.add(root.get(Transfer_.STATUS).in(filter.getStatus()));
         }
+        if (filter.getTransactionId() != null) {
+            predicates.add(cb.or(
+                    cb.equal(root.get(Transfer_.outflowTransaction).get(Transaction_.ID),
+                            filter.getTransactionId()),
+                    cb.equal(root.get(Transfer_.inflowTransaction).get(Transaction_.ID),
+                            filter.getTransactionId())));
+        }
         return predicates.toArray(Predicate[]::new);
     }
 
