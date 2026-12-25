@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.entity;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -114,7 +114,7 @@ public class DeskBooking extends BaseEntity {
     /**
      * When the reminder of the booking was claimed, if it was.
      */
-    private LocalDateTime remindedAt;
+    private Instant remindedAt;
 
     public void incrementSequence() {
         sequence++;

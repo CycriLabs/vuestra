@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.web.business.query.timelogs.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.enterprise.context.RequestScoped;
 
@@ -18,21 +18,21 @@ public class TimeLogsSummaryQueryResourceImpl implements TimeLogsSummaryQueryRes
 
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByUser(final String userId,
-            final LocalDateTime startTime, final LocalDateTime endTime) {
+            final Instant startTime, final Instant endTime) {
         return service.getSummaryByUser(userId, startTime, endTime);
     }
 
     @Override
     public ListDTO<TimeLogSummaryDTO> getSummaryByEntity(final String businessIdentifier,
-            final String businessType, final String businessModule, final LocalDateTime startTime,
-            final LocalDateTime endTime) {
+            final String businessType, final String businessModule, final Instant startTime,
+            final Instant endTime) {
         return service.getSummaryByEntity(businessIdentifier, businessType, businessModule,
                 startTime, endTime);
     }
 
     @Override
-    public ListDTO<TimeLogSummaryDTO> getMySummary(final LocalDateTime startTime,
-            final LocalDateTime endTime) {
+    public ListDTO<TimeLogSummaryDTO> getMySummary(final Instant startTime,
+            final Instant endTime) {
         return service.getMySummary(startTime, endTime);
     }
 }

@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.api.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -59,5 +59,5 @@ public class CreateNoteDTO {
      * the annotations of a PDF). If not given, it is derived from the HTML content.
      */
     private String plainText;
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
 }

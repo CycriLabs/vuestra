@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.core.watchlist.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -71,5 +71,5 @@ public class WatchlistEntry extends BaseEntity {
     /**
      * Time the note was last changed; {@code null} if there is no note.
      */
-    private LocalDateTime notesUpdated;
+    private Instant notesUpdated;
 }

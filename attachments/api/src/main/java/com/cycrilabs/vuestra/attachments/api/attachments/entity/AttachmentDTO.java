@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.attachments.api.attachments.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,7 +54,7 @@ public class AttachmentDTO extends BaseDTO {
     /**
      * Time the current version of the content was uploaded.
      */
-    private LocalDateTime contentCreated;
+    private Instant contentCreated;
 
     /**
      * List of entity links associated with this attachment.

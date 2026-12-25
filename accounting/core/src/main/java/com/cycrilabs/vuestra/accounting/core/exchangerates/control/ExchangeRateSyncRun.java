@@ -1,8 +1,8 @@
 package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
 import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -31,7 +31,7 @@ public final class ExchangeRateSyncRun {
     private boolean incomplete;
 
     public ExchangeRateSyncRun(final ExchangeRateSyncTrigger trigger, final String provider,
-            final LocalDate startDate, final LocalDate endDate, final LocalDateTime startedAt) {
+            final LocalDate startDate, final LocalDate endDate, final Instant startedAt) {
         result.setStatus(ExchangeRateSyncStatus.RUNNING);
         result.setTrigger(trigger);
         result.setProvider(provider);
@@ -127,7 +127,7 @@ public final class ExchangeRateSyncRun {
      *
      * @return a copy of the result
      */
-    public synchronized ExchangeRateSyncDTO finish(final LocalDateTime finishedAt) {
+    public synchronized ExchangeRateSyncDTO finish(final Instant finishedAt) {
         result.setFinishedAt(finishedAt);
         if (result.getStatus() == ExchangeRateSyncStatus.RUNNING) {
             if (result.getFailed() == 0 && !incomplete) {

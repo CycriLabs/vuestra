@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -23,5 +23,5 @@ public class ProjectAttachmentDTO {
     private String mimeType;
     private long size;
     private String creator;
-    private LocalDateTime created;
+    private Instant created;
 }

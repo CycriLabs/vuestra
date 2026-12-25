@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.bpm.api.processes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -19,5 +19,5 @@ public class ProcessResponseMetadataDTO {
     /**
      * The process' (initial) start time.
      */
-    protected LocalDateTime processStartTime;
+    protected Instant processStartTime;
 }

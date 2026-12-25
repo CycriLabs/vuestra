@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.client.rest.logs.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.ws.rs.QueryParam;
 
@@ -28,7 +28,7 @@ public class TimeLogRequestParamsDTO extends ListRequestParamDTO {
     @QueryParam("businessModule")
     private String businessModule;
     @QueryParam("startTime")
-    private LocalDateTime startTime;
+    private Instant startTime;
     @QueryParam("endTime")
-    private LocalDateTime endTime;
+    private Instant endTime;
 }

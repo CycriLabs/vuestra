@@ -1,8 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.accounting.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.Map;
@@ -88,7 +87,7 @@ public class AccountingSyncJobs {
      * @param lastRunning whether that run is running
      */
     public Optional<BatchExecutionDTO> pending(final String jobName,
-            final LocalDateTime lastStartedAt, final boolean lastRunning) {
+            final Instant lastStartedAt, final boolean lastRunning) {
         if (lastRunning) {
             return Optional.empty();
         }
@@ -96,7 +95,7 @@ public class AccountingSyncJobs {
                 .stream()
                 .findFirst()
                 .filter(execution -> lastStartedAt == null
-                        || lastStartedAt.isBefore(startedAt(execution)));
+                        || lastStartedAt.isBefore(execution.getCreateTime()));
     }
 
     /**
@@ -119,7 +118,7 @@ public class AccountingSyncJobs {
         run.setTrigger(scheduled(execution)
                        ? SecurityPriceSyncTrigger.SCHEDULED
                        : SecurityPriceSyncTrigger.MANUAL);
-        run.setStartedAt(startedAt(execution));
+        run.setStartedAt(execution.getCreateTime());
         if (last != null) {
             run.setProvider(last.getProvider());
             run.setLastSuccessAt(last.getLastSuccessAt());
@@ -137,7 +136,7 @@ public class AccountingSyncJobs {
         run.setTrigger(scheduled(execution)
                        ? ExchangeRateSyncTrigger.SCHEDULED
                        : ExchangeRateSyncTrigger.MANUAL);
-        run.setStartedAt(startedAt(execution));
+        run.setStartedAt(execution.getCreateTime());
         final LocalDate endDate = request == null || request.getEndDate() == null
                                   ? LocalDate.now()
                                   : request.getEndDate();
@@ -164,7 +163,7 @@ public class AccountingSyncJobs {
         run.setTrigger(scheduled(execution)
                        ? DividendSyncTrigger.SCHEDULED
                        : DividendSyncTrigger.MANUAL);
-        run.setStartedAt(startedAt(execution));
+        run.setStartedAt(execution.getCreateTime());
         run.setForce(force);
         if (last != null) {
             run.setProvider(last.getProvider());
@@ -180,20 +179,13 @@ public class AccountingSyncJobs {
         run.setTrigger(scheduled(execution)
                        ? EarningsSyncTrigger.SCHEDULED
                        : EarningsSyncTrigger.MANUAL);
-        run.setStartedAt(startedAt(execution));
+        run.setStartedAt(execution.getCreateTime());
         run.setForce(force);
         if (last != null) {
             run.setProvider(last.getProvider());
             run.setLastSuccessAt(last.getLastSuccessAt());
         }
         return run;
-    }
-
-    /**
-     * When the execution was requested, in the time zone of the runs of accounting.
-     */
-    static LocalDateTime startedAt(final BatchExecutionDTO execution) {
-        return LocalDateTime.ofInstant(execution.getCreateTime(), ZoneId.systemDefault());
     }
 
     private static boolean scheduled(final BatchExecutionDTO execution) {

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,7 +20,7 @@ import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistEntry;
 import com.cycrilabs.vuestra.accounting.core.watchlist.entity.WatchlistGroup;
 
 class WatchlistEntryMapperTest {
-    private static final LocalDateTime ADDED = LocalDateTime.of(2026, 10, 5, 9, 30);
+    private static final Instant ADDED = Instant.parse("2026-10-05T09:30:00Z");
 
     private final WatchlistEntryMapper mapper = new WatchlistEntryMapperImpl();
 
@@ -74,7 +73,7 @@ class WatchlistEntryMapperTest {
 
     @Test
     void mapsTheNoteWithTheTimeItWasLastChanged() {
-        final LocalDateTime changed = LocalDateTime.of(2026, 11, 11, 9, 30);
+        final Instant changed = Instant.parse("2026-11-11T09:30:00Z");
         final Security security = new Security();
         security.setId(UUID.randomUUID());
         final WatchlistEntry entry = new WatchlistEntry();

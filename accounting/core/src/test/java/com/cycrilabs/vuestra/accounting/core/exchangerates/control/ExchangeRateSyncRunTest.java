@@ -3,8 +3,8 @@ package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -24,8 +24,8 @@ class ExchangeRateSyncRunTest {
      * Default of {@code max-publication-gap-weekdays}.
      */
     private static final int GAP = 3;
-    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 17, 0);
-    private static final LocalDateTime FINISHED = STARTED.plusSeconds(3);
+    private static final Instant STARTED = Instant.parse("2026-10-16T17:00:00Z");
+    private static final Instant FINISHED = STARTED.plusSeconds(3);
 
     private static ExchangeRateSyncRun run() {
         return run(END.minusDays(7), END);

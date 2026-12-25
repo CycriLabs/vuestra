@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.accounting.api.investments.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,8 +23,8 @@ public class SecurityPriceSyncDTO {
      * Id of the market-data provider the prices were read from, e.g. {@code yfinance}.
      */
     private String provider;
-    private LocalDateTime startedAt;
-    private LocalDateTime finishedAt;
+    private Instant startedAt;
+    private Instant finishedAt;
     /**
      * Number of selected securities.
      */
@@ -43,7 +43,7 @@ public class SecurityPriceSyncDTO {
      * {@code PARTIALLY_FAILED}; {@code null} if there was none since the start of the application.
      * The time of the last success of a single security is kept at the security.
      */
-    private LocalDateTime lastSuccessAt;
+    private Instant lastSuccessAt;
     /**
      * Reason the run was stopped or failed as a whole; {@code null} otherwise.
      */

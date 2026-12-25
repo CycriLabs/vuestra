@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.business.identifiers.core.identifiers.boundary;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -45,7 +45,7 @@ public class BusinessIdentifiersRepository {
     @Transactional
     public long next(final BusinessIdentifierDefinition definition, final String period,
             final LocalDate issued) {
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         // starts one step before the start, so the update below hands out the start
         entityManager.createNativeQuery("""
                         INSERT INTO {h-schema}business_identifier

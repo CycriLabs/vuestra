@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.notes.core.notes.control;
 
 import java.time.Duration;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -26,8 +26,8 @@ public final class AutoVersionPolicy {
      * @param now the current time
      * @return true if an automatic version is to be created
      */
-    public static boolean shouldSnapshot(final boolean changed, final LocalDateTime latestVersion,
-            final LocalDateTime now) {
+    public static boolean shouldSnapshot(final boolean changed, final Instant latestVersion,
+            final Instant now) {
         if (!changed) {
             return false;
         }

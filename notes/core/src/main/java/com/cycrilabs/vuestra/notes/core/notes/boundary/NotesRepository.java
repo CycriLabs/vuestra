@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.notes.core.notes.boundary;
 
 import java.text.MessageFormat;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -171,7 +171,7 @@ public class NotesRepository {
      * @return the matching notes
      */
     public List<Note> findSummaries(final NotesFilterRequestDTO filter,
-            final List<String> searchWords, final String user, final LocalDateTime now) {
+            final List<String> searchWords, final String user, final Instant now) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Note> cq = cb.createQuery(Note.class);
         final Root<Note> root = cq.from(Note.class);
@@ -192,7 +192,7 @@ public class NotesRepository {
     }
 
     public Long countSummaries(final NotesFilterRequestDTO filter, final List<String> searchWords,
-            final String user, final LocalDateTime now) {
+            final String user, final Instant now) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Long> cq = cb.createQuery(Long.class);
         final Root<Note> root = cq.from(Note.class);
@@ -209,7 +209,7 @@ public class NotesRepository {
      * deleted.
      */
     public List<Note> findBacklinks(final UUID target, final String user,
-            final LocalDateTime now) {
+            final Instant now) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Note> cq = cb.createQuery(Note.class);
         final Root<Note> root = cq.from(Note.class);
@@ -233,7 +233,7 @@ public class NotesRepository {
     /**
      * Finds the notes visited by the given user, most recently visited first.
      */
-    public List<Note> findRecent(final String user, final LocalDateTime now, final int top,
+    public List<Note> findRecent(final String user, final Instant now, final int top,
             final int skip) {
         final TypedQuery<Note> query = entityManager.createQuery("""
                 SELECT n FROM NoteVisit v, Note n
@@ -252,7 +252,7 @@ public class NotesRepository {
         return query.getResultList();
     }
 
-    public Long countRecent(final String user, final LocalDateTime now) {
+    public Long countRecent(final String user, final Instant now) {
         return entityManager.createQuery("""
                         SELECT COUNT(n) FROM NoteVisit v, Note n
                         WHERE n.id = v.noteId AND v.creator = :user AND n.status <> :deleted
@@ -270,7 +270,7 @@ public class NotesRepository {
      *
      * @return the tags, most used first, then by name
      */
-    public List<TagDTO> findTags(final String user, final LocalDateTime now) {
+    public List<TagDTO> findTags(final String user, final Instant now) {
         final String ownership = user == null
                                  ? ""
                                  : " AND (n.creator IS NULL OR n.creator = :user)";
@@ -310,7 +310,7 @@ public class NotesRepository {
      *
      * @return the time of the last visit by note ID
      */
-    public Map<UUID, LocalDateTime> findVisits(final String user, final Collection<UUID> noteIds) {
+    public Map<UUID, Instant> findVisits(final String user, final Collection<UUID> noteIds) {
         if (user == null || noteIds.isEmpty()) {
             return Map.of();
         }
@@ -349,10 +349,10 @@ public class NotesRepository {
      *
      * @return the creation time or {@code null} if the note has no versions
      */
-    public LocalDateTime findLatestVersionCreated(final UUID noteId) {
+    public Instant findLatestVersionCreated(final UUID noteId) {
         return entityManager.createQuery(
                         "SELECT MAX(v.created) FROM NoteVersion v WHERE v.noteId = :noteId",
-                        LocalDateTime.class)
+                        Instant.class)
                 .setParameter("noteId", noteId)
                 .getSingleResult();
     }
@@ -397,7 +397,7 @@ public class NotesRepository {
      * @return the count of notes by notebook ID
      */
     public Map<UUID, Long> countByNotebook(final Collection<UUID> notebookIds,
-            final LocalDateTime now) {
+            final Instant now) {
         if (notebookIds.isEmpty()) {
             return Map.of();
         }
@@ -447,7 +447,7 @@ public class NotesRepository {
 
     private List<Predicate> createSummaryPredicates(final CriteriaBuilder cb,
             final AbstractQuery<?> cq, final Root<Note> root, final NotesFilterRequestDTO filter,
-            final List<String> searchWords, final String user, final LocalDateTime now) {
+            final List<String> searchWords, final String user, final Instant now) {
         final List<Predicate> predicates = new ArrayList<>();
         final NoteStatus status = Objects.requireNonNullElse(filter.getStatus(),
                 NoteStatus.ACTIVE);
@@ -504,8 +504,8 @@ public class NotesRepository {
      * them to the trash.
      */
     private Predicate createNotExpiredPredicate(final CriteriaBuilder cb, final Root<Note> root,
-            final LocalDateTime now) {
-        final Expression<LocalDateTime> expiresAt = root.get(Note_.expiresAt);
+            final Instant now) {
+        final Expression<Instant> expiresAt = root.get(Note_.expiresAt);
         return cb.or(cb.notEqual(root.get(Note_.STATUS), NoteStatus.ACTIVE),
                 cb.isNull(expiresAt),
                 cb.greaterThanOrEqualTo(expiresAt, now));

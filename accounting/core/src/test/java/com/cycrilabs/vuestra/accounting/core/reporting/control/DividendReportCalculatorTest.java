@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -366,7 +366,7 @@ class DividendReportCalculatorTest {
 
     @Test
     void reportsTheLastSynchronization() {
-        final LocalDateTime lastSyncAt = LocalDateTime.of(2026, 10, 25, 6, 0);
+        final Instant lastSyncAt = Instant.parse("2026-10-25T06:00:00Z");
 
         assertThat(DividendReportCalculator.calculate(input(2026).lastSyncAt(lastSyncAt).build())
                 .getLastSyncAt()).isEqualTo(lastSyncAt);
