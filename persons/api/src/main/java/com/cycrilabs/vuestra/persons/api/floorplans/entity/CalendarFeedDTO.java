@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.persons.api.floorplans.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 /**
  * The personal calendar feed of the current person.
@@ -12,5 +12,5 @@ import java.time.LocalDateTime;
  * @param token
  *         the token of the feed; only returned right after creating it
  */
-public record CalendarFeedDTO(boolean active, LocalDateTime created, String token) {
+public record CalendarFeedDTO(boolean active, Instant created, String token) {
 }

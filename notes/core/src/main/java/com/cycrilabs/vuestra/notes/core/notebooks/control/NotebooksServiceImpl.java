@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.core.notebooks.control;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +38,7 @@ public class NotebooksServiceImpl implements NotebooksService {
         final Map<UUID, Long> noteCounts = notesRepository.countByNotebook(
                 notebooks.stream()
                         .map(Notebook::getId)
-                        .toList(), LocalDateTime.now());
+                        .toList(), Instant.now());
         final List<NotebookDTO> result = notebooks.stream()
                 .map(notebook -> mapper.toDTO(notebook,
                         noteCounts.getOrDefault(notebook.getId(), Long.valueOf(0L)).longValue()))
@@ -102,7 +102,7 @@ public class NotebooksServiceImpl implements NotebooksService {
     }
 
     private long countNotes(final UUID id) {
-        return notesRepository.countByNotebook(List.of(id), LocalDateTime.now())
+        return notesRepository.countByNotebook(List.of(id), Instant.now())
                 .getOrDefault(id, Long.valueOf(0L))
                 .longValue();
     }

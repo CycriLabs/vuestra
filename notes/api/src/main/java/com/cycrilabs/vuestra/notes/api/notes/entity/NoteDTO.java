@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.notes.api.notes.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -56,7 +56,7 @@ public class NoteDTO extends BaseDTO {
     /**
      * Point in time after which the note is moved to the trash automatically (scratch notes).
      */
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
     /**
      * IDs of the notes this note links to, extracted from the content and the body.
      */

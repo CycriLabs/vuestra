@@ -3,8 +3,8 @@ package com.cycrilabs.vuestra.accounting.core.reporting.control;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -129,7 +129,7 @@ final class DividendReportCalculator {
                  @Singular("received") List<ReceivedDividend> received,
                  @Singular List<Position> positions,
                  @Singular List<StoredDividend> dividends,
-                 int forecastYears, int matchDays, LocalDateTime lastSyncAt,
+                 int forecastYears, int matchDays, Instant lastSyncAt,
                  CurrencyConverter converter) {
     }
 

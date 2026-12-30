@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -26,7 +26,7 @@ class EarningsCalendarCalculatorTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 26);
     private static final LocalDate FROM = LocalDate.of(2026, 7, 26);
     private static final LocalDate TO = LocalDate.of(2027, 1, 26);
-    private static final LocalDateTime LAST_SUCCESS = LocalDateTime.of(2026, 10, 26, 6, 30);
+    private static final Instant LAST_SUCCESS = Instant.parse("2026-10-26T06:30:00Z");
 
     private final Security ibm = security("IBM", "US4592001014", "XNYS");
     private final Security sap = security("SAP", "DE0007164600", "XETR");

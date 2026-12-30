@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.attachments.core.attachments.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -63,7 +63,7 @@ public class Attachment extends BaseEntity {
     /**
      * Time the current content was uploaded.
      */
-    private LocalDateTime contentCreated;
+    private Instant contentCreated;
 
     @BatchSize(size = 100)
     @ElementCollection

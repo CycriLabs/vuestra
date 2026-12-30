@@ -2,7 +2,8 @@ package com.cycrilabs.vuestra.accounting.core.investments.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -12,8 +13,8 @@ import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSync
 import com.cycrilabs.vuestra.accounting.api.investments.entity.SecurityPriceSyncTrigger;
 
 class SecurityPriceSyncRunTest {
-    private static final LocalDateTime STARTED = LocalDateTime.of(2026, 10, 16, 17, 0);
-    private static final LocalDateTime FINISHED = STARTED.plusSeconds(3);
+    private static final Instant STARTED = Instant.parse("2026-10-16T17:00:00Z");
+    private static final Instant FINISHED = STARTED.plusSeconds(3);
 
     private static SecurityPriceSyncRun run(final int securities) {
         final SecurityPriceSyncRun run = new SecurityPriceSyncRun(
@@ -105,7 +106,7 @@ class SecurityPriceSyncRunTest {
 
     @Test
     void becomesTheLastSuccessUnlessItFailed() {
-        final LocalDateTime previous = STARTED.minusDays(1);
+        final Instant previous = STARTED.minus(1, ChronoUnit.DAYS);
         final SecurityPriceSyncRun partial = new SecurityPriceSyncRun(
                 SecurityPriceSyncTrigger.MANUAL, "yfinance", STARTED, previous);
         partial.securities(2);

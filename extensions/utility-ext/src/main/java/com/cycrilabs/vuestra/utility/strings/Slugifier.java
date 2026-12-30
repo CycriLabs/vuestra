@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.utility.strings;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 
 import lombok.experimental.UtilityClass;
@@ -14,8 +14,8 @@ import com.github.slugify.Slugify;
 public class Slugifier {
     private static final String DATE_TIME_PATTERN = "yyyy-MM-dd";
 
-    private static String toShortDate(final LocalDateTime localDateTime) {
-        return DateTimeFormatter.ofPattern(DATE_TIME_PATTERN).format(localDateTime);
+    private static String toShortDate(final LocalDate date) {
+        return DateTimeFormatter.ofPattern(DATE_TIME_PATTERN).format(date);
     }
 
     /**
@@ -36,11 +36,11 @@ public class Slugifier {
      *
      * @param value
      *         the string to slugify
-     * @param dateTime
+     * @param date
      *         the date to prepend
      * @return the slugified string
      */
-    public static String slugify(final String value, final LocalDateTime dateTime) {
-        return slugify(Slugifier.toShortDate(dateTime) + "-" + value);
+    public static String slugify(final String value, final LocalDate date) {
+        return slugify(Slugifier.toShortDate(date) + "-" + value);
     }
 }

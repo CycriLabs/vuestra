@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.earnings.control;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
@@ -88,7 +87,6 @@ public class EarningsCalendarBuilder {
                 .events(repository.findEventsAnnouncedIn(selected, from, to))
                 .securityIdsWithEvents(repository.findSecurityIdsWithEvents(selected))
                 .lastSuccessAt(repository.findLastSyncSuccess()
-                        .map(instant -> LocalDateTime.ofInstant(instant, clock.getZone()))
                         .orElse(null))
                 .build());
     }

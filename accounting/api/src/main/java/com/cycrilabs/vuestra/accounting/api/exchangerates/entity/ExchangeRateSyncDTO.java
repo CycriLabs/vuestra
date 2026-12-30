@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.accounting.api.exchangerates.entity;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -34,8 +34,8 @@ public class ExchangeRateSyncDTO {
     private Set<String> currencies;
     private LocalDate startDate;
     private LocalDate endDate;
-    private LocalDateTime startedAt;
-    private LocalDateTime finishedAt;
+    private Instant startedAt;
+    private Instant finishedAt;
     /**
      * Number of rates the provider returned.
      */

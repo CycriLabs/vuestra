@@ -3,7 +3,7 @@ package com.cycrilabs.vuestra.attachments.core.attachments.control;
 import java.io.BufferedOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -60,7 +60,7 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         attachment.setDescription(blankToNull(payload.getDescription()));
         attachment.getTags().addAll(TagNormalizer.normalize(payload.getTags()));
         attachment.setContentCreator(attachment.getCreator());
-        attachment.setContentCreated(LocalDateTime.now());
+        attachment.setContentCreated(Instant.now());
 
         // Handle entity links
         if (payload.getEntityLinks() != null && !payload.getEntityLinks().isEmpty()) {
@@ -221,7 +221,7 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         attachment.setContentCreator(payload.getCreator() != null
                                      ? payload.getCreator()
                                      : authenticatedUser.getCreator());
-        attachment.setContentCreated(LocalDateTime.now());
+        attachment.setContentCreated(Instant.now());
         return mapper.toDTO(attachment);
     }
 

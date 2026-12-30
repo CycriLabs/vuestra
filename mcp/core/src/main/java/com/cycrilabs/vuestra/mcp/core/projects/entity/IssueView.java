@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.mcp.core.projects.entity;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -29,5 +30,5 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public record IssueView(String businessId, String project, String title, String description,
         String type, String priority, String status, String statusCategory, String assignee,
         String milestone, String sprint, LocalDateTime startDate, LocalDateTime dueDate,
-        Long estimationMinutes, LocalDateTime created, LocalDateTime updated, String link) {
+        Long estimationMinutes, Instant created, Instant updated, String link) {
 }

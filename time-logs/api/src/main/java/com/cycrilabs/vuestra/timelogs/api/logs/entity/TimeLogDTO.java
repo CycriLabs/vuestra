@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.api.logs.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import lombok.Getter;
@@ -19,7 +19,7 @@ public class TimeLogDTO extends BaseDTO {
     private String businessIdentifier;
     private String businessType;
     private String businessModule;
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private Instant startTime;
+    private Instant endTime;
     private String description;
 }

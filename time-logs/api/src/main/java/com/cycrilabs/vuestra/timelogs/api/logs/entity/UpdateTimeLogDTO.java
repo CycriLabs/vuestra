@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.api.logs.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -14,7 +14,7 @@ public class UpdateTimeLogDTO {
     private String businessModule;
     private String businessType;
     private String businessIdentifier;
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private Instant startTime;
+    private Instant endTime;
     private String description;
 }

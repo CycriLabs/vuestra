@@ -3,7 +3,6 @@ package com.cycrilabs.vuestra.accounting.core.dividends.control;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -94,8 +93,8 @@ public class DividendSynchronizer {
         }
         final DividendSyncRun run;
         try {
-            run = new DividendSyncRun(trigger, provider.id(), force, LocalDateTime.now(clock),
-                    toLocal(store.lastSuccessAt()));
+            run = new DividendSyncRun(trigger, provider.id(), force, clock.instant(),
+                    store.lastSuccessAt());
         } catch (final RuntimeException e) {
             running.set(false);
             throw e;
@@ -114,7 +113,7 @@ public class DividendSynchronizer {
             Log.errorf(e, "Dividend synchronization with %s failed", provider.id());
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
-            log(run.finish(LocalDateTime.now(clock)));
+            log(run.finish(clock.instant()));
             running.set(false);
         }
     }
@@ -129,7 +128,7 @@ public class DividendSynchronizer {
         final LocalDate since = LocalDate.now(clock)
                 .minusYears(config.historyYears())
                 .withDayOfYear(1);
-        final Instant refreshedAfter = Instant.now(clock).minus(config.refreshInterval());
+        final Instant refreshedAfter = clock.instant().minus(config.refreshInterval());
         for (int i = 0; i < targets.size(); i++) {
             final DividendSyncTarget target = targets.get(i);
             if (!force && target.lastSuccessAt() != null
@@ -157,7 +156,7 @@ public class DividendSynchronizer {
      */
     private void synchronize(final DividendSyncRun run, final DividendDataProvider provider,
             final DividendSyncTarget target, final LocalDate since) {
-        final Instant attemptedAt = Instant.now(clock);
+        final Instant attemptedAt = clock.instant();
         try {
             final List<DividendEventDTO> events = provider.dividends(target.identity(), since)
                     .stream()
@@ -166,7 +165,7 @@ public class DividendSynchronizer {
                     .toList();
             final DividendSyncStore.Saved saved = store.save(target.securityId(), events,
                     provider.id(), attemptedAt);
-            run.succeed(saved, toLocal(attemptedAt));
+            run.succeed(saved, attemptedAt);
         } catch (final ProviderRateLimitException e) {
             recordFailure(target, attemptedAt, e.getMessage());
             run.fail(target.securityId(), target.ticker(), e.getMessage());
@@ -199,10 +198,6 @@ public class DividendSynchronizer {
             Log.errorf(e, "The dividend synchronization of %s could not be recorded",
                     target.ticker());
         }
-    }
-
-    private LocalDateTime toLocal(final Instant instant) {
-        return instant == null ? null : LocalDateTime.ofInstant(instant, clock.getZone());
     }
 
     private static void log(final DividendSyncDTO result) {

@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.service.api.common;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -18,9 +18,9 @@ public class BaseDTO {
     /**
      * The date and time when the entity was created.
      */
-    private LocalDateTime created;
+    private Instant created;
     /**
      * The date and time when the entity was last updated.
      */
-    private LocalDateTime updated;
+    private Instant updated;
 }

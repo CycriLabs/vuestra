@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.timelogs.core.logs.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.persistence.Entity;
 import jakarta.validation.constraints.NotBlank;
@@ -26,8 +26,8 @@ public class TimeLog extends BusinessRelationEntity {
     @NotNull
     private String businessModule;
     @NotNull
-    private LocalDateTime startTime;
-    private LocalDateTime endTime;
+    private Instant startTime;
+    private Instant endTime;
     @JdbcTypeCode(SqlTypes.LONGNVARCHAR)
     private String description;
 }

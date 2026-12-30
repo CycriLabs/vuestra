@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.floorplans.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
@@ -50,7 +50,7 @@ public class DeskBookingSystemServiceImpl implements DeskBookingSystemService {
     @Override
     public List<DeskBookingDTO> claimReminders(final LocalDate date) {
         final List<DeskBooking> bookings = deskBookingsRepository.lockUnreminded(date);
-        final LocalDateTime now = LocalDateTime.now();
+        final Instant now = Instant.now();
         bookings.forEach(booking -> booking.setRemindedAt(now));
         deskBookingsRepository.flush();
         return bookings.stream().map(deskBookingMapper::toDTO).toList();

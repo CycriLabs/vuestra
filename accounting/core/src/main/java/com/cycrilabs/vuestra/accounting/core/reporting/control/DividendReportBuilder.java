@@ -3,7 +3,6 @@ package com.cycrilabs.vuestra.accounting.core.reporting.control;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.Year;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -75,7 +74,6 @@ public class DividendReportBuilder {
                         .forecastYears(config.forecastYears())
                         .matchDays(config.matchDays())
                         .lastSyncAt(dividendsRepository.findLastSyncSuccess()
-                                .map(instant -> LocalDateTime.ofInstant(instant, clock.getZone()))
                                 .orElse(null))
                         .converter(exchangeRatesRepository.loadConverter());
 

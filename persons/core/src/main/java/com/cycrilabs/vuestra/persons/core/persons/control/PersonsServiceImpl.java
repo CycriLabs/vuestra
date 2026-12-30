@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.persons.core.persons.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -102,7 +102,7 @@ public class PersonsServiceImpl implements PersonsService {
         }
 
         if (person.getLoginConnectedAt() == null) {
-            person.setLoginConnectedAt(LocalDateTime.now());
+            person.setLoginConnectedAt(Instant.now());
         }
         return mapper.toDTO(person);
     }

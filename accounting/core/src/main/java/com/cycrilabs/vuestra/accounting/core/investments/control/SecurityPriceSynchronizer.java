@@ -2,7 +2,6 @@ package com.cycrilabs.vuestra.accounting.core.investments.control;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -88,7 +87,7 @@ public class SecurityPriceSynchronizer {
         }
         final SecurityPriceSyncRun previous = current;
         final SecurityPriceSyncRun run = new SecurityPriceSyncRun(trigger, provider.id(),
-                LocalDateTime.now(),
+                Instant.now(),
                 previous == null ? null : previous.snapshot().getLastSuccessAt());
         current = run;
         final Set<UUID> requested = securityIds == null ? null : new LinkedHashSet<>(securityIds);
@@ -105,7 +104,7 @@ public class SecurityPriceSynchronizer {
             Log.errorf(e, "Security-price synchronization with %s failed", provider.id());
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
-            log(run.finish(LocalDateTime.now()));
+            log(run.finish(Instant.now()));
             running.set(false);
         }
     }

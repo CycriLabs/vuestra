@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.attachments.core.attachments.boundary;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -80,7 +80,7 @@ public class AttachmentsRepository {
                         WHERE a.id = :attachmentId
                         """)
                 .setParameter("id", UUID.randomUUID())
-                .setParameter("now", LocalDateTime.now())
+                .setParameter("now", Instant.now())
                 .setParameter("attachmentId", attachment.getId())
                 .executeUpdate();
     }

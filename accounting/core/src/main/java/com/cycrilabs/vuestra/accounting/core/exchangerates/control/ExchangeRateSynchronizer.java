@@ -1,7 +1,7 @@
 package com.cycrilabs.vuestra.accounting.core.exchangerates.control;
 
+import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -85,7 +85,7 @@ public class ExchangeRateSynchronizer {
             throw new ExchangeRateSyncInProgressException();
         }
         final ExchangeRateSyncRun run = new ExchangeRateSyncRun(trigger, provider.id(),
-                startDate, endDate, LocalDateTime.now());
+                startDate, endDate, Instant.now());
         current = run;
         execute(run, provider, startDate, endDate);
         return run.snapshot();
@@ -103,7 +103,7 @@ public class ExchangeRateSynchronizer {
             Log.errorf(e, "Exchange-rate synchronization with %s failed", provider.id());
             run.abort("Unexpected error: " + e.getMessage());
         } finally {
-            log(run.finish(LocalDateTime.now()));
+            log(run.finish(Instant.now()));
             running.set(false);
         }
     }
