@@ -21,11 +21,6 @@
             <artifactId>quarkus-hibernate-validator</artifactId>
             <scope>provided</scope>
         </dependency>
-        <dependency>
-            <groupId>jakarta.json.bind</groupId>
-            <artifactId>jakarta.json.bind-api</artifactId>
-            <scope>provided</scope>
-        </dependency>
         <!-- This is directly included to avoid build errors in modules that use this module -->
         <!-- Otherwise, every module has to include this dependency to avoid the following error: -->
         <!-- Caused by: jakarta.enterprise.inject.spi.DefinitionException: Cannot limit bean types to types outside the transitive closure of bean types. -->
@@ -51,11 +46,6 @@
         <dependency>
             <groupId>org.mockito</groupId>
             <artifactId>mockito-junit-jupiter</artifactId>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-jsonb</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
