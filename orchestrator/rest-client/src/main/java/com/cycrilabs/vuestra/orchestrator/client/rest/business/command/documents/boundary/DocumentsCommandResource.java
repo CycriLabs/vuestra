@@ -61,6 +61,16 @@ public interface DocumentsCommandResource {
             @NotNull final UploadDocumentVersionRequestDTO payload);
 
     /**
+     * Make the content of a previous version current again. It becomes a new version; the current
+     * content and the restored version are kept as previous versions. A request body is not
+     * required; if given, it is ignored.
+     */
+    @POST
+    @Path("{id}/versions/{version}/restore")
+    ProcessResponseDTO<AttachmentDTO> restoreVersion(@PathParam("id") final UUID id,
+            @PathParam("version") final int version);
+
+    /**
      * Create a folder.
      */
     @POST

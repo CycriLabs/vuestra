@@ -51,6 +51,16 @@ public interface AttachmentsService {
             throws DataNotFoundException;
 
     /**
+     * Makes the content of a previous version current again. The version stays in the history
+     * and its content is copied to a new version, so both can be deleted independently.
+     *
+     * @param creator
+     *         user who restores the version, {@code null} for the authenticated user
+     */
+    AttachmentDTO restoreVersion(UUID id, int version, String creator)
+            throws DataNotFoundException;
+
+    /**
      * @return the previous versions of the attachment, newest first
      */
     List<AttachmentVersionDTO> readVersions(UUID id) throws DataNotFoundException;

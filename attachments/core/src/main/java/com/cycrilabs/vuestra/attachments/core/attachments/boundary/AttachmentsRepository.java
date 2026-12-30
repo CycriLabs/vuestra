@@ -57,6 +57,10 @@ public class AttachmentsRepository {
         entityManager.persist(attachmentBinary);
     }
 
+    public void flush() {
+        entityManager.flush();
+    }
+
     public Attachment findById(final UUID id) {
         return entityManager.find(Attachment.class, id);
     }
