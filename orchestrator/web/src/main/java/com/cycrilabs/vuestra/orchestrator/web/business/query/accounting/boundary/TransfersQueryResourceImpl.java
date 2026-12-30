@@ -26,6 +26,7 @@ public class TransfersQueryResourceImpl implements TransfersQueryResource {
         return service.read(
                 ListRequestParamMapper.apply(TransfersFilterDTO.builder(), filterParams)
                         .status(filterParams.getStatus())
+                        .transactionId(filterParams.getTransactionId())
                         .build());
     }
 

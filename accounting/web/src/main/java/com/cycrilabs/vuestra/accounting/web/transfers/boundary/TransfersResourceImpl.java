@@ -90,6 +90,7 @@ public class TransfersResourceImpl implements TransfersResource {
         return controller.read(
                 ListRequestParamMapper.apply(TransfersFilterDTO.builder(), filterParams)
                         .status(filterParams.getStatus())
+                        .transactionId(filterParams.getTransactionId())
                         .build(), ACCESS_CONTEXT);
     }
 
