@@ -2,7 +2,7 @@ package com.cycrilabs.vuestra.projects.core.issues.entity;
 
 import static com.cycrilabs.vuestra.projects.api.issues.entity.Constants.MAX_IDENTIFIER_LENGTH;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.persistence.Column;
@@ -70,8 +70,8 @@ public class Issue extends BaseEntity {
     private IssueType type;
     @NotNull
     private IssuePriority priority;
-    private LocalDateTime startDate;
-    private LocalDateTime dueDate;
+    private LocalDate startDate;
+    private LocalDate dueDate;
     /**
      * Estimation in minutes for working on the issue.
      */

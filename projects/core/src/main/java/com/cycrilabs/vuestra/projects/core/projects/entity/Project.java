@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.projects.core.projects.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -73,8 +73,8 @@ public class Project extends BaseEntity implements AccessControlled {
     @NotNull
     private ProjectType type;
     private String manager;
-    private LocalDateTime startDate;
-    private LocalDateTime dueDate;
+    private LocalDate startDate;
+    private LocalDate dueDate;
     private boolean deleted;
     /**
      * Whether the project is planned in sprints (Scrum).

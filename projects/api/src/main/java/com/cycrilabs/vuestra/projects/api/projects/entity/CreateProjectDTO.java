@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.projects.api.projects.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -32,8 +32,8 @@ public class CreateProjectDTO {
     @NotNull
     private ProjectType type;
     private String manager;
-    private LocalDateTime startDate;
-    private LocalDateTime dueDate;
+    private LocalDate startDate;
+    private LocalDate dueDate;
     private UUID workflowId;
     @NotNull
     private String creator;
