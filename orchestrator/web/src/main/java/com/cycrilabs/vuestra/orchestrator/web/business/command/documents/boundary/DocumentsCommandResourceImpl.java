@@ -58,6 +58,11 @@ public class DocumentsCommandResourceImpl implements DocumentsCommandResource {
     }
 
     @Override
+    public ProcessResponseDTO<AttachmentDTO> restoreVersion(final UUID id, final int version) {
+        return service.restoreVersion(id, version);
+    }
+
+    @Override
     public ProcessResponseDTO<DocumentFolderDTO> createFolder(
             final ProcessRequestDTO<CreateDocumentFolderDTO> request) {
         return service.createFolder(request);

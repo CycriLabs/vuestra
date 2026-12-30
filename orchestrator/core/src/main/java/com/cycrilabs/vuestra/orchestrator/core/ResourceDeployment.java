@@ -72,6 +72,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/documents/create-document-folder.bpmn")
                 .addClasspathResource("bpmn-7/documents/delete-document.bpmn")
                 .addClasspathResource("bpmn-7/documents/delete-document-folder.bpmn")
+                .addClasspathResource("bpmn-7/documents/restore-document-version.bpmn")
                 .addClasspathResource("bpmn-7/documents/update-document.bpmn")
                 .addClasspathResource("bpmn-7/documents/update-document-folder.bpmn")
                 .addClasspathResource("bpmn-7/notes/create-note.bpmn")

@@ -1,8 +1,10 @@
 package com.cycrilabs.vuestra.attachments.core.attachments.control;
 
 import java.io.BufferedOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -223,6 +225,21 @@ public class AttachmentsServiceImpl implements AttachmentsService {
                                      : authenticatedUser.getCreator());
         attachment.setContentCreated(Instant.now());
         return mapper.toDTO(attachment);
+    }
+
+    @Override
+    public AttachmentDTO restoreVersion(final UUID id, final int version, final String creator)
+            throws DataNotFoundException {
+        final AttachmentVersion restoredVersion = findVersion(id, version);
+        try (final InputStream content = restoredVersion.getBinaryData().getBinaryStream()) {
+            final AttachmentDTO attachment = saveVersion(id, content,
+                    mapper.toCreateVersionDTO(restoredVersion, creator));
+            // the content is copied on flush, which has to happen before the stream is closed
+            repository.flush();
+            return attachment;
+        } catch (final IOException | SQLException e) {
+            throw new InternalServerErrorException(e);
+        }
     }
 
     @Override

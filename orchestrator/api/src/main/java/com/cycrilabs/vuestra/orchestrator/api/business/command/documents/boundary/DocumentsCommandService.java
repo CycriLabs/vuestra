@@ -27,6 +27,8 @@ public interface DocumentsCommandService {
     ProcessResponseDTO<AttachmentDTO> uploadVersion(@NotNull final UUID id,
             @NotNull final UploadedFile file);
 
+    ProcessResponseDTO<AttachmentDTO> restoreVersion(@NotNull final UUID id, final int version);
+
     ProcessResponseDTO<DocumentFolderDTO> createFolder(
             @NotNull @Valid final ProcessRequestDTO<CreateDocumentFolderDTO> request);
 

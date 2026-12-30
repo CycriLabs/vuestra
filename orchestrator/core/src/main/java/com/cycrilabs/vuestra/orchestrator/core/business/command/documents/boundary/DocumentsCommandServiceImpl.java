@@ -24,6 +24,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.contro
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DeleteDocumentFolderProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DeleteDocumentProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.DocumentsAttachmentController;
+import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.RestoreDocumentVersionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.UpdateDocumentFolderProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.documents.control.UpdateDocumentProcess;
 
@@ -63,6 +64,15 @@ public class DocumentsCommandServiceImpl implements DocumentsCommandService {
     public ProcessResponseDTO<AttachmentDTO> uploadVersion(final UUID id,
             final UploadedFile file) {
         return createResponse(documentsController.uploadVersion(id, file));
+    }
+
+    @Override
+    public ProcessResponseDTO<AttachmentDTO> restoreVersion(final UUID id, final int version) {
+        final Map<String, Object> variables = Map.ofEntries(
+                Map.entry(ProcessConstants.ENTITY_ID, id),
+                Map.entry(RestoreDocumentVersionProcess.VERSION, Integer.valueOf(version))
+        );
+        return processStarter.startProcess(RestoreDocumentVersionProcess.class, variables);
     }
 
     @Override

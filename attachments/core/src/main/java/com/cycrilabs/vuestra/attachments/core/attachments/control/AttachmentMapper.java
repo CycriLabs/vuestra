@@ -12,6 +12,7 @@ import org.mapstruct.ReportingPolicy;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentDTO;
+import com.cycrilabs.vuestra.attachments.api.attachments.entity.CreateAttachmentVersionDTO;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.UpdateAttachmentDTO;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentVersion;
@@ -23,6 +24,14 @@ public interface AttachmentMapper {
     AttachmentDTO toDTO(final Attachment entity);
 
     AttachmentVersionDTO toDTO(final AttachmentVersion entity);
+
+    /**
+     * Describes the content of the version as new content provided by the given user.
+     */
+    @Mapping(target = "creator", source = "creator")
+    @Mapping(target = "mimeType", source = "version.fileType")
+    CreateAttachmentVersionDTO toCreateVersionDTO(final AttachmentVersion version,
+            final String creator);
 
     @Mappings(value = {
             @Mapping(target = "id", ignore = true),
