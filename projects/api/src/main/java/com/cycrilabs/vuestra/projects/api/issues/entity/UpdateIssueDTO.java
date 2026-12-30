@@ -1,6 +1,6 @@
 package com.cycrilabs.vuestra.projects.api.issues.entity;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import jakarta.validation.constraints.PositiveOrZero;
@@ -15,8 +15,8 @@ public class UpdateIssueDTO {
     private String description;
     private IssueType type;
     private IssuePriority priority;
-    private LocalDateTime startDate;
-    private LocalDateTime dueDate;
+    private LocalDate startDate;
+    private LocalDate dueDate;
     /**
      * Estimation in minutes for working on the issue.
      */
