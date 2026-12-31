@@ -44,6 +44,13 @@ public interface AttachmentsService {
     void delete(UUID id) throws DataNotFoundException;
 
     /**
+     * Removes the attachment for good, whatever its status is: with its current content, all
+     * previous versions, its entity links and its tags. This cannot be undone, except by a
+     * rollback of the transaction of the caller.
+     */
+    void deletePermanently(UUID id) throws DataNotFoundException;
+
+    /**
      * Replaces the content of the attachment. The current content is kept as a previous version
      * and the version number is incremented.
      */
