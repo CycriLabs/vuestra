@@ -11,8 +11,8 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 /**
  * Answers the exceptions of the role administration and of sharing entities: unknown roles,
- * persons, assignments and entities with 404, rule violations with 400 and names already taken
- * with 409, each with the message for the user.
+ * persons, assignments and entities with 404, rule violations with 400 and names or keys already
+ * taken with 409, each with the message for the user.
  */
 public final class AccessErrors {
     private AccessErrors() {

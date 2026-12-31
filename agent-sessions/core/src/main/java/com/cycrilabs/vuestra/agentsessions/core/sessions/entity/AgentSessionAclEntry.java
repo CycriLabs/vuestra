@@ -11,6 +11,10 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 
+import org.hibernate.envers.AuditOverride;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
+
 import com.cycrilabs.vuestra.acl.ext.entity.AclEntryBase;
 
 /**
@@ -19,6 +23,8 @@ import com.cycrilabs.vuestra.acl.ext.entity.AclEntryBase;
 @Getter
 @Setter
 @Entity
+@Audited
+@AuditOverride(forClass = AclEntryBase.class)
 @Table(name = "agent_session_acl", uniqueConstraints = @UniqueConstraint(
         name = "uk_agent_session_acl_principal",
         columnNames = { "session_id", "principal_type", "principal_id" }))
@@ -28,6 +34,7 @@ public class AgentSessionAclEntry extends AclEntryBase {
      */
     public static final String SESSION = "session";
 
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "session_id",
             foreignKey = @ForeignKey(name = "fk_agent_session_acl_session"))

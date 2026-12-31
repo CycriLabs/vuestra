@@ -23,6 +23,7 @@ import lombok.Setter;
 
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.acl.ext.entity.AccessControlled;
@@ -88,8 +89,10 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     @OrderBy("type, url, issueId")
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AgentSessionLink> links = new ArrayList<>();
+    @Audited
     @Embedded
     private Ownership ownership;
+    @Audited
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Visibility visibility;

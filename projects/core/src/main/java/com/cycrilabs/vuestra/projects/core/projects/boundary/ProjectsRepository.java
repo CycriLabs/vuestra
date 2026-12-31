@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.projects.boundary;
 
 import java.text.MessageFormat;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -129,6 +130,24 @@ public class ProjectsRepository {
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * The slugs of the given ones whose project the context holds at least the required permission
+     * on; projects that do not exist are left out.
+     */
+    public Set<String> findAccessibleSlugs(@NotNull final Collection<String> slugs,
+            @NotNull final AccessContext context, @NotNull final Permission required) {
+        if (slugs.isEmpty()) {
+            return Set.of();
+        }
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<String> query = cb.createQuery(String.class);
+        final Root<Project> root = query.from(Project.class);
+        query.select(root.get(Project_.slug)).where(root.get(Project_.slug).in(slugs),
+                cb.equal(root.get(Project_.DELETED), Boolean.FALSE),
+                accessible(cb, query, root, context, required));
+        return new HashSet<>(entityManager.createQuery(query).getResultList());
     }
 
     /**

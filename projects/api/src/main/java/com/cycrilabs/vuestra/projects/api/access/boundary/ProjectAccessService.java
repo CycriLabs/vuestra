@@ -51,6 +51,14 @@ public interface ProjectAccessService {
             @NotNull Permission required) throws DataNotFoundException;
 
     /**
+     * The slugs of the given ones whose project the context holds at least the required permission
+     * on; projects that do not exist are left out.
+     */
+    @NotNull
+    Set<String> filterProjects(@NotNull Collection<String> slugs, @NotNull AccessContext context,
+            @NotNull Permission required);
+
+    /**
      * The issues of the given ones whose project the context holds at least the required
      * permission on; issues that do not exist are left out.
      */

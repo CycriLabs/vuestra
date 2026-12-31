@@ -1,16 +1,21 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.agentsessions.api.access.boundary.AgentSessionAccessService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.boundary.AgentSessionsService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.agentsessions.boundary.AgentSessionsQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.control.AgentSessionAccess;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.control.SharedSessionReferences;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.access.Principals;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -18,15 +23,29 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 @RequestScoped
 public class AgentSessionsQueryServiceImpl implements AgentSessionsQueryService {
     private final AgentSessionAccess access;
+    private final AgentSessionAccessService accessService;
+    private final Principals principals;
+    private final SharedSessionReferences references;
     private final AgentSessionsService service;
 
     @Override
     public ListDTO<AgentSessionDTO> read(final AgentSessionsRequestDTO requestParams) {
-        return service.read(requestParams, access.context());
+        requestParams.setLinkedIssueReadable(
+                requestParams.linkedIssueId().filter(references::isReadable).isPresent());
+        final ListDTO<AgentSessionDTO> sessions = service.read(requestParams, access.context());
+        references.hideUnreadable(sessions.getData());
+        return sessions;
     }
 
     @Override
     public AgentSessionDTO read(final UUID id) throws DataNotFoundException {
-        return service.read(id, access.context());
+        final AgentSessionDTO session = service.read(id, access.context());
+        references.hideUnreadable(List.of(session));
+        return session;
+    }
+
+    @Override
+    public AccessDTO readAccess(final UUID id) throws DataNotFoundException {
+        return principals.resolve(accessService.readAccess(id, access.context()));
     }
 }
