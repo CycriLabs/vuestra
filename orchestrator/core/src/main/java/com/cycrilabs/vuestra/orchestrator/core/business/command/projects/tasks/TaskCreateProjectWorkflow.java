@@ -6,9 +6,11 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.projects.api.workflows.boundary.WorkflowsService;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowException;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
 
@@ -27,10 +29,13 @@ public class TaskCreateProjectWorkflow extends ServiceTask {
         requestExecutionContext.setValidateOnly(validateOnly);
 
         payload.setCreator(generalVariableAccessor.getCreator());
-        final WorkflowDTO response = workflowsService.create(payload);
-
-        if (!validateOnly) {
-            setVariable(ProcessConstants.PROCESS_RESULT, response);
+        try {
+            final WorkflowDTO response = workflowsService.create(payload);
+            if (!validateOnly) {
+                setVariable(ProcessConstants.PROCESS_RESULT, response);
+            }
+        } catch (final InvalidWorkflowException e) {
+            throw new ProcessValidationError(e.getMessage());
         }
     }
 }

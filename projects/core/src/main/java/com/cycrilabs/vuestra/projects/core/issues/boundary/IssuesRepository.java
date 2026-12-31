@@ -38,6 +38,7 @@ import com.cycrilabs.vuestra.projects.core.issues.entity.Issue_;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState_;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
@@ -58,6 +59,21 @@ public class IssuesRepository {
     @Inject
     @PersistenceUnit("projects")
     EntityManager entityManager;
+
+    /**
+     * Find the names of those of the given states that issues refer to, including deleted issues.
+     */
+    @NotNull
+    public List<String> findNamesOfUsedStates(@NotNull final List<WorkflowState> states) {
+        if (states.isEmpty()) {
+            return List.of();
+        }
+        return entityManager.createQuery(
+                        "SELECT DISTINCT s.name FROM Issue i JOIN i.workflowState s "
+                                + "WHERE s IN :states ORDER BY s.name", String.class)
+                .setParameter("states", states)
+                .getResultList();
+    }
 
     public void persistIssue(@NotNull final Project project, @NotNull final Issue entity) {
         if (!requestExecutionContext.isValidateOnly()) {

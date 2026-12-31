@@ -15,6 +15,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.boundary.WorkflowsService;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowException;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowTransitionDTO;
@@ -33,7 +34,7 @@ public class WorkflowsResourceImpl implements WorkflowsResource {
             final ExecutionParamDTO executionParams) {
         try {
             return controller.create(workflow);
-        } catch (final DuplicateEntityKeyException | IllegalArgumentException e) {
+        } catch (final DuplicateEntityKeyException | InvalidWorkflowException e) {
             throw new BadRequestException(e.getMessage());
         }
     }
@@ -60,6 +61,8 @@ public class WorkflowsResourceImpl implements WorkflowsResource {
                     .build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
+        } catch (final InvalidWorkflowException e) {
+            throw new BadRequestException(e.getMessage());
         }
     }
 

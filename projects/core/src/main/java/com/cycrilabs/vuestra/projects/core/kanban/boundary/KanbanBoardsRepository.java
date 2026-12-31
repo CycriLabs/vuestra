@@ -46,10 +46,6 @@ public class KanbanBoardsRepository {
         }
     }
 
-    public void flush() {
-        entityManager.flush();
-    }
-
     @NotNull
     public KanbanBoard findOne(@NotNull final String projectSlug, @NotNull final UUID boardId)
             throws DataNotFoundException {

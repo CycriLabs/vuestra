@@ -1,8 +1,11 @@
 package com.cycrilabs.vuestra.projects.core.workflows.entity;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -131,6 +134,32 @@ public class Workflow extends BaseEntity {
                 .filter(s -> s.getName().equals(name))
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * Collect the names of all states.
+     */
+    public Set<String> stateNames() {
+        return states.stream()
+                .map(WorkflowState::getName)
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * Find the states with other names than the given ones.
+     */
+    public List<WorkflowState> findStatesExcept(final Collection<String> names) {
+        return states.stream()
+                .filter(s -> !names.contains(s.getName()))
+                .toList();
+    }
+
+    /**
+     * Remove the transitions from or to one of the given states.
+     */
+    public void removeTransitionsOf(final Collection<WorkflowState> removedStates) {
+        transitions.removeIf(t -> removedStates.contains(t.getFromState())
+                || removedStates.contains(t.getToState()));
     }
 
     /**

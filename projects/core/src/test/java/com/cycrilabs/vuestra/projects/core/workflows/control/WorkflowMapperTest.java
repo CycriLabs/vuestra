@@ -2,6 +2,8 @@ package com.cycrilabs.vuestra.projects.core.workflows.control;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowStateDTO;
@@ -33,6 +35,25 @@ class WorkflowMapperTest {
         state.setCategory(WorkflowStateCategory.IN_PROGRESS);
 
         assertThat(mapper.toDTO(state).getCategory()).isEqualTo(WorkflowStateCategory.IN_PROGRESS);
+    }
+
+    @Test
+    void replacesAllValuesOfExistingStatesButTheId() {
+        final UUID id = UUID.randomUUID();
+        final WorkflowState state = new WorkflowState();
+        state.setId(id);
+        state.setName("Done");
+        state.setDescription("Old");
+        state.setCategory(WorkflowStateCategory.DONE);
+        final CreateWorkflowStateDTO payload = statePayload(null);
+        payload.setPosition(4);
+
+        mapper.updateEntity(payload, state);
+
+        assertThat(state.getId()).isEqualTo(id);
+        assertThat(state.getPosition()).isEqualTo(4);
+        assertThat(state.getDescription()).isNull();
+        assertThat(state.getCategory()).isEqualTo(WorkflowStateCategory.TODO);
     }
 
     @Test
