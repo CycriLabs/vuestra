@@ -27,8 +27,7 @@ public class ReceiptsServiceImpl implements ReceiptsService {
 
     @Override
     @Transactional
-    public ReceiptDTO parse(final InputStream receipt)
-            throws IOException, IllegalArgumentException {
+    public ReceiptDTO parse(final InputStream receipt) throws IOException {
         final String encodedString = ImageUtil.toBase64(receipt);
         final String checksum = ImageUtil.calculateChecksum(encodedString);
         final CacheItem cacheItem = cacheItemsRepository.findByChecksum(checksum);

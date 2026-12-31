@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.nexus.core.receipts.control;
 
-import java.awt.*;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -15,41 +14,66 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
+import com.cycrilabs.vuestra.nexus.api.receipts.entity.InvalidReceiptException;
+
 @NoArgsConstructor(access = lombok.AccessLevel.PRIVATE)
 public class ImageUtil {
-    public static Dimension getImageDimensions(final byte[] fileContent) {
-        try (final InputStream contentStream = new ByteArrayInputStream(fileContent);
-                final ImageInputStream iis = ImageIO.createImageInputStream(contentStream)) {
-            final Iterator<ImageReader> readers = ImageIO.getImageReaders(iis);
-            if (readers.hasNext()) {
-                final ImageReader reader = readers.next();
-                try {
-                    reader.setInput(iis, true);
-                    final int width = reader.getWidth(0);
-                    final int height = reader.getHeight(0);
-                    return new Dimension(width, height);
-                } finally {
-                    reader.dispose();
-                }
+    private static final int MAX_LENGTH = 1000;
+
+    /**
+     * Checks that the content is an image that can be read completely and is not too large.
+     *
+     * @throws InvalidReceiptException if it is not
+     */
+    static void validate(final byte[] fileContent) {
+        try (final ImageInputStream input =
+                ImageIO.createImageInputStream(new ByteArrayInputStream(fileContent))) {
+            final Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw unreadable(null);
             }
-        } catch (final IOException e) {
-            // fall through
+            final ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true);
+                validateSize(reader.getWidth(0), reader.getHeight(0));
+                // the size is read from the header, damaged content only shows when decoding it;
+                // rasters also support color spaces that cannot be converted, e.g. CMYK
+                if (reader.canReadRaster()) {
+                    reader.readRaster(0, null);
+                } else {
+                    reader.read(0);
+                }
+            } finally {
+                reader.dispose();
+            }
+        } catch (final InvalidReceiptException e) {
+            throw e;
+        } catch (final IOException | RuntimeException e) {
+            // the content is in memory, and readers also fail with unchecked exceptions
+            throw unreadable(e);
         }
-        throw new IllegalArgumentException("No valid image provided to determine dimensions");
+    }
+
+    private static void validateSize(final int width, final int height) {
+        if (width > MAX_LENGTH || height > MAX_LENGTH) {
+            throw new InvalidReceiptException(String.format(
+                    "The image is too large. Max. %1$d x %1$d px are allowed, "
+                            + "given: %2$d x %3$d px.",
+                    Integer.valueOf(MAX_LENGTH), Integer.valueOf(width),
+                    Integer.valueOf(height)));
+        }
+    }
+
+    private static InvalidReceiptException unreadable(final Exception cause) {
+        return new InvalidReceiptException(
+                "The file is not a readable image. Use a JPEG or PNG file.", cause);
     }
 
     public static String toBase64(final InputStream imageStream) throws IOException {
         final byte[] fileContent = imageStream.readAllBytes();
         imageStream.close();
 
-        final Dimension dimension = ImageUtil.getImageDimensions(fileContent);
-        if (dimension.getWidth() > 1000 || dimension.getHeight() > 1000) {
-            throw new IllegalArgumentException(
-                    String.format(
-                            "Image boundaries are too large. Max 1000x1000px allowed. Given: %spx x %spx",
-                            Double.valueOf(dimension.getWidth()),
-                            Double.valueOf(dimension.getHeight())));
-        }
+        validate(fileContent);
         return Base64.getEncoder().encodeToString(fileContent);
     }
 

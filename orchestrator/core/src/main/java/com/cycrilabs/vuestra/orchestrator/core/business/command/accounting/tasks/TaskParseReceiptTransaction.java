@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Named;
+import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,6 +17,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionKind;
 import com.cycrilabs.vuestra.attachments.api.attachments.boundary.AttachmentsService;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.AttachmentDTO;
 import com.cycrilabs.vuestra.nexus.api.receipts.boundary.ReceiptsService;
+import com.cycrilabs.vuestra.nexus.api.receipts.entity.InvalidReceiptException;
 import com.cycrilabs.vuestra.nexus.api.receipts.entity.ReceiptDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -54,6 +56,10 @@ public class TaskParseReceiptTransaction extends ServiceTask {
             }).toList());
 
             setVariable(AccountingProcessConstants.CREATE_ACCOUNT_TRANSACTION, createTransaction);
+        } catch (final InvalidReceiptException e) {
+            // the transaction is already marked for rollback, so the process cannot end with a
+            // validation error
+            throw new BadRequestException(e.getMessage());
         } catch (final IOException e) {
             throw new ProcessValidationError( "Could not parse file.");
         }
