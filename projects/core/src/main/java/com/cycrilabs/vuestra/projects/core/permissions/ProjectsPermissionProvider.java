@@ -16,7 +16,9 @@ class ProjectsPermissionProvider implements PermissionProvider {
                 new PermissionDefinition(ProjectsPermissions.PROJECTS_CREATE,
                         ProjectsPermissions.MODULE, "Create projects"),
                 new PermissionDefinition(ProjectsPermissions.ISSUES_CREATE,
-                        ProjectsPermissions.MODULE, "Create issues in projects")
+                        ProjectsPermissions.MODULE, "Create issues in projects"),
+                new PermissionDefinition(ProjectsPermissions.WORKFLOWS_MANAGE,
+                        ProjectsPermissions.MODULE, "Manage shared and standard workflows")
         );
     }
 }

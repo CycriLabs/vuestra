@@ -39,6 +39,9 @@ public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
             // the process attaches the workflow to the project
             projectAccess.requireProject(projectSlug, Permission.WRITE);
         }
+        if (payload.getData().getWorkflow().isStandard()) {
+            projectAccess.requireStandardWorkflows();
+        }
         // HashMap instead of Map.ofEntries, as the project slug may be null
         final Map<String, Object> variables = new HashMap<>();
         variables.put(ProjectProcessConstants.PROJECT_SLUG, payload.getData().getProjectSlug());
@@ -48,6 +51,10 @@ public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
     @Override
     public ProcessResponseDTO<String> update(final UUID id,
             final ProcessRequestDTO<UpdateWorkflowDTO> payload) {
+        projectAccess.requireWorkflow(id);
+        if (payload.getData().isStandard()) {
+            projectAccess.requireStandardWorkflows();
+        }
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(SharedProcessConstants.SYSTEM_IDENTIFIER, id)
         );
@@ -56,6 +63,7 @@ public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
 
     @Override
     public ProcessResponseDTO<String> delete(final UUID id) {
+        projectAccess.requireWorkflow(id);
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(SharedProcessConstants.SYSTEM_IDENTIFIER, id)
         );
