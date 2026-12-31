@@ -32,7 +32,8 @@ public interface AgentSessionsQueryResource {
             @BeanParam @Valid final AgentSessionsRequestParamDTO requestParams);
 
     /**
-     * Read a session, with the same references left out as in the list.
+     * Read a session, with the same references left out as in the list. Unlike the list, it has the
+     * {@code parentId}, if the parent is stored and the current user may read it.
      */
     @GET
     @Path("{id}")

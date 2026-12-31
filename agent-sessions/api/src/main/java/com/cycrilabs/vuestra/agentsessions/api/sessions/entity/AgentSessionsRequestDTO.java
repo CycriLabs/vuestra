@@ -48,6 +48,11 @@ public class AgentSessionsRequestDTO extends PageRequestDTO {
      * may manage match, as others would reveal that they refer to the issue.
      */
     private boolean linkedIssueReadable;
+    /**
+     * Only child sessions of the session with this ID: those of the same owner that name it as
+     * parent. If the user may not read the parent or it does not exist, no session matches.
+     */
+    private UUID parentId;
 
     /**
      * The Vuestra issue of {@link #link}, if it is the ID of one.

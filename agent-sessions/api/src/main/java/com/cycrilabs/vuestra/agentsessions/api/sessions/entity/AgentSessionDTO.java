@@ -35,6 +35,11 @@ public class AgentSessionDTO extends BaseDTO {
     private AgentSessionStatus status;
     private String handoffSummary;
     private String parentExternalId;
+    /**
+     * The stored session of the same owner that {@link #parentExternalId} names. Only set when a
+     * single session is read, and only if the current user may read the parent.
+     */
+    private UUID parentId;
     private List<AgentSessionLinkDTO> links = new ArrayList<>();
     private PrincipalType ownerType;
     private UUID ownerId;

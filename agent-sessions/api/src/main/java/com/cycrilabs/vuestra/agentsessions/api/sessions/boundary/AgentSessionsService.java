@@ -62,7 +62,8 @@ public interface AgentSessionsService {
             @NotNull AccessContext context);
 
     /**
-     * Read a session the context may read, with the context's permission on it.
+     * Read a session the context may read, with the context's permission on it and the ID of its
+     * parent, if that is stored and the context may read it too.
      */
     @NotNull
     AgentSessionDTO read(@NotNull UUID id, @NotNull AccessContext context)
