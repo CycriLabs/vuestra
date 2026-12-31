@@ -102,6 +102,8 @@ public class TransactionsRepository {
                 item.setCreator(authenticatedUser.getCreator());
             }
         });
+        // new items get their IDs on flush, so that the transaction can be returned with them
+        entityManager.flush();
     }
 
     public Transaction findById(final UUID id) throws DataNotFoundException {

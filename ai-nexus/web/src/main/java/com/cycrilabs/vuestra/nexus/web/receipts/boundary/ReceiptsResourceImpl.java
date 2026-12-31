@@ -8,6 +8,7 @@ import jakarta.ws.rs.BadRequestException;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.nexus.api.receipts.boundary.ReceiptsService;
+import com.cycrilabs.vuestra.nexus.api.receipts.entity.InvalidReceiptException;
 import com.cycrilabs.vuestra.nexus.api.receipts.entity.ReceiptDTO;
 import com.cycrilabs.vuestra.nexus.client.rest.receipts.boundary.ReceiptsResource;
 import com.cycrilabs.vuestra.nexus.client.rest.receipts.entity.ParseReceiptMultipartFormDTO;
@@ -25,7 +26,7 @@ public class ReceiptsResourceImpl implements ReceiptsResource {
 
         try {
             return service.parse(input.getReceipt());
-        } catch (final IllegalArgumentException | IOException e) {
+        } catch (final InvalidReceiptException | IOException e) {
             throw new BadRequestException(e.getMessage());
         }
     }

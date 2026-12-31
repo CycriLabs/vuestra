@@ -11,9 +11,9 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
-import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
 
 public interface AccountTransactionsCommandService {
     ProcessResponseDTO<TransactionDTO> create(final UUID accountId,
@@ -33,10 +33,17 @@ public interface AccountTransactionsCommandService {
             final UUID accountId,
             @NotNull final ProcessRequestDTO<ApplyDraftTransactionDTO> payload);
 
+    /**
+     * Creates a draft transaction with the data read from the receipt and attaches the receipt.
+     */
     ProcessResponseDTO<TransactionDTO> createReceiptTransaction(
             final UUID accountId,
-            @NotNull final CreateReceiptTransactionProcessRequestDTO payload);
+            @NotNull final UploadedFile receipt);
 
+    /**
+     * Attaches the receipt to a transaction without one and replaces the items of the transaction
+     * with those read from the receipt.
+     */
     ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
             @NotNull final AttachReceiptProcessRequestDTO payload);
 }

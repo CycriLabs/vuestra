@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,9 +20,9 @@ import com.cycrilabs.vuestra.nexus.api.permissions.AiNexusPermissions;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.boundary.AccountTransactionsCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptProcessRequestDTO;
-import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionProcessRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.DiscardDraftTransactionDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.UpdateTransactionAttributesDTO;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.ApplyDraftTransactionProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.AttachReceiptProcess;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.control.CreateAccountTransactionProcess;
@@ -91,33 +92,29 @@ public class AccountTransactionsCommandServiceImpl implements AccountTransaction
     @RolesAllowed(AiNexusPermissions.RECEIPTS_PARSE)
     @Override
     public ProcessResponseDTO<TransactionDTO> createReceiptTransaction(final UUID accountId,
-            final CreateReceiptTransactionProcessRequestDTO request) {
+            final UploadedFile receipt) {
         accountAccess.requireAccount(accountId, Permission.WRITE);
-        final AttachmentDTO attachment =
-                receiptAttachmentController.uploadReceipt(
-                        request.getPayload().getData().getName(),
-                        request.getPayload().getData().getMimeType(),
-                        request.getAttachment());
+        final AttachmentDTO attachment = receiptAttachmentController.uploadReceipt(receipt);
 
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),
                 Map.entry(AccountingProcessConstants.RECEIPT_ATTACHMENT_ID, attachment.getId())
         );
-        return processStarter.startProcess(CreateReceiptTransactionProcess.class,
-                request.getPayload(), variables);
+        return processStarter.startProcess(CreateReceiptTransactionProcess.class, variables);
     }
 
     @RolesAllowed(AiNexusPermissions.RECEIPTS_PARSE)
     @Override
     public ProcessResponseDTO<TransactionDTO> attachReceipt(final UUID accountId,
             final AttachReceiptProcessRequestDTO request) {
+        if (request.getPayload() == null || request.getPayload().getData() == null
+                || request.getPayload().getData().getTransactionId() == null) {
+            throw new BadRequestException("A transaction ID is required");
+        }
         accountAccess.requireEntry(accountId,
                 request.getPayload().getData().getTransactionId(), Permission.WRITE);
         final AttachmentDTO attachment =
-                receiptAttachmentController.uploadReceipt(
-                        request.getPayload().getData().getName(),
-                        request.getPayload().getData().getMimeType(),
-                        request.getAttachment());
+                receiptAttachmentController.uploadReceipt(request.getReceipt());
 
         final Map<String, Object> variables = Map.ofEntries(
                 Map.entry(AccountingProcessConstants.ACCOUNT_ID, accountId),

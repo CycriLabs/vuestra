@@ -15,6 +15,11 @@ import lombok.Setter;
 @Getter
 @Setter
 public class UpdateAttachmentDTO {
+    /**
+     * Business type of the entity to link the attachment to, within the business module of the
+     * attachment. A link is only added if {@link #businessIdentifier} is given as well; existing
+     * links are kept.
+     */
     private String businessType;
     private String businessIdentifier;
     private AttachmentStatus status;
