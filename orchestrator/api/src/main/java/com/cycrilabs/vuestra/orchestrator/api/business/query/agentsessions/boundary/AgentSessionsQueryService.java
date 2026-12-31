@@ -20,7 +20,8 @@ public interface AgentSessionsQueryService {
     ListDTO<AgentSessionDTO> read(@Valid final AgentSessionsRequestDTO requestParams);
 
     /**
-     * A session, with the same references left out as in the list.
+     * A session, with the same references left out as in the list, and with the ID of its parent if
+     * the user may read that.
      */
     AgentSessionDTO read(final UUID id) throws DataNotFoundException;
 

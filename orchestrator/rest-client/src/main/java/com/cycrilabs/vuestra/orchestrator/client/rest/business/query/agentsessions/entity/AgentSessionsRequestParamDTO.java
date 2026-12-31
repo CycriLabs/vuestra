@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessi
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.UUID;
 
 import jakarta.ws.rs.QueryParam;
 
@@ -64,4 +65,11 @@ public class AgentSessionsRequestParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("link")
     private String link;
+    /**
+     * ID of a session, to list its child sessions: those of the same owner whose
+     * {@code parentExternalId} is its external ID. The list is empty if the session does not exist
+     * or the user may not read it.
+     */
+    @QueryParam("parentId")
+    private UUID parentId;
 }

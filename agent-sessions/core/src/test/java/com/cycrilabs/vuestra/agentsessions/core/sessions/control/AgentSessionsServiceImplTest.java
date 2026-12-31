@@ -10,6 +10,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.entity.AclEntryBase;
 import com.cycrilabs.vuestra.acl.ext.entity.Grant;
 import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
@@ -137,6 +138,33 @@ class AgentSessionsServiceImplTest {
         assertThat(dto.getStartTime()).isEqualTo(Sessions.START);
         assertThat(dto.getLinks()).extracting(AgentSessionLinkDTO::getUrl)
                 .isEqualTo(List.of(PULL_REQUEST + 1));
+    }
+
+    @Test
+    void onlyThoseWithAccessMayReadTheParent() {
+        final UUID reader = UUID.randomUUID();
+        final AgentSession parent = store(completed());
+
+        assertThat(AgentSessionsServiceImpl.isReadable(parent, person(OWNER.id()))).isTrue();
+        assertThat(AgentSessionsServiceImpl.isReadable(parent, person(reader))).isFalse();
+
+        parent.addAclEntry(new Grant(Principal.person(reader), Permission.READ));
+        assertThat(AgentSessionsServiceImpl.isReadable(parent, person(reader))).isTrue();
+    }
+
+    @Test
+    void theMappingUsedByTheListLeavesOutTheParentId() {
+        final StoreAgentSessionDTO payload = completed();
+        payload.setParentExternalId("parent");
+
+        final AgentSessionDTO dto = mapper.toDTO(store(payload));
+
+        assertThat(dto.getParentExternalId()).isEqualTo("parent");
+        assertThat(dto.getParentId()).isNull();
+    }
+
+    private static AccessContext person(final UUID id) {
+        return AccessContext.of(id, List.of());
     }
 
     private AgentSession store(final StoreAgentSessionDTO payload) {

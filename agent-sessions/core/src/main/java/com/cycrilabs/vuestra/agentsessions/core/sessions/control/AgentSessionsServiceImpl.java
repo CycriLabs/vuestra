@@ -75,7 +75,12 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
         final AgentSession session = repository.findById(id);
         AccessGuard.require(session, session.getAclEntries(), context, Permission.READ,
                 AgentSession.NAME, id);
-        return toDTO(session, context);
+        final AgentSessionDTO dto = toDTO(session, context);
+        dto.setParentId(repository.findParent(session)
+                .filter(parent -> isReadable(parent, context))
+                .map(AgentSession::getId)
+                .orElse(null));
+        return dto;
     }
 
     @Override
@@ -92,6 +97,10 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
         entity.replaceLinks(AgentSessionValidator.targets(session));
         // also if only links changed
         entity.setUpdated(Instant.now());
+    }
+
+    static boolean isReadable(final AgentSession session, final AccessContext context) {
+        return AccessEvaluator.effective(session, session.getAclEntries(), context).isPresent();
     }
 
     private AgentSessionDTO toDTO(final AgentSession session, final AccessContext context) {

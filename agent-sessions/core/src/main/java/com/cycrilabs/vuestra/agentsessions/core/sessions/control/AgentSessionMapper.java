@@ -19,6 +19,7 @@ public interface AgentSessionMapper {
     @Mapping(target = "ownerType", source = "ownership.ownerType")
     @Mapping(target = "ownerId", source = "ownership.ownerId")
     @Mapping(target = "myPermission", ignore = true)
+    @Mapping(target = "parentId", ignore = true)
     AgentSessionDTO toDTO(final AgentSession entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "id", "creator", "created", "updated",

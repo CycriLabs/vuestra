@@ -19,12 +19,14 @@ import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.control.AclPredicates;
+import com.cycrilabs.vuestra.acl.ext.entity.Ownership;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
@@ -105,6 +107,26 @@ public class AgentSessionsRepository {
                 .getResultStream()
                 .findFirst()
                 .orElse(null), id);
+    }
+
+    /**
+     * Find the session of the same owner that the session names as its parent, whoever may read it.
+     */
+    public Optional<AgentSession> findParent(final AgentSession session) {
+        if (session.getParentExternalId() == null) {
+            return Optional.empty();
+        }
+        final Principal owner = session.getOwnership().owner();
+        return entityManager.createQuery("""
+                        SELECT s FROM AgentSession s
+                        WHERE s.ownership.ownerType = :ownerType
+                        AND s.ownership.ownerId = :ownerId
+                        AND s.externalId = :externalId""", AgentSession.class)
+                .setParameter("ownerType", owner.type())
+                .setParameter("ownerId", owner.id())
+                .setParameter("externalId", session.getParentExternalId())
+                .getResultStream()
+                .findFirst();
     }
 
     /**
@@ -223,7 +245,33 @@ public class AgentSessionsRepository {
                         AgentSessionAclEntry.SESSION, context, Permission.MANAGE));
             }
         }
+        if (filter.getParentId() != null) {
+            predicates.add(cb.exists(
+                    readableParent(cb, query, root, filter.getParentId(), context)));
+        }
         return predicates.toArray(Predicate[]::new);
+    }
+
+    /**
+     * The session with the ID, if it is the parent of the child and the context may read it.
+     */
+    private static Subquery<UUID> readableParent(final CriteriaBuilder cb,
+            final CommonAbstractCriteria query, final Root<AgentSession> child,
+            final UUID parentId, final AccessContext context) {
+        final Subquery<UUID> subquery = query.subquery(UUID.class);
+        final Root<AgentSession> parent = subquery.from(AgentSession.class);
+        final Path<Ownership> parentOwner = parent.get(AgentSession_.ownership);
+        final Path<Ownership> childOwner = child.get(AgentSession_.ownership);
+        return subquery.select(parent.get(AgentSession_.id))
+                .where(cb.equal(parent.get(AgentSession_.id), parentId),
+                        cb.equal(parentOwner.get(Ownership.OWNER_TYPE),
+                                childOwner.get(Ownership.OWNER_TYPE)),
+                        cb.equal(parentOwner.get(Ownership.OWNER_ID),
+                                childOwner.get(Ownership.OWNER_ID)),
+                        cb.equal(parent.get(AgentSession_.externalId),
+                                child.get(AgentSession_.parentExternalId)),
+                        AclPredicates.atLeast(cb, subquery, parent, AgentSessionAclEntry.class,
+                                AgentSessionAclEntry.SESSION, context, Permission.READ));
     }
 
     private static Subquery<UUID> linksTo(final CriteriaBuilder cb,
