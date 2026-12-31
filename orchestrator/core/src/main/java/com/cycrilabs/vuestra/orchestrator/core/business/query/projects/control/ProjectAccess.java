@@ -75,6 +75,14 @@ public class ProjectAccess {
     }
 
     /**
+     * The slugs of the given ones whose project the current user holds at least the required
+     * permission on; projects that do not exist are left out.
+     */
+    public Set<String> filterProjects(final Collection<String> slugs, final Permission required) {
+        return projectAccessService.filterProjects(slugs, context(), required);
+    }
+
+    /**
      * The issues of the given ones whose project the current user holds at least the required
      * permission on; issues that do not exist are left out.
      */

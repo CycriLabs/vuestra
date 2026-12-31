@@ -1,7 +1,9 @@
 package com.cycrilabs.vuestra.agentsessions.api.sessions.entity;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -41,4 +43,23 @@ public class AgentSessionsRequestDTO extends PageRequestDTO {
      * URL of a GitHub issue or pull request in any spelling, or ID of a Vuestra issue.
      */
     private String link;
+    /**
+     * Whether the user may read the Vuestra issue of {@link #link}. If not, only sessions the user
+     * may manage match, as others would reveal that they refer to the issue.
+     */
+    private boolean linkedIssueReadable;
+
+    /**
+     * The Vuestra issue of {@link #link}, if it is the ID of one.
+     */
+    public Optional<UUID> linkedIssueId() {
+        if (link == null) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(UUID.fromString(link.strip()));
+        } catch (final IllegalArgumentException e) {
+            return Optional.empty();
+        }
+    }
 }

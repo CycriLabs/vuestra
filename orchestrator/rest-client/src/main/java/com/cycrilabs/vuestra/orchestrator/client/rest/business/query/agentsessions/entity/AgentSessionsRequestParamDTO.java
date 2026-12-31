@@ -59,7 +59,8 @@ public class AgentSessionsRequestParamDTO extends ListRequestParamDTO {
     @QueryParam("startedTo")
     private Instant startedTo;
     /**
-     * URL of a GitHub issue or pull request in any spelling, or ID of a Vuestra issue.
+     * URL of a GitHub issue or pull request in any spelling, or ID of a Vuestra issue. An issue the
+     * user may not read finds only sessions the user may manage.
      */
     @QueryParam("link")
     private String link;

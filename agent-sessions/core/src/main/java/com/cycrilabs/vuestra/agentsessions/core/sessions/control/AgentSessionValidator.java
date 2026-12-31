@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionLinkDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionLinkType;
@@ -85,7 +84,7 @@ final class AgentSessionValidator {
             return Optional.empty();
         }
         return Optional.of(GitHubLinks.parse(link)
-                .or(() -> issueId(link))
+                .or(() -> request.linkedIssueId().map(LinkTarget::vuestraIssue))
                 .orElseThrow(() -> new InvalidAgentSessionException("link", MessageFormat.format(
                         "\"{0}\" is neither the URL of a GitHub issue or pull request nor the ID "
                                 + "of an issue.", link))));
@@ -131,13 +130,5 @@ final class AgentSessionValidator {
                     + "e.g. https://github.com/owner/repository/pull/1.";
             case VUESTRA_ISSUE -> "The link needs only the issueId of a Vuestra issue.";
         };
-    }
-
-    private static Optional<LinkTarget> issueId(final String link) {
-        try {
-            return Optional.of(LinkTarget.vuestraIssue(UUID.fromString(link.strip())));
-        } catch (final IllegalArgumentException e) {
-            return Optional.empty();
-        }
     }
 }

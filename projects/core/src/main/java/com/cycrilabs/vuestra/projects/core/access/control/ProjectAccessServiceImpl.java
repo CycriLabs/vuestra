@@ -60,6 +60,12 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
     }
 
     @Override
+    public Set<String> filterProjects(final Collection<String> slugs, final AccessContext context,
+            final Permission required) {
+        return projectsRepository.findAccessibleSlugs(slugs, context, required);
+    }
+
+    @Override
     public Set<UUID> filterIssues(final Collection<UUID> issueIds, final AccessContext context,
             final Permission required) {
         return issuesRepository.findAccessibleIds(issueIds, context, required);

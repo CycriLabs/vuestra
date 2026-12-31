@@ -48,8 +48,9 @@ public class AgentSessionsRepository {
     EntityManager entityManager;
 
     /**
-     * Serializes the uploads of a session until the end of the current transaction, also while the
-     * session does not exist yet.
+     * Serializes the uploads of a session and its transfer to the owner until the end of the
+     * current transaction, also while the owner has no such session yet. To avoid deadlocks, take
+     * this lock before the one of a row, and only one of each.
      * <p>
      * The external ID comes from the user, but needs no escaping: it is only part of a bound
      * parameter. As it is the last part of the text, two sessions never share one. If the hashes of
@@ -86,21 +87,55 @@ public class AgentSessionsRepository {
     }
 
     /**
+     * Find a session to change its access. Uploads and other changes of the session wait until the
+     * end of the transaction, as each of them writes the complete row.
+     */
+    public AgentSession findByIdForUpdate(final UUID id) throws DataNotFoundException {
+        return require(entityManager.find(AgentSession.class, id,
+                LockModeType.PESSIMISTIC_WRITE), id);
+    }
+
+    /**
+     * The external ID of a session, which never changes, without loading the session.
+     */
+    public String findExternalId(final UUID id) throws DataNotFoundException {
+        return require(entityManager.createQuery(
+                        "SELECT s.externalId FROM AgentSession s WHERE s.id = :id", String.class)
+                .setParameter("id", id)
+                .getResultStream()
+                .findFirst()
+                .orElse(null), id);
+    }
+
+    /**
+     * Whether the owner has a session with the external ID; does not wait for changes of it.
+     */
+    public boolean exists(final Principal owner, final String externalId) {
+        return entityManager.createQuery("""
+                        SELECT COUNT(s) FROM AgentSession s
+                        WHERE s.ownership.ownerType = :ownerType
+                        AND s.ownership.ownerId = :ownerId
+                        AND s.externalId = :externalId""", Long.class)
+                .setParameter("ownerType", owner.type())
+                .setParameter("ownerId", owner.id())
+                .setParameter("externalId", externalId)
+                .getSingleResult() > 0;
+    }
+
+    /**
      * Delete a session; if it is deleted twice at the same time, the second call does not find it.
      */
     public void delete(final UUID id) throws DataNotFoundException {
-        entityManager.remove(require(entityManager.find(AgentSession.class, id,
-                LockModeType.PESSIMISTIC_WRITE), id));
+        entityManager.remove(findByIdForUpdate(id));
     }
 
-    private static AgentSession require(final AgentSession session, final UUID id)
-            throws DataNotFoundException {
-        if (session == null) {
+    private static <T> T require(final T found, final UUID id) throws DataNotFoundException {
+        if (found == null) {
             // the same message as AccessGuard for sessions the user may not read
             throw new DataNotFoundException(
                     MessageFormat.format("{0} \"{1}\" not found.", AgentSession.NAME, id));
         }
-        return session;
+        return found;
     }
 
     public void persist(final AgentSession session) {
@@ -182,6 +217,11 @@ public class AgentSessionsRepository {
         }
         if (link != null) {
             predicates.add(cb.exists(linksTo(cb, query, root, link)));
+            if (link.issueId() != null && !filter.isLinkedIssueReadable()) {
+                // others must not learn that the session refers to the issue
+                predicates.add(AclPredicates.atLeast(cb, query, root, AgentSessionAclEntry.class,
+                        AgentSessionAclEntry.SESSION, context, Permission.MANAGE));
+            }
         }
         return predicates.toArray(Predicate[]::new);
     }

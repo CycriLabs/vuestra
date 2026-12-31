@@ -7,11 +7,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
@@ -36,4 +40,22 @@ public interface AgentSessionsCommandResource {
     @DELETE
     @Path("{id}")
     ProcessResponseDTO<Void> delete(@PathParam("id") final UUID id);
+
+    /**
+     * Replace visibility and entries of a session; 403 without the permission {@code MANAGE}.
+     */
+    @PUT
+    @Path("{id}/access")
+    AccessDTO updateAccess(@PathParam("id") final UUID id,
+            @NotNull @Valid final UpdateAccessDTO request);
+
+    /**
+     * Transfer the ownership of a session; the previous owner keeps a {@code MANAGE} entry. 403
+     * without the permission {@code MANAGE}, 409 if the new owner already has a session with the
+     * same external ID.
+     */
+    @PUT
+    @Path("{id}/access/owner")
+    AccessDTO transferOwnership(@PathParam("id") final UUID id,
+            @NotNull @Valid final TransferOwnershipDTO request);
 }

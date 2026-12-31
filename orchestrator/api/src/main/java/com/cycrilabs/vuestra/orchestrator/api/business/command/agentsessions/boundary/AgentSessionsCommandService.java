@@ -5,10 +5,15 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 
+import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
+import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 public interface AgentSessionsCommandService {
     /**
@@ -24,4 +29,24 @@ public interface AgentSessionsCommandService {
      * Delete a session for good; requires {@code MANAGE}.
      */
     ProcessResponseDTO<Void> delete(final UUID id);
+
+    /**
+     * Replace visibility and entries of a session; requires {@code MANAGE}.
+     *
+     * @return the saved access, with names
+     */
+    AccessDTO updateAccess(final UUID id, @NotNull @Valid final UpdateAccessDTO request)
+            throws DataNotFoundException;
+
+    /**
+     * Transfer the ownership of a session to the current person, one of the person's active
+     * organizations or another person; requires {@code MANAGE}, which the previous owner keeps.
+     *
+     * @return the saved access, with names
+     * @throws DuplicateEntityKeyException
+     *         if the new owner already has a session with the same external ID
+     */
+    AccessDTO transferOwnership(final UUID id,
+            @NotNull @Valid final TransferOwnershipDTO request)
+            throws DataNotFoundException, DuplicateEntityKeyException;
 }
