@@ -20,7 +20,7 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowExcept
  * <ul>
  *     <li>each state has a name that is unique within the workflow,</li>
  *     <li>transitions connect states of the workflow,</li>
- *     <li>states that issues refer to are not removed.</li>
+ *     <li>states that issues refer to are not removed; deleted issues do not count.</li>
  * </ul>
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -66,8 +66,9 @@ final class WorkflowValidator {
     }
 
     /**
-     * Validates that no issue refers to a state that is removed from its workflow. The message
-     * names only the states, as the caller may not have access to the projects of the issues.
+     * Validates that no issue, except deleted ones, refers to a state that is removed from its
+     * workflow. The message names only the states, as the caller may not have access to the
+     * projects of the issues.
      *
      * @param usedStateNames the names of the removed states that issues refer to
      * @throws InvalidWorkflowException if there is such a state

@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowTransitionDTO;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
+import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
@@ -73,8 +74,9 @@ public class WorkflowsServiceImpl implements WorkflowsService {
     /**
      * Updates a workflow. States are matched by name: a state that is sent again keeps its ID and
      * gets the new values, so issues and boards still refer to it. The other states are removed,
-     * which is rejected while issues refer to them.
-     * If no transitions are sent, the ones between the remaining states are kept.
+     * which is rejected while issues refer to them. Deleted issues do not count, they are moved
+     * to the initial state of the updated workflow, or to none if no state remains. If no
+     * transitions are sent, the ones between the remaining states are kept.
      */
     @Override
     @Transactional(dontRollbackOn = InvalidWorkflowException.class)
@@ -111,9 +113,14 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         }
 
         if (!removedStates.isEmpty()) {
+            // the new states have to be stored before issues can refer to them, and the queries
+            // have to run before the removal, as they may flush it
+            repository.flush();
+            issuesRepository.moveDeletedIssues(removedStates,
+                    entity.resolveInitialStateExcept(removedStates));
+            final List<KanbanBoard> boards = kanbanBoardsRepository.findAllByWorkflow(entity);
             entity.getStates().removeAll(removedStates);
-            kanbanBoardsRepository.findAllByWorkflow(entity)
-                    .forEach(board -> board.migrateStates(entity));
+            boards.forEach(board -> board.migrateStates(entity));
         }
     }
 
