@@ -36,7 +36,7 @@ class ProjectAccessServiceImplTest {
     }
 
     @Test
-    void anExistingEntryOfThePreviousOwnerIsRaised() throws DataNotFoundException {
+    void anOrganizationAsPreviousOwnerKeepsItsExistingEntry() throws DataNotFoundException {
         final Project project = ownedBy(Principal.organization(ORGANIZATION));
         project.addAclEntry(new Grant(Principal.organization(ORGANIZATION), Permission.WRITE));
 
@@ -44,7 +44,7 @@ class ProjectAccessServiceImplTest {
 
         assertThat(project.getAclEntries()).extracting(AclEntryBase::grant)
                 .containsExactly(new Grant(Principal.organization(ORGANIZATION),
-                        Permission.MANAGE));
+                        Permission.WRITE));
     }
 
     @Test

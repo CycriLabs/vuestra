@@ -48,7 +48,8 @@ public interface ProjectsCommandResource {
             @NotNull @Valid final UpdateAccessDTO request);
 
     /**
-     * Transfer the ownership of a project; the previous owner keeps a {@code MANAGE} entry. 403
+     * Transfer the ownership of a project; a person as previous owner keeps a {@code MANAGE}
+     * entry, if an organization was the owner the current person gets it instead. 403
      * without the permission {@code MANAGE}.
      */
     @PUT

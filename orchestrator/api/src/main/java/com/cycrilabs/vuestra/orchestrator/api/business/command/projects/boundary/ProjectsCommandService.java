@@ -49,7 +49,8 @@ public interface ProjectsCommandService {
 
     /**
      * Transfer the ownership of a project to the current person, one of the person's active
-     * organizations or another person; requires {@code MANAGE}, which the previous owner keeps.
+     * organizations or another person; requires {@code MANAGE}, which a person as
+     * previous owner keeps; if an organization was the owner, the current person keeps it instead.
      *
      * @return the saved access, with names
      */
