@@ -46,4 +46,20 @@ class WorkflowTest {
 
         assertThat(workflow.getTransitions()).containsExactly(remaining);
     }
+
+    @Test
+    void resolvesTheInitialStateFromTheRemainingStates() {
+        todo.setPosition(0);
+        doing.setPosition(1);
+        done.setPosition(2);
+        addTransition(todo, doing);
+        addTransition(doing, done);
+        assertThat(workflow.resolveInitialState()).isSameAs(todo);
+
+        workflow.removeTransitionsOf(List.of(todo));
+        assertThat(workflow.resolveInitialStateExcept(List.of(todo))).isSameAs(doing);
+
+        workflow.getTransitions().clear();
+        assertThat(workflow.resolveInitialStateExcept(List.of(todo, doing, done))).isNull();
+    }
 }

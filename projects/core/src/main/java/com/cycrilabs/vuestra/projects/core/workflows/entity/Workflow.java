@@ -100,11 +100,24 @@ public class Workflow extends BaseEntity {
      * @return the resolved initial state, or null when the workflow has no states
      */
     public WorkflowState resolveInitialState() {
-        return states.stream()
+        return resolveInitialStateExcept(List.of());
+    }
+
+    /**
+     * Resolve the initial state like {@link #resolveInitialState()}, as if the given states,
+     * which must not have transitions, were not part of the workflow.
+     *
+     * @return the resolved initial state, or null when no other state remains
+     */
+    public WorkflowState resolveInitialStateExcept(final Collection<WorkflowState> ignoredStates) {
+        final List<WorkflowState> candidates = states.stream()
+                .filter(state -> !ignoredStates.contains(state))
+                .toList();
+        return candidates.stream()
                 .filter(this::hasNoIncomingTransitions)
                 .min(Comparator.comparing(WorkflowState::getPosition,
                         Comparator.nullsLast(Integer::compareTo)))
-                .orElseGet(() -> states.stream()
+                .orElseGet(() -> candidates.stream()
                         .min(Comparator.comparing(WorkflowState::getPosition,
                                 Comparator.nullsLast(Integer::compareTo)))
                         .orElse(null));

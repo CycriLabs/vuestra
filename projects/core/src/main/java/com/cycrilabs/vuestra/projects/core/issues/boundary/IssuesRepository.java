@@ -61,7 +61,8 @@ public class IssuesRepository {
     EntityManager entityManager;
 
     /**
-     * Find the names of those of the given states that issues refer to, including deleted issues.
+     * Find the names of those of the given states that issues refer to, except deleted issues and
+     * issues of deleted projects.
      */
     @NotNull
     public List<String> findNamesOfUsedStates(@NotNull final List<WorkflowState> states) {
@@ -70,9 +71,31 @@ public class IssuesRepository {
         }
         return entityManager.createQuery(
                         "SELECT DISTINCT s.name FROM Issue i JOIN i.workflowState s "
-                                + "WHERE s IN :states ORDER BY s.name", String.class)
+                                + "LEFT JOIN i.project p WHERE s IN :states "
+                                + "AND i.deleted = false AND (p IS NULL OR p.deleted = false) "
+                                + "ORDER BY s.name", String.class)
                 .setParameter("states", states)
                 .getResultList();
+    }
+
+    /**
+     * Move the deleted issues and the issues of deleted projects from the given states to another
+     * one. Like the deletion of a project, this does not add revisions to the issues.
+     *
+     * @param newState the persisted state to move the issues to, {@code null} for no state
+     */
+    public void moveDeletedIssues(@NotNull final List<WorkflowState> states,
+            final WorkflowState newState) {
+        entityManager.createQuery(
+                        "UPDATE Issue i SET i.workflowStateId = :newStateId "
+                                + "WHERE i.workflowStateId IN :stateIds AND (i.deleted = true "
+                                + "OR i.project IN (SELECT p FROM Project p "
+                                + "WHERE p.deleted = true))")
+                .setParameter("newStateId", newState != null ? newState.getId() : null)
+                .setParameter("stateIds", states.stream()
+                        .map(WorkflowState::getId)
+                        .toList())
+                .executeUpdate();
     }
 
     public void persistIssue(@NotNull final Project project, @NotNull final Issue entity) {
