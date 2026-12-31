@@ -51,6 +51,11 @@ public class AgentSessionsRepository {
     /**
      * Serializes the uploads of a session until the end of the current transaction, also while the
      * session does not exist yet.
+     * <p>
+     * The external ID comes from the user, but needs no escaping: it is only part of a bound
+     * parameter. As it is the last part of the text, two sessions never share one. If the hashes of
+     * two texts are the same, their uploads merely wait for each other; {@link #findForUpdate}
+     * compares owner and external ID themselves.
      */
     public void lock(final Principal owner, final String externalId) {
         entityManager.createNativeQuery(
