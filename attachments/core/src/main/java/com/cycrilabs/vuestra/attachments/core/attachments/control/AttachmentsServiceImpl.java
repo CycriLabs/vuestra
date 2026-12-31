@@ -81,13 +81,8 @@ public class AttachmentsServiceImpl implements AttachmentsService {
                 && payload.getBusinessIdentifier() != null) {
             // For backward compatibility, create a single link from the legacy fields
             // Only if all required fields are present
-            final AttachmentEntityLink link = new AttachmentEntityLink();
-            link.setAttachment(attachment);
-            link.setBusinessModule(payload.getBusinessModule());
-            link.setBusinessType(payload.getBusinessType());
-            link.setBusinessIdentifier(payload.getBusinessIdentifier());
-            link.setCreator(authenticatedUser.getCreator());
-            attachment.getEntityLinks().add(link);
+            AttachmentLinks.add(attachment, payload.getBusinessType(),
+                    payload.getBusinessIdentifier(), authenticatedUser.getCreator());
         }
 
         repository.persist(attachment);
@@ -149,6 +144,10 @@ public class AttachmentsServiceImpl implements AttachmentsService {
         }
 
         mapper.patchDTO(payload, attachment);
+        if (payload.getBusinessType() != null && payload.getBusinessIdentifier() != null) {
+            AttachmentLinks.add(attachment, payload.getBusinessType(),
+                    payload.getBusinessIdentifier(), authenticatedUser.getCreator());
+        }
         if (payload.getDescription() != null) {
             attachment.setDescription(blankToNull(payload.getDescription()));
         }
