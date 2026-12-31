@@ -1,0 +1,65 @@
+package com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity;
+
+import java.time.Instant;
+import java.util.Set;
+
+import jakarta.ws.rs.QueryParam;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.experimental.SuperBuilder;
+
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatus;
+import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+
+/**
+ * Query parameters of the agent sessions; all given filters must match. The times are ISO 8601
+ * instants, e.g. {@code 2026-11-12T00:00:00Z}. Sortable with {@code $sort} by {@code title},
+ * {@code tool}, {@code agentRole}, {@code repository}, {@code branch}, {@code model},
+ * {@code status}, {@code startTime}, {@code endTime}, {@code created} and {@code updated}; without
+ * a sort, the sessions started last come first.
+ */
+@Getter
+@Setter
+@SuperBuilder
+@NoArgsConstructor
+public class AgentSessionsRequestParamDTO extends ListRequestParamDTO {
+    /**
+     * Text contained in the title or the handoff summary, case ignored.
+     */
+    @QueryParam("search")
+    private String search;
+    /**
+     * The repository, case ignored.
+     */
+    @QueryParam("repository")
+    private String repository;
+    @QueryParam("branch")
+    private String branch;
+    /**
+     * The role of the agent; can be repeated to match one of several.
+     */
+    @QueryParam("agentRole")
+    private Set<String> agentRoles;
+    /**
+     * The status; can be repeated to match one of several.
+     */
+    @QueryParam("status")
+    private Set<AgentSessionStatus> statuses;
+    /**
+     * Only sessions started at or after this time.
+     */
+    @QueryParam("startedFrom")
+    private Instant startedFrom;
+    /**
+     * Only sessions started before this time.
+     */
+    @QueryParam("startedTo")
+    private Instant startedTo;
+    /**
+     * URL of a GitHub issue or pull request in any spelling, or ID of a Vuestra issue.
+     */
+    @QueryParam("link")
+    private String link;
+}

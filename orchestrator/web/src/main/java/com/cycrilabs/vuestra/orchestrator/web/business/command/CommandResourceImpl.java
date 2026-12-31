@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.CommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.access.boundary.AccessCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.agentsessions.boundary.AgentSessionsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.batches.boundary.BatchesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
@@ -29,6 +30,7 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.timelogs.
 public class CommandResourceImpl implements CommandResource {
     private final AccessCommandResource accessResource;
     private final AccountingCommandResource accountingResource;
+    private final AgentSessionsCommandResource agentSessionsResource;
     private final AiNexusCommandResource aiNexusResource;
     private final BatchesCommandResource batchesResource;
     private final BlogCommandResource blogResource;
@@ -54,6 +56,11 @@ public class CommandResourceImpl implements CommandResource {
     @Override
     public AccountingCommandResource accounting() {
         return accountingResource;
+    }
+
+    @Override
+    public AgentSessionsCommandResource agentSessions() {
+        return agentSessionsResource;
     }
 
     @Override

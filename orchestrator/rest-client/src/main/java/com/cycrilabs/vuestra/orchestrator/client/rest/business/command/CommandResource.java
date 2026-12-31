@@ -4,6 +4,7 @@ import jakarta.ws.rs.Path;
 
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.access.boundary.AccessCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.accounting.boundary.AccountingCommandResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.agentsessions.boundary.AgentSessionsCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.ai.boundary.AiNexusCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.batches.boundary.BatchesCommandResource;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.blog.boundary.BlogCommandResource;
@@ -27,6 +28,9 @@ public interface CommandResource {
 
     @Path("accounting")
     AccountingCommandResource accounting();
+
+    @Path("agent-sessions")
+    AgentSessionsCommandResource agentSessions();
 
     @Path("ai-nexus")
     AiNexusCommandResource aiNexus();
