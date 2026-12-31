@@ -70,6 +70,20 @@ public class AttachmentsRepository {
     }
 
     /**
+     * Deletes the attachment with its content, previous versions, entity links and tags. The
+     * large objects are removed by database triggers when the rows of the contents are deleted.
+     */
+    public void delete(final Attachment attachment) {
+        // new content of the same transaction has to be written first: until then, the attachment
+        // binary and its latest version refer to the same large object
+        entityManager.flush();
+        findVersions(attachment).forEach(entityManager::remove);
+        entityManager.remove(findByAttachment(attachment));
+        entityManager.remove(attachment);
+        entityManager.flush();
+    }
+
+    /**
      * Keeps the current content of the attachment as a previous version. The content itself is
      * not copied: the version takes over the large object of the attachment binary, which must
      * get new content afterwards.

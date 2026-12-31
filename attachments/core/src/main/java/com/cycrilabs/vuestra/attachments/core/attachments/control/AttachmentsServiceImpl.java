@@ -207,6 +207,11 @@ public class AttachmentsServiceImpl implements AttachmentsService {
     }
 
     @Override
+    public void deletePermanently(final UUID id) throws DataNotFoundException {
+        repository.delete(findAttachment(id));
+    }
+
+    @Override
     public AttachmentDTO saveVersion(final UUID id, final InputStream content,
             final CreateAttachmentVersionDTO payload) throws DataNotFoundException {
         final Attachment attachment = findAttachment(id);
