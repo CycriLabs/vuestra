@@ -16,6 +16,7 @@ import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.boundary.AgentSessionsService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionReferencesDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
@@ -41,13 +42,16 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
 
     @Override
     public AgentSessionDTO store(final StoreAgentSessionDTO session, final UUID ownerId,
-            final String creator) {
+            final String creator, final AgentSessionReferencesDTO unreadable)
+            throws DataNotFoundException {
         AgentSessionValidator.validate(session);
         final Principal owner = Principal.person(ownerId);
         // before the lookup, so that of two simultaneous uploads the second one finds the session
         repository.lock(owner, session.getExternalId());
         final AgentSession entity = repository.findForUpdate(owner, session.getExternalId())
                 .orElseGet(() -> AgentSession.create(owner, session.getExternalId(), creator));
+        // under the lock, so that the references are those the upload replaces
+        SessionReferences.requireNoneNew(entity, unreadable);
         replace(entity, session, mapper);
         repository.persist(entity);
         return toDTO(entity, AccessContext.system());

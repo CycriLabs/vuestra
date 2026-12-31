@@ -13,6 +13,7 @@ import com.cycrilabs.vuestra.agentsessions.api.permissions.AgentSessionsPermissi
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
+import com.cycrilabs.vuestra.bpm.api.processes.control.ProcessVariableConverter;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
@@ -28,6 +29,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.cont
 public class AgentSessionsCommandServiceImpl implements AgentSessionsCommandService {
     private final AgentSessionAccess access;
     private final AgentSessionReferences references;
+    private final ProcessVariableConverter variableConverter;
     private final ProcessStarter processStarter;
 
     @RolesAllowed(AgentSessionsPermissions.AGENT_SESSIONS_CREATE)
@@ -35,9 +37,11 @@ public class AgentSessionsCommandServiceImpl implements AgentSessionsCommandServ
     public ProcessResponseDTO<AgentSessionDTO> store(
             final ProcessRequestDTO<StoreAgentSessionDTO> request) {
         final UUID ownerId = access.context().requirePersonId();
-        references.requireReadable(request.getData());
         return processStarter.startProcess(StoreAgentSessionProcess.class, request,
-                Map.of(AgentSessionProcessConstants.OWNER_ID, ownerId));
+                Map.of(AgentSessionProcessConstants.OWNER_ID, ownerId,
+                        AgentSessionProcessConstants.UNREADABLE_REFERENCES,
+                        variableConverter.serialize(
+                                references.unreadable(request.getData()))));
     }
 
     @Override

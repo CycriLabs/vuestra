@@ -23,8 +23,8 @@ public interface AgentSessionsCommandResource {
     /**
      * Store a session of the current person. If the person already has a session with the external
      * ID, its metadata and links are replaced completely; its owner, visibility and ACL entries
-     * stay. So an upload can be repeated. 404 if the project or a linked Vuestra issue does not
-     * exist or is not readable.
+     * stay. So an upload can be repeated. 404 if the project or a linked Vuestra issue is new to
+     * the session and does not exist or is not readable.
      */
     @POST
     ProcessResponseDTO<AgentSessionDTO> store(

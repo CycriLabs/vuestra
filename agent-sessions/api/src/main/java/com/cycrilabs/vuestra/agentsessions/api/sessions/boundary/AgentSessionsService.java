@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionReferencesDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
@@ -14,8 +15,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
  * Sessions of AI agents. Storing and deleting sessions runs in process tasks; the orchestrator
- * checks the access before it starts the process, and that the caller may read the project and the
- * issues a session refers to.
+ * checks the access before it starts the process, and finds out which of the projects and issues a
+ * session refers to the caller may not read.
  */
 public interface AgentSessionsService {
     /**
@@ -37,12 +38,18 @@ public interface AgentSessionsService {
      *         the person that owns the session
      * @param creator
      *         the creator of a new session
+     * @param unreadable
+     *         the references of the session that the owner may not read or that do not exist. The
+     *         stored session may keep them, but not get them as new ones.
      * @throws InvalidAgentSessionException
      *         if the session violates a rule
+     * @throws DataNotFoundException
+     *         if an unreadable reference is new; the stored session is unchanged
      */
     @NotNull
     AgentSessionDTO store(@NotNull StoreAgentSessionDTO session, @NotNull UUID ownerId,
-            String creator);
+            String creator, @NotNull AgentSessionReferencesDTO unreadable)
+            throws DataNotFoundException;
 
     /**
      * Read the sessions the context may read.
