@@ -8,11 +8,9 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.BpmnProcess;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessInstanceResult;
-import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.CreateReceiptTransactionDTO;
 
 @RequestScoped
-public class CreateReceiptTransactionProcess
-        extends BpmnProcess<CreateReceiptTransactionDTO, TransactionDTO> {
+public class CreateReceiptTransactionProcess extends BpmnProcess<Void, TransactionDTO> {
     public static final String BPMN_PROCESS_ID = "create-receipt-transaction";
 
     @Override

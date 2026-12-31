@@ -5,6 +5,7 @@ import java.util.List;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Named;
+import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -12,6 +13,7 @@ import com.cycrilabs.vuestra.accounting.api.accounts.boundary.AccountsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionItemDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptDTO;
@@ -50,6 +52,10 @@ public class TaskUpdateTransactionItems extends ServiceTask {
 
         try {
             transactionsService.update(payload.getTransactionId(), updateTransaction);
+        } catch (final InvalidTransactionException e) {
+            // the transaction is already marked for rollback, so the process cannot end with a
+            // validation error
+            throw new BadRequestException(e.getMessage());
         } catch (final Exception e) {
             Log.errorf("Failed to update transaction items for transaction ID {}: {}",
                     payload.getTransactionId(), e.getMessage(), e);
@@ -57,5 +63,8 @@ public class TaskUpdateTransactionItems extends ServiceTask {
                             "Failed to update transaction items for transaction ID \"{0}\": {1}",
                             payload.getTransactionId(), e.getMessage()));
         }
+
+        generalVariableAccessor.setProcessResult(
+                transactionsService.read(payload.getTransactionId()));
     }
 }
