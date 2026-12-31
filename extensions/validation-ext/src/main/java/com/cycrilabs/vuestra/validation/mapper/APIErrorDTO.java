@@ -53,7 +53,7 @@ public class APIErrorDTO implements Serializable {
     private List<APIErrorDetailDTO> details;
 
     public static class APIErrorDTOBuilder {
-        public APIErrorDTOBuilder status(final Response.Status status) {
+        public APIErrorDTOBuilder status(final Response.StatusType status) {
             statusCode = status.getStatusCode();
             reasonPhrase = status.getReasonPhrase();
             family = status.getFamily();

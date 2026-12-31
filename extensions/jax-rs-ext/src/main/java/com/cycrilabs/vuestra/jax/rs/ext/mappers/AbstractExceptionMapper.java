@@ -66,7 +66,7 @@ public abstract class AbstractExceptionMapper<T extends Throwable> implements Ex
      *
      * @param exception mapped exception
      */
-    private void logException(final T exception) {
+    protected void logException(final T exception) {
         switch (getLogType()) {
             case MESSAGE -> log.severe(createMetaMessage());
             case DETAIL -> log.log(Level.SEVERE, createMetaMessage(), exception);
