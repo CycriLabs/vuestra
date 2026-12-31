@@ -33,6 +33,7 @@
 
         <module>access</module>
         <module>accounting</module>
+        <module>agent-sessions</module>
         <module>ai-nexus</module>
         <module>attachments</module>
         <module>audits</module>
@@ -337,6 +338,19 @@
                 <version>${vuestra.platform.version}</version>
             </dependency>
             <!-- /Vuestra: Accounting -->
+
+            <!-- Vuestra: Agent Sessions -->
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>agent-sessions-api</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${vuestra.platform.group-id}</groupId>
+                <artifactId>agent-sessions-core</artifactId>
+                <version>${vuestra.platform.version}</version>
+            </dependency>
+            <!-- /Vuestra: Agent Sessions -->
 
             <!-- Vuestra: AI-Nexus -->
             <dependency>
