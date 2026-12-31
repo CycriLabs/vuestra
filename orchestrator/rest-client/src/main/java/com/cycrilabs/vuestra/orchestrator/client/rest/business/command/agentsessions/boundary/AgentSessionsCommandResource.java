@@ -16,10 +16,13 @@ import jakarta.ws.rs.core.MediaType;
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
+import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.agentsessions.entity.UploadAgentSessionFilesRequestDTO;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
@@ -35,11 +38,24 @@ public interface AgentSessionsCommandResource {
             @NotNull @Valid final ProcessRequestDTO<StoreAgentSessionDTO> request);
 
     /**
-     * Delete a session for good; 403 without the permission {@code MANAGE}.
+     * Delete a session with its files for good; 403 without the permission {@code MANAGE}.
      */
     @DELETE
     @Path("{id}")
     ProcessResponseDTO<Void> delete(@PathParam("id") final UUID id);
+
+    /**
+     * Replace all files of a session in one step; if it fails, the previous files stay. The
+     * contents are stored as they are, clients may compress them before the upload. 400 without
+     * files, if the numbers of descriptions and contents differ, or for an invalid or duplicate
+     * name, an invalid MIME type or a wrong hash; 403 without the permission {@code WRITE}; 413 if
+     * the files exceed 100 MB together.
+     */
+    @PUT
+    @Path("{id}/files")
+    @Consumes(MediaType.MULTIPART_FORM_DATA)
+    ProcessResponseDTO<ListDTO<AgentSessionFileDTO>> replaceFiles(@PathParam("id") final UUID id,
+            @NotNull final UploadAgentSessionFilesRequestDTO request);
 
     /**
      * Replace visibility and entries of a session; 403 without the permission {@code MANAGE}.

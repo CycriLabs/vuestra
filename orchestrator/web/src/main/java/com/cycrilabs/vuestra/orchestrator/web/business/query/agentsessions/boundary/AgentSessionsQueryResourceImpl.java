@@ -4,13 +4,14 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.agentsessions.boundary.AgentSessionsQueryService;
@@ -18,9 +19,10 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessio
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
+import com.cycrilabs.vuestra.orchestrator.web.business.command.agentsessions.boundary.AgentSessionErrors;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
-import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -32,7 +34,7 @@ public class AgentSessionsQueryResourceImpl implements AgentSessionsQueryResourc
         try {
             return service.read(AgentSessionsRequestParamMapper.toRequest(requestParams));
         } catch (final InvalidAgentSessionException e) {
-            throw badRequest(e);
+            throw AgentSessionErrors.badRequest(e);
         }
     }
 
@@ -46,19 +48,38 @@ public class AgentSessionsQueryResourceImpl implements AgentSessionsQueryResourc
     }
 
     @Override
-    public AccessDTO readAccess(final UUID id) {
-        return AccessErrors.answer(() -> service.readAccess(id));
+    public ListDTO<AgentSessionFileDTO> readFiles(final UUID id) {
+        try {
+            return service.readFiles(id);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
     }
 
-    private static WebApplicationException badRequest(final InvalidAgentSessionException e) {
-        return new WebApplicationException(Response.status(Response.Status.BAD_REQUEST)
-                .entity(APIErrorDTO.builder()
-                        .status(Response.Status.BAD_REQUEST)
-                        .errorCode(InvalidAgentSessionException.ERROR_CODE)
-                        .message(e.getMessage())
-                        .details(e.getDetails())
-                        .build())
-                .type(MediaType.APPLICATION_JSON)
-                .build());
+    @Override
+    public Response downloadFile(final UUID id, final UUID fileId) {
+        final AgentSessionFileDTO file;
+        try {
+            file = service.readFile(id, fileId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e.getMessage());
+        }
+        final StreamingOutput content = outputStream -> {
+            try {
+                service.writeFileContent(id, fileId, outputStream);
+            } catch (final DataNotFoundException e) {
+                throw new NotFoundException(e.getMessage());
+            }
+        };
+        return Response.ok(content, file.getMimeType())
+                .header(HttpHeaders.CONTENT_LENGTH, Long.valueOf(file.getSize()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDispositions.attachment(
+                        file.getName().substring(file.getName().lastIndexOf('/') + 1)))
+                .build();
+    }
+
+    @Override
+    public AccessDTO readAccess(final UUID id) {
+        return AccessErrors.answer(() -> service.readAccess(id));
     }
 }
