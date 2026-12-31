@@ -72,6 +72,11 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AgentSessionStatus status;
+    /**
+     * The summary the agent writes at the end for whoever continues the work: goal, decisions,
+     * state and open points, as Markdown. It is not the transcript; the complete session is stored
+     * as files of the session (CycriLabs/vuestra#376).
+     */
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String handoffSummary;
     /**

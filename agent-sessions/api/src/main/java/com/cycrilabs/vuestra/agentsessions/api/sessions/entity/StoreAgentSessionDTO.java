@@ -71,7 +71,8 @@ public class StoreAgentSessionDTO {
     @NotNull
     private AgentSessionStatus status;
     /**
-     * Goal, decisions, state and open points of the work, as Markdown.
+     * The summary the agent writes at the end: goal, decisions, state and open points of the work,
+     * as Markdown. It is not the transcript of the session.
      */
     private String handoffSummary;
     /**
