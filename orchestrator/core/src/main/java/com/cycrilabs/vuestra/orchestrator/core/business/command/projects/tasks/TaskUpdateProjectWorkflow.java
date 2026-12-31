@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.entity.SharedProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.projects.api.workflows.boundary.WorkflowsService;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowException;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 
 @RequiredArgsConstructor
@@ -33,6 +34,9 @@ public class TaskUpdateProjectWorkflow extends ServiceTask {
                 // TODO adapt results
                 setVariable(ProcessConstants.PROCESS_RESULT,
                         Integer.valueOf(Response.Status.OK.getStatusCode()));
+            } catch (final InvalidWorkflowException e) {
+                // answered by the resource
+                throw e;
             } catch (final Exception e) {
                 setVariable(ProcessConstants.PROCESS_RESULT,
                         Integer.valueOf(Response.Status.BAD_REQUEST.getStatusCode()));

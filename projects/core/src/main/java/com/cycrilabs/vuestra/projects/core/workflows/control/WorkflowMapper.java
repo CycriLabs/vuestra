@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.workflows.control;
 
 import org.mapstruct.BeanMapping;
+import org.mapstruct.InheritConfiguration;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -50,7 +51,7 @@ public interface WorkflowMapper {
     })
     void patchDTO(final UpdateWorkflowDTO dto, @MappingTarget final Workflow entity);
 
-    @BeanMapping(ignoreUnmappedSourceProperties = { "workflow", "issues" })
+    @BeanMapping(ignoreUnmappedSourceProperties = "workflow")
     WorkflowStateDTO toDTO(final WorkflowState entity);
 
     @Mappings(value = {
@@ -59,10 +60,15 @@ public interface WorkflowMapper {
             @Mapping(target = "created", ignore = true),
             @Mapping(target = "updated", ignore = true),
             @Mapping(target = "creator", ignore = true),
-            @Mapping(target = "issues", ignore = true),
             @Mapping(target = "category", defaultValue = "TODO")
     })
     WorkflowState fromDTO(final CreateWorkflowStateDTO dto);
+
+    /**
+     * Replaces all values of an existing state, also by missing ones.
+     */
+    @InheritConfiguration
+    void updateEntity(final CreateWorkflowStateDTO dto, @MappingTarget final WorkflowState entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "id", "workflow", "fromState", "toState" })
     @Mapping(target = "fromStateId", source = "fromState.id")

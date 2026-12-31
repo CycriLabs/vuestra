@@ -54,22 +54,22 @@ class KanbanBoardTest {
     }
 
     @Test
-    void keepsTheStateNamesWhenTheStatesAreCleared() {
+    void dropsStatesRemovedFromTheWorkflow() {
         final Workflow workflow = workflow("Open", "Done");
+        final WorkflowState open = workflow.findStateByName("Open");
+        final WorkflowState done = workflow.findStateByName("Done");
         final KanbanBoard board = new KanbanBoard();
-        board.replaceVisibleStates(List.of(workflow.findStateByName("Done")));
-        board.replaceColumnSettings(List.of(columnSetting(workflow.findStateByName("Open"), 5)));
+        board.replaceVisibleStates(List.of(open, done));
+        board.replaceColumnSettings(List.of(columnSetting(open, 5), columnSetting(done, 2)));
 
-        final KanbanBoard.StateNames stateNames = board.stateNames();
-        board.clearStates();
+        workflow.getStates().remove(done);
+        board.migrateStates(workflow);
 
-        assertThat(board.getVisibleStates()).isEmpty();
-        assertThat(board.getColumnSettings()).isEmpty();
-
-        board.migrateStates(workflow, stateNames);
-
-        assertThat(board.getVisibleStates()).containsExactly(workflow.findStateByName("Done"));
-        assertThat(board.getColumnSettings()).extracting(KanbanBoardColumnSetting::getWipLimit)
-                .containsExactly(5);
+        assertThat(board.getVisibleStates()).containsExactly(open);
+        assertThat(board.getColumnSettings()).singleElement()
+                .satisfies(setting -> {
+                    assertThat(setting.getState()).isSameAs(open);
+                    assertThat(setting.getWipLimit()).isEqualTo(5);
+                });
     }
 }

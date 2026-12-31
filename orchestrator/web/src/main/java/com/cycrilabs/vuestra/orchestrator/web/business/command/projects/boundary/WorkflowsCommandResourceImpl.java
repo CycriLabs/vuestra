@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.orchestrator.web.business.command.projects.boundar
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -12,6 +13,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.boundary.WorkflowsCommandService;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.projects.entity.CreateWorkflowPayloadDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.command.projects.boundary.WorkflowsCommandResource;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowException;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -32,7 +34,11 @@ public class WorkflowsCommandResourceImpl implements WorkflowsCommandResource {
     @Override
     public ProcessResponseDTO<String> update(final UUID id,
             final ProcessRequestDTO<UpdateWorkflowDTO> payload) {
-        return service.update(id, payload);
+        try {
+            return service.update(id, payload);
+        } catch (final InvalidWorkflowException e) {
+            throw new BadRequestException(e.getMessage());
+        }
     }
 
     @Override

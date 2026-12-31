@@ -52,6 +52,10 @@ public class WorkflowsRepository {
         }
     }
 
+    public void flush() {
+        entityManager.flush();
+    }
+
     @NotNull
     public Workflow findById(@NotNull final UUID id) throws DataNotFoundException {
         final Workflow entity = entityManager.find(Workflow.class, id);

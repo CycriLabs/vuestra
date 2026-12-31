@@ -1,16 +1,11 @@
 package com.cycrilabs.vuestra.projects.core.workflows.entity;
 
-import java.util.ArrayList;
-import java.util.List;
-
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotBlank;
@@ -24,7 +19,6 @@ import org.hibernate.type.SqlTypes;
 
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
-import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 
 /**
  * Represents a state within a workflow.
@@ -59,8 +53,6 @@ public class WorkflowState extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = COLUMN_WORKFLOW_ID, foreignKey = @ForeignKey(name = "fk_workflow"))
     private Workflow workflow;
-    @OneToMany(mappedBy = "workflowState", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<Issue> issues = new ArrayList<>();
 
     @Override
     public boolean equals(final Object o) {

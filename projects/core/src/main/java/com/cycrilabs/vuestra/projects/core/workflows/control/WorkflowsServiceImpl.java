@@ -1,9 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.workflows.control;
 
-import java.text.MessageFormat;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -16,11 +14,12 @@ import com.cycrilabs.vuestra.projects.api.workflows.boundary.WorkflowsService;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowStateDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowTransitionDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowException;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowTransitionDTO;
+import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
-import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
 import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
@@ -37,32 +36,18 @@ public class WorkflowsServiceImpl implements WorkflowsService {
     private final WorkflowsRepository repository;
     private final WorkflowMapper mapper;
     private final KanbanBoardsRepository kanbanBoardsRepository;
+    private final IssuesRepository issuesRepository;
 
     @Override
+    @Transactional(dontRollbackOn = InvalidWorkflowException.class)
     public WorkflowDTO create(@NotNull final CreateWorkflowDTO workflow)
             throws DuplicateEntityKeyException {
+        WorkflowValidator.validateTransitions(workflow.getTransitions(),
+                WorkflowValidator.validateStates(workflow.getStates()));
+
         final Workflow entity = mapper.fromDTO(workflow);
-
-        final Map<String, WorkflowState> stateMap = new HashMap<>();
-        for (final CreateWorkflowStateDTO stateDTO : workflow.getStates()) {
-            final WorkflowState state = mapper.fromDTO(stateDTO);
-            entity.addState(state);
-            stateMap.put(stateDTO.getName(), state);
-        }
-
-        for (final CreateWorkflowTransitionDTO transitionDTO : workflow.getTransitions()) {
-            final WorkflowTransition transition = mapper.fromDTO(transitionDTO);
-            final WorkflowState fromState = stateMap.get(transitionDTO.getFromStateName());
-            final WorkflowState toState = stateMap.get(transitionDTO.getToStateName());
-            if (fromState == null || toState == null) {
-                throw new IllegalArgumentException(MessageFormat.format(
-                        "Invalid state name in transition. FromState is ''{0}'', toState is ''{1}''",
-                        fromState, toState));
-            }
-            transition.setFromState(fromState);
-            transition.setToState(toState);
-            entity.addTransition(transition);
-        }
+        workflow.getStates().forEach(state -> entity.addState(mapper.fromDTO(state)));
+        addTransitions(entity, workflow.getTransitions());
 
         repository.persistWorkflow(entity);
         return mapper.toDTO(entity);
@@ -85,49 +70,50 @@ public class WorkflowsServiceImpl implements WorkflowsService {
         return mapper.toDTO(workflow);
     }
 
+    /**
+     * Updates a workflow. States are matched by name: a state that is sent again keeps its ID and
+     * gets the new values, so issues and boards still refer to it. The other states are removed,
+     * which is rejected while issues refer to them.
+     * If no transitions are sent, the ones between the remaining states are kept.
+     */
     @Override
+    @Transactional(dontRollbackOn = InvalidWorkflowException.class)
     public void update(@NotNull final UUID id, @NotNull final UpdateWorkflowDTO workflow)
             throws DataNotFoundException {
         final Workflow entity = repository.findById(id);
-        mapper.patchDTO(workflow, entity);
-
-        // Build state map from existing states or new states
-        final Map<String, WorkflowState> stateMap = new HashMap<>();
-
-        if (workflow.getStates() != null) {
-            final Map<KanbanBoard, KanbanBoard.StateNames> boardStateNames = new HashMap<>();
-            for (final KanbanBoard board : kanbanBoardsRepository.findAllByWorkflow(entity)) {
-                boardStateNames.put(board, board.stateNames());
-                board.clearStates();
-            }
-            kanbanBoardsRepository.flush();
-            entity.getStates().clear();
-            for (final CreateWorkflowStateDTO stateDTO : workflow.getStates()) {
-                final WorkflowState state = mapper.fromDTO(stateDTO);
-                entity.addState(state);
-                stateMap.put(stateDTO.getName(), state);
-            }
-            boardStateNames.forEach((board, names) -> board.migrateStates(entity, names));
-        } else {
-            // Use existing states for transition validation
-            for (final WorkflowState state : entity.getStates()) {
-                stateMap.put(state.getName(), state);
-            }
+        final Set<String> stateNames = workflow.getStates() != null
+                ? WorkflowValidator.validateStates(workflow.getStates())
+                : entity.stateNames();
+        if (workflow.getTransitions() != null) {
+            WorkflowValidator.validateTransitions(workflow.getTransitions(), stateNames);
         }
 
+        final List<WorkflowState> removedStates = entity.findStatesExcept(stateNames);
+        WorkflowValidator.validateRemovedStates(
+                issuesRepository.findNamesOfUsedStates(removedStates));
+
+        mapper.patchDTO(workflow, entity);
+
+        // Hibernate deletes after it inserts and updates, so the old transitions have to be gone
+        // before their states are removed and before the same transitions are added again
         if (workflow.getTransitions() != null) {
             entity.getTransitions().clear();
-            for (final CreateWorkflowTransitionDTO transitionDTO : workflow.getTransitions()) {
-                final WorkflowTransition transition = mapper.fromDTO(transitionDTO);
-                final WorkflowState fromState = stateMap.get(transitionDTO.getFromStateName());
-                final WorkflowState toState = stateMap.get(transitionDTO.getToStateName());
-                if (fromState == null || toState == null) {
-                    throw new IllegalArgumentException("Invalid state name in transition");
-                }
-                transition.setFromState(fromState);
-                transition.setToState(toState);
-                entity.addTransition(transition);
-            }
+        } else {
+            entity.removeTransitionsOf(removedStates);
+        }
+        repository.flush();
+
+        if (workflow.getStates() != null) {
+            workflow.getStates().forEach(state -> addOrUpdateState(entity, state));
+        }
+        if (workflow.getTransitions() != null) {
+            addTransitions(entity, workflow.getTransitions());
+        }
+
+        if (!removedStates.isEmpty()) {
+            entity.getStates().removeAll(removedStates);
+            kanbanBoardsRepository.findAllByWorkflow(entity)
+                    .forEach(board -> board.migrateStates(entity));
         }
     }
 
@@ -152,5 +138,24 @@ public class WorkflowsServiceImpl implements WorkflowsService {
                 .map(mapper::toDTO)
                 .toList();
         return new ListDTO<>(transitions, Long.valueOf(transitions.size()));
+    }
+
+    private void addOrUpdateState(final Workflow entity, final CreateWorkflowStateDTO dto) {
+        final WorkflowState existingState = entity.findStateByName(dto.getName());
+        if (existingState != null) {
+            mapper.updateEntity(dto, existingState);
+        } else {
+            entity.addState(mapper.fromDTO(dto));
+        }
+    }
+
+    private void addTransitions(final Workflow entity,
+            final List<CreateWorkflowTransitionDTO> transitions) {
+        for (final CreateWorkflowTransitionDTO dto : transitions) {
+            final WorkflowTransition transition = mapper.fromDTO(dto);
+            transition.setFromState(entity.findStateByName(dto.getFromStateName()));
+            transition.setToState(entity.findStateByName(dto.getToStateName()));
+            entity.addTransition(transition);
+        }
     }
 }
