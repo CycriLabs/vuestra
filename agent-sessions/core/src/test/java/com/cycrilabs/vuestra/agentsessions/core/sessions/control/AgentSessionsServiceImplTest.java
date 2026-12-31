@@ -88,6 +88,26 @@ class AgentSessionsServiceImplTest {
     }
 
     @Test
+    void blankValuesCountAsMissing() {
+        final StoreAgentSessionDTO payload = completed();
+        payload.setToolVersion("");
+        payload.setAgentRole(" ");
+        payload.setProjectSlug(" ");
+        payload.setRepository("\t");
+        payload.setBranch("");
+        payload.setModel("");
+        payload.setHandoffSummary("\n");
+        payload.setParentExternalId("");
+
+        final AgentSession session = store(payload);
+
+        assertThat(session).extracting(AgentSession::getToolVersion, AgentSession::getAgentRole,
+                AgentSession::getProjectSlug, AgentSession::getRepository,
+                AgentSession::getBranch, AgentSession::getModel, AgentSession::getHandoffSummary,
+                AgentSession::getParentExternalId).containsOnlyNulls();
+    }
+
+    @Test
     void anUpdateReplacesTheLinksAndKeepsTheRowsOfThoseThatStay() {
         final UUID issue = UUID.randomUUID();
         final AgentSession session =

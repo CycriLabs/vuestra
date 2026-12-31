@@ -53,9 +53,7 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     private String externalId;
     @Column(nullable = false)
     private String tool;
-    @Column(nullable = false)
     private String toolVersion;
-    @Column(nullable = false)
     private String agentRole;
     @Column(nullable = false, length = StoreAgentSessionDTO.MAX_TITLE_LENGTH)
     private String title;
@@ -63,9 +61,7 @@ public class AgentSession extends BaseEntity implements AccessControlled {
      * Slug of the project; projects keep their slug.
      */
     private String projectSlug;
-    @Column(nullable = false)
     private String repository;
-    @Column(nullable = false)
     private String branch;
     @Column(nullable = false)
     private Instant startTime;

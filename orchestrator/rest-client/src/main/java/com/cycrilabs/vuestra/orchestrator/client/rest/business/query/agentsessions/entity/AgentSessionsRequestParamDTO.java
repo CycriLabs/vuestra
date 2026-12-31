@@ -18,7 +18,8 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
  * instants, e.g. {@code 2026-11-12T00:00:00Z}. Sortable with {@code $sort} by {@code title},
  * {@code tool}, {@code agentRole}, {@code repository}, {@code branch}, {@code model},
  * {@code status}, {@code startTime}, {@code endTime}, {@code created} and {@code updated}; without
- * a sort, the sessions started last come first.
+ * a sort, the sessions started last come first. Sessions without a value in the sort field come last
+ * in ascending and first in descending order.
  */
 @Getter
 @Setter

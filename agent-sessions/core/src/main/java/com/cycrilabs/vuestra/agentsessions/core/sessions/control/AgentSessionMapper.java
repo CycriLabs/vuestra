@@ -5,6 +5,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.Named;
 
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionLinkDTO;
@@ -25,8 +26,8 @@ public interface AgentSessionMapper {
     AgentSessionLinkDTO toDTO(final AgentSessionLink entity);
 
     /**
-     * Replace the metadata of the session, also with missing values. The links are replaced
-     * separately; what identifies the session and its access stay.
+     * Replace the metadata of the session, also with missing values; blank ones count as missing.
+     * The links are replaced separately; what identifies the session and its access stay.
      */
     @BeanMapping(ignoreUnmappedSourceProperties = { "externalId", "links" })
     @Mapping(target = "id", ignore = true)
@@ -38,5 +39,18 @@ public interface AgentSessionMapper {
     @Mapping(target = "ownership", ignore = true)
     @Mapping(target = "visibility", ignore = true)
     @Mapping(target = "aclEntries", ignore = true)
+    @Mapping(target = "toolVersion", qualifiedByName = "blankToNull")
+    @Mapping(target = "agentRole", qualifiedByName = "blankToNull")
+    @Mapping(target = "projectSlug", qualifiedByName = "blankToNull")
+    @Mapping(target = "repository", qualifiedByName = "blankToNull")
+    @Mapping(target = "branch", qualifiedByName = "blankToNull")
+    @Mapping(target = "model", qualifiedByName = "blankToNull")
+    @Mapping(target = "handoffSummary", qualifiedByName = "blankToNull")
+    @Mapping(target = "parentExternalId", qualifiedByName = "blankToNull")
     void replaceMetadata(final StoreAgentSessionDTO dto, @MappingTarget final AgentSession entity);
+
+    @Named("blankToNull")
+    static String blankToNull(final String value) {
+        return value == null || value.isBlank() ? null : value;
+    }
 }

@@ -6,7 +6,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -158,8 +160,9 @@ public class AgentSessionsRepository {
         if (isNotBlank(filter.getBranch())) {
             predicates.add(cb.equal(root.get(AgentSession_.branch), filter.getBranch()));
         }
-        if (isNotEmpty(filter.getAgentRoles())) {
-            predicates.add(root.get(AgentSession_.agentRole).in(filter.getAgentRoles()));
+        final Set<String> agentRoles = notBlank(filter.getAgentRoles());
+        if (!agentRoles.isEmpty()) {
+            predicates.add(root.get(AgentSession_.agentRole).in(agentRoles));
         }
         if (isNotEmpty(filter.getStatuses())) {
             predicates.add(root.get(AgentSession_.status).in(filter.getStatuses()));
@@ -217,6 +220,16 @@ public class AgentSessionsRepository {
                 .replace("\\", "\\\\")
                 .replace("%", "\\%")
                 .replace("_", "\\_") + "%";
+    }
+
+    /**
+     * The values of a filter that are not blank; blank ones count as missing.
+     */
+    static Set<String> notBlank(final Set<String> values) {
+        return values == null
+               ? Set.of()
+               : values.stream().filter(AgentSessionsRepository::isNotBlank)
+                       .collect(Collectors.toSet());
     }
 
     private static boolean isNotBlank(final String value) {

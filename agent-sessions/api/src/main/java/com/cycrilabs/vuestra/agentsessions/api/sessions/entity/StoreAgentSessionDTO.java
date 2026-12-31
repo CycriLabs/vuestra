@@ -14,7 +14,8 @@ import lombok.Setter;
 import org.hibernate.validator.constraints.Length;
 
 /**
- * A complete session to store. It replaces the caller's session with the same external ID.
+ * A complete session to store. It replaces the caller's session with the same external ID. Blank
+ * values of optional fields count as missing.
  */
 @Getter
 @Setter
@@ -34,13 +35,11 @@ public class StoreAgentSessionDTO {
     @NotBlank
     @Length(max = MAX_LENGTH)
     private String tool;
-    @NotBlank
     @Length(max = MAX_LENGTH)
     private String toolVersion;
     /**
-     * The role of the agent, e.g. {@code backend}.
+     * The role of the agent, e.g. {@code backend}; missing for a session without one.
      */
-    @NotBlank
     @Length(max = MAX_LENGTH)
     private String agentRole;
     @NotBlank
@@ -52,12 +51,11 @@ public class StoreAgentSessionDTO {
     @Length(max = MAX_LENGTH)
     private String projectSlug;
     /**
-     * The repository the agent worked in, e.g. {@code CycriLabs/vuestra}.
+     * The repository the agent worked in, e.g. {@code CycriLabs/vuestra}; missing outside a
+     * repository, as is the branch.
      */
-    @NotBlank
     @Length(max = MAX_LENGTH)
     private String repository;
-    @NotBlank
     @Length(max = MAX_LENGTH)
     private String branch;
     @NotNull
