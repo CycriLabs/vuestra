@@ -12,6 +12,11 @@ import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.LinkTarget;
  * Reads the URLs of GitHub issues and pull requests. All spellings of the same one give the same
  * target: scheme, {@code www}, upper and lower case, a trailing slash, sub-pages such as
  * {@code /files}, query and fragment make no difference.
+ * <p>
+ * Temporary: the URL is the only way to identify an issue or pull request until Vuestra has
+ * repositories and pull requests of its own, independent of the provider
+ * (CycriLabs/vuestra-issues#115). Sessions then link to those, and reading GitHub URLs belongs to
+ * the GitHub provider.
  */
 final class GitHubLinks {
     private static final Pattern URL = Pattern.compile(
