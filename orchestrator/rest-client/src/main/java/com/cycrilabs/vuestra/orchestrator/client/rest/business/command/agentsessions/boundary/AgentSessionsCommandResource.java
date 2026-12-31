@@ -50,7 +50,8 @@ public interface AgentSessionsCommandResource {
             @NotNull @Valid final UpdateAccessDTO request);
 
     /**
-     * Transfer the ownership of a session; the previous owner keeps a {@code MANAGE} entry. 403
+     * Transfer the ownership of a session; a person as previous owner keeps a {@code MANAGE}
+     * entry, if an organization was the owner the current person gets it instead. 403
      * without the permission {@code MANAGE}, 409 if the new owner already has a session with the
      * same external ID.
      */

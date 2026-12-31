@@ -10,14 +10,21 @@ import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * Transfer of the ownership of an entity.
+ * Transfer of the ownership of an entity. Who keeps access depends on the previous owner:
+ * <ul>
+ *     <li>A person as the previous owner keeps {@link Permission#MANAGE}.</li>
+ *     <li>An organization as the previous owner gets no entry, as an entry applies to all its
+ *     employees, while only its owners and admins manage what it owns. Instead, the person who
+ *     transfers the ownership keeps {@link Permission#MANAGE}.</li>
+ * </ul>
+ * Entries that exist already stay, also one of the previous owner organization.
  */
 public final class OwnershipTransfer {
     private OwnershipTransfer() {
     }
 
     /**
-     * Check a transfer of the ownership and return the entry the previous owner keeps.
+     * Check a transfer of the ownership and return the entry to add for it.
      *
      * @param owner
      *         the current owner; {@code null} if the entity has none
@@ -29,8 +36,10 @@ public final class OwnershipTransfer {
      *         employed by, or another person, whose existence the caller checks
      * @param context
      *         who transfers the ownership
-     * @return the {@link Permission#MANAGE} entry for the previous owner, which replaces any
-     *         entry it already has; empty if the owner does not change or there was none
+     * @return the {@link Permission#MANAGE} entry for the previous owner person, or for the current
+     *         person if an organization was the owner; it replaces any entry the person already
+     *         has. Empty if nobody needs one: the owner does not change, there was none, the
+     *         current person is the new owner, or the context has no person
      * @throws DataNotFoundException
      *         if the target is an organization the person is not employed by
      * @throws AccessDeniedException
@@ -51,6 +60,12 @@ public final class OwnershipTransfer {
         if (owner == null || target.equals(owner)) {
             return Optional.empty();
         }
-        return Optional.of(new Grant(owner, Permission.MANAGE));
+        final Optional<Principal> keeper = switch (owner.type()) {
+            case PERSON -> Optional.of(owner);
+            case ORGANIZATION -> context.personId()
+                    .map(Principal::person)
+                    .filter(person -> !person.equals(target));
+        };
+        return keeper.map(person -> new Grant(person, Permission.MANAGE));
     }
 }

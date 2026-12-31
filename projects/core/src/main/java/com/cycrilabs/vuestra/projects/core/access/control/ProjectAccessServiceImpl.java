@@ -97,8 +97,8 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
     }
 
     /**
-     * Make the target the owner of the project the user manages; the previous owner keeps an
-     * entry.
+     * Make the target the owner of the project the user manages, with the entry of
+     * {@link OwnershipTransfer}.
      */
     static void transfer(final Project project, final Principal target,
             final AccessContext context) throws DataNotFoundException {

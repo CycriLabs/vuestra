@@ -75,8 +75,9 @@ public interface AccountAccessService {
             throws DataNotFoundException;
 
     /**
-     * Transfer the ownership of the account; requires {@link Permission#MANAGE}, which the
-     * previous owner keeps as an entry. The caller checks that a person as new owner exists.
+     * Transfer the ownership of the account; requires {@link Permission#MANAGE}, which a
+     * person as previous owner keeps as an entry; if an organization was the owner, the current
+     * person keeps it instead. The caller checks that a person as new owner exists.
      *
      * @return the saved access
      * @throws DataNotFoundException
