@@ -76,7 +76,7 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     /**
      * The summary the agent writes at the end for whoever continues the work: goal, decisions,
      * state and open points, as Markdown. It is not the transcript; the complete session is stored
-     * as files of the session (CycriLabs/vuestra#376).
+     * as files of the session, see {@code AgentSessionFile}.
      */
     @JdbcTypeCode(SqlTypes.LONGVARCHAR)
     private String handoffSummary;

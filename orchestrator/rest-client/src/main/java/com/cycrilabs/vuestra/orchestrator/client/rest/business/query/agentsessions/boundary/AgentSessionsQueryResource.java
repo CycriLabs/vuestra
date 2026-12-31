@@ -10,8 +10,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -35,6 +37,23 @@ public interface AgentSessionsQueryResource {
     @GET
     @Path("{id}")
     AgentSessionDTO read(@PathParam("id") final UUID id);
+
+    /**
+     * List the files of a session, ordered by name.
+     */
+    @GET
+    @Path("{id}/files")
+    ListDTO<AgentSessionFileDTO> readFiles(@PathParam("id") final UUID id);
+
+    /**
+     * Download a file of a session, byte by byte as it was uploaded. A compressed file stays
+     * compressed.
+     */
+    @GET
+    @Path("{id}/files/{fileId}")
+    @Produces(MediaType.APPLICATION_OCTET_STREAM)
+    Response downloadFile(@PathParam("id") final UUID id,
+            @PathParam("fileId") final UUID fileId);
 
     /**
      * Owner, visibility and entries of a session; 403 without the permission {@code MANAGE}.

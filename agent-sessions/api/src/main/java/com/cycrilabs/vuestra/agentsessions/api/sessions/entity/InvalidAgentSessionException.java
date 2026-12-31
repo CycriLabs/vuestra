@@ -8,8 +8,8 @@ import lombok.Getter;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 /**
- * A session, or a query for sessions, violates the rules; {@link #getDetails()} holds one entry per
- * problem, with the field concerned in {@code source}.
+ * A session, its files, or a query for sessions violate the rules; {@link #getDetails()} holds one
+ * entry per problem, with the field concerned in {@code source}.
  */
 @Getter
 public class InvalidAgentSessionException extends RuntimeException {

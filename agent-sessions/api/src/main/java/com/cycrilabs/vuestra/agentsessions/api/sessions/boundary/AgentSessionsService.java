@@ -69,7 +69,7 @@ public interface AgentSessionsService {
             throws DataNotFoundException;
 
     /**
-     * Delete a session for good. Sessions that name it as parent stay.
+     * Delete a session with its files for good. Sessions that name it as parent stay.
      */
     void delete(@NotNull UUID id) throws DataNotFoundException;
 }

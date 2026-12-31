@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.api.business.command.agentsessions.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -8,10 +9,15 @@ import jakarta.validation.constraints.NotNull;
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
+import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
+import com.cycrilabs.vuestra.agentsessions.api.files.entity.StoreAgentSessionFilesDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
+import com.cycrilabs.vuestra.orchestrator.api.shared.entity.UploadedFile;
+import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
@@ -26,9 +32,24 @@ public interface AgentSessionsCommandService {
             @NotNull @Valid final ProcessRequestDTO<StoreAgentSessionDTO> request);
 
     /**
-     * Delete a session for good; requires {@code MANAGE}.
+     * Delete a session with its files for good; requires {@code MANAGE}.
      */
     ProcessResponseDTO<Void> delete(final UUID id);
+
+    /**
+     * Replace all files of a session; requires {@code WRITE}. If it fails, the previous files stay.
+     *
+     * @param request
+     *         the descriptions of the files; may be {@code null} if the client sent none
+     * @param contents
+     *         the contents, in the same order
+     * @return the stored files
+     * @throws InvalidAgentSessionException
+     *         if there are no files, the numbers differ, or a name, MIME type or hash is invalid
+     */
+    ProcessResponseDTO<ListDTO<AgentSessionFileDTO>> replaceFiles(final UUID id,
+            final ProcessRequestDTO<StoreAgentSessionFilesDTO> request,
+            @NotNull final List<UploadedFile> contents) throws DataNotFoundException;
 
     /**
      * Replace visibility and entries of a session; requires {@code MANAGE}.
