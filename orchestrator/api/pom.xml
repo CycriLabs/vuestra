@@ -44,6 +44,10 @@
             <artifactId>access-api</artifactId>
         </dependency>
         <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>agent-sessions-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.cycrilabs.vuestra</groupId>
             <artifactId>ai-nexus-api</artifactId>
         </dependency>

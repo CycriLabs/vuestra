@@ -58,6 +58,10 @@
         </dependency>
         <dependency>
             <groupId>${vuestra.platform.group-id}</groupId>
+            <artifactId>agent-sessions-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${vuestra.platform.group-id}</groupId>
             <artifactId>ai-nexus-core</artifactId>
         </dependency>
         <dependency>
