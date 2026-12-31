@@ -23,7 +23,7 @@ class SharedSessionReferencesTest {
 
     private final List<Collection<?>> checks = new ArrayList<>();
     private final SharedSessionReferences references =
-            new SharedSessionReferences(new ProjectAccess(null, null) {
+            new SharedSessionReferences(new ProjectAccess(null, null, null) {
                 @Override
                 public Set<String> filterProjects(final Collection<String> slugs,
                         final Permission required) {

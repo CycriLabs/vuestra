@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.TransferOwnershipDTO;
 import com.cycrilabs.vuestra.acl.ext.dto.UpdateAccessDTO;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.projects.api.permissions.ProjectsPermissions;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -49,6 +50,25 @@ public interface ProjectAccessService {
     @NotNull
     Permission requireMilestone(@NotNull UUID milestoneId, @NotNull AccessContext context,
             @NotNull Permission required) throws DataNotFoundException;
+
+    /**
+     * Require that the user may change and delete the workflow:
+     * <ul>
+     *     <li>used by one project: {@link Permission#WRITE} on it</li>
+     *     <li>used by several projects, or a standard workflow:
+     *     {@link ProjectsPermissions#WORKFLOWS_MANAGE}</li>
+     *     <li>not used by a project: its creator, or
+     *     {@link ProjectsPermissions#WORKFLOWS_MANAGE}</li>
+     * </ul>
+     * All projects count that are not deleted, also those the user may not read. Without that
+     * permission, a workflow the user has no relation to is reported as not found, unless it is a
+     * standard workflow.
+     *
+     * @param managesWorkflows
+     *         whether the user holds {@link ProjectsPermissions#WORKFLOWS_MANAGE}
+     */
+    void requireWorkflow(@NotNull UUID workflowId, @NotNull AccessContext context,
+            boolean managesWorkflows) throws DataNotFoundException;
 
     /**
      * The slugs of the given ones whose project the context holds at least the required permission

@@ -31,6 +31,7 @@ import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.ProjectAclEntry;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -148,6 +149,18 @@ public class ProjectsRepository {
                 cb.equal(root.get(Project_.DELETED), Boolean.FALSE),
                 accessible(cb, query, root, context, required));
         return new HashSet<>(entityManager.createQuery(query).getResultList());
+    }
+
+    /**
+     * Find all projects that use the workflow, whoever may read them; deleted ones are left out.
+     */
+    @NotNull
+    public List<Project> findAllByWorkflow(@NotNull final Workflow workflow) {
+        return entityManager.createQuery(
+                        "SELECT p FROM Project p WHERE p.workflow = :workflow AND p.deleted = false",
+                        Project.class)
+                .setParameter("workflow", workflow)
+                .getResultList();
     }
 
     /**

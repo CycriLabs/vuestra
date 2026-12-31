@@ -28,6 +28,8 @@ import com.cycrilabs.vuestra.projects.core.issues.entity.Issue;
 import com.cycrilabs.vuestra.projects.core.milestones.boundary.MilestoneRepository;
 import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -38,6 +40,7 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
     private final ProjectsRepository projectsRepository;
     private final IssuesRepository issuesRepository;
     private final MilestoneRepository milestoneRepository;
+    private final WorkflowsRepository workflowsRepository;
 
     @Override
     public Permission requireProject(final String slug, final AccessContext context,
@@ -57,6 +60,14 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
             final Permission required) throws DataNotFoundException {
         return require(milestoneRepository.findById(milestoneId).getProject(), context, required,
                 "Milestone", milestoneId);
+    }
+
+    @Override
+    public void requireWorkflow(final UUID workflowId, final AccessContext context,
+            final boolean managesWorkflows) throws DataNotFoundException {
+        final Workflow workflow = workflowsRepository.findById(workflowId);
+        WorkflowAccessRules.requireChange(workflow, projectsRepository.findAllByWorkflow(workflow),
+                context, managesWorkflows);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control;
 
+import java.text.MessageFormat;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
@@ -12,9 +13,12 @@ import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.access.CurrentAccessContext;
 import com.cycrilabs.vuestra.projects.api.access.boundary.ProjectAccessService;
+import com.cycrilabs.vuestra.projects.api.permissions.ProjectsPermissions;
 import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.NoSuchEntityException;
+
+import io.quarkus.security.identity.SecurityIdentity;
 
 /**
  * Checks the access of the current request to projects and their parts, before queries and before
@@ -27,6 +31,7 @@ import com.cycrilabs.vuestra.service.api.exception.NoSuchEntityException;
 public class ProjectAccess {
     private final ProjectAccessService projectAccessService;
     private final CurrentAccessContext currentAccessContext;
+    private final SecurityIdentity identity;
 
     /**
      * The access context of the current request.
@@ -75,6 +80,30 @@ public class ProjectAccess {
     }
 
     /**
+     * Require that the current user may change and delete the workflow.
+     *
+     * @see ProjectAccessService#requireWorkflow(UUID, AccessContext, boolean)
+     */
+    public void requireWorkflow(final UUID workflowId) {
+        try {
+            projectAccessService.requireWorkflow(workflowId, context(), managesWorkflows());
+        } catch (final DataNotFoundException e) {
+            throw new NoSuchEntityException(e.getMessage());
+        }
+    }
+
+    /**
+     * Require that the current user may mark workflows as standard.
+     */
+    public void requireStandardWorkflows() {
+        if (!managesWorkflows()) {
+            throw new AccessDeniedException(MessageFormat.format(
+                    "Standard workflows require the permission {0}.",
+                    ProjectsPermissions.WORKFLOWS_MANAGE));
+        }
+    }
+
+    /**
      * The slugs of the given ones whose project the current user holds at least the required
      * permission on; projects that do not exist are left out.
      */
@@ -88,5 +117,12 @@ public class ProjectAccess {
      */
     public Set<UUID> filterIssues(final Collection<UUID> issueIds, final Permission required) {
         return projectAccessService.filterIssues(issueIds, context(), required);
+    }
+
+    /**
+     * The permissions of the user's roles are the roles of the identity.
+     */
+    private boolean managesWorkflows() {
+        return identity.hasRole(ProjectsPermissions.WORKFLOWS_MANAGE);
     }
 }
