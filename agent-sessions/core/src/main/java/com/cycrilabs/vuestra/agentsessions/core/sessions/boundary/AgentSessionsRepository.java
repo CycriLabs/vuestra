@@ -34,6 +34,7 @@ import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSession_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.LinkTarget;
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -42,8 +43,6 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 
 @RequestScoped
 public class AgentSessionsRepository {
-    private static final char LIKE_ESCAPE = '\\';
-
     @Inject
     @PersistenceUnit("agent-sessions")
     EntityManager entityManager;
@@ -152,11 +151,13 @@ public class AgentSessionsRepository {
         predicates.add(AclPredicates.atLeast(cb, query, root, AgentSessionAclEntry.class,
                 AgentSessionAclEntry.SESSION, context, Permission.READ));
         if (isNotBlank(filter.getSearch())) {
-            final String pattern = containsPattern(filter.getSearch());
+            final String pattern = LikePatterns.contains(
+                    filter.getSearch().toLowerCase(Locale.ROOT));
             predicates.add(cb.or(
-                    cb.like(cb.lower(root.get(AgentSession_.title)), pattern, LIKE_ESCAPE),
+                    cb.like(cb.lower(root.get(AgentSession_.title)), pattern,
+                            LikePatterns.ESCAPE),
                     cb.like(cb.lower(root.get(AgentSession_.handoffSummary)), pattern,
-                            LIKE_ESCAPE)));
+                            LikePatterns.ESCAPE)));
         }
         if (isNotBlank(filter.getRepository())) {
             predicates.add(cb.equal(cb.lower(root.get(AgentSession_.repository)),
@@ -215,16 +216,6 @@ public class AgentSessionsRepository {
         }
         orders.add(cb.asc(root.get(AgentSession_.id)));
         return orders;
-    }
-
-    /**
-     * The LIKE pattern for values containing the text literally, in lower case.
-     */
-    static String containsPattern(final String text) {
-        return "%" + text.toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_") + "%";
     }
 
     /**

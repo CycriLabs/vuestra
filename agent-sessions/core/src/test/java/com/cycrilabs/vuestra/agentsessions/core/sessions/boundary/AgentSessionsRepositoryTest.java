@@ -8,13 +8,6 @@ import org.junit.jupiter.api.Test;
 
 class AgentSessionsRepositoryTest {
     @Test
-    void theSearchTextMatchesLiterally() {
-        assertThat(AgentSessionsRepository.containsPattern("Session")).isEqualTo("%session%");
-        assertThat(AgentSessionsRepository.containsPattern("100%_a\\b"))
-                .isEqualTo("%100\\%\\_a\\\\b%");
-    }
-
-    @Test
     void blankFilterValuesAreIgnored() {
         assertThat(AgentSessionsRepository.notBlank(null)).isEmpty();
         assertThat(AgentSessionsRepository.notBlank(Set.of(" "))).isEmpty();
