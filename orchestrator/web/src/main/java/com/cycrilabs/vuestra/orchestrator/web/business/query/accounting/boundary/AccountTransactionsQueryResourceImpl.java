@@ -4,6 +4,9 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.core.HttpHeaders;
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.StreamingOutput;
 
 import lombok.RequiredArgsConstructor;
 
@@ -14,7 +17,9 @@ import com.cycrilabs.vuestra.accounting.client.rest.shared.entity.DataFilterPara
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamDTO;
 import com.cycrilabs.vuestra.accounting.client.rest.transactions.entity.TransactionsFilterParamMapper;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.boundary.AccountTransactionsQueryService;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.entity.TransactionReceiptDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.accounting.boundary.AccountTransactionsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -37,5 +42,33 @@ public class AccountTransactionsQueryResourceImpl implements AccountTransactions
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
         }
+    }
+
+    @Override
+    public ListDTO<TransactionReceiptDTO> readReceipts(final UUID accountId,
+            final UUID transactionId) {
+        return service.readReceipts(accountId, transactionId);
+    }
+
+    @Override
+    public Response downloadReceipt(final UUID accountId, final UUID transactionId,
+            final UUID attachmentId) {
+        final TransactionReceiptDTO receipt;
+        try {
+            receipt = service.readReceipt(accountId, transactionId, attachmentId);
+        } catch (final DataNotFoundException e) {
+            throw new NotFoundException(e);
+        }
+        final StreamingOutput content = outputStream -> {
+            try {
+                service.writeReceipt(accountId, transactionId, attachmentId, outputStream);
+            } catch (final DataNotFoundException e) {
+                throw new NotFoundException(e);
+            }
+        };
+        return Response.ok(content, receipt.getMimeType())
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDispositions.inline(receipt.getOriginalName()))
+                .build();
     }
 }

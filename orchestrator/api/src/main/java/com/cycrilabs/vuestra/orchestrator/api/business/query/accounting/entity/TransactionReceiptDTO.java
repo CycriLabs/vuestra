@@ -1,0 +1,27 @@
+package com.cycrilabs.vuestra.orchestrator.api.business.query.accounting.entity;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+/**
+ * A receipt attached to a transaction.
+ */
+@Getter
+@Setter
+@NoArgsConstructor
+public class TransactionReceiptDTO {
+    /**
+     * ID of the underlying attachment.
+     */
+    private UUID id;
+    private String displayName;
+    private String originalName;
+    private String mimeType;
+    private long size;
+    private String creator;
+    private Instant created;
+}
