@@ -20,6 +20,7 @@ import com.cycrilabs.vuestra.attachments.api.folders.entity.DocumentFolderDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.documents.entity.DocumentConstants;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.documents.boundary.DocumentsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.shared.entity.BusinessModule;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.documents.control.DocumentsFilter;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -31,9 +32,8 @@ public class DocumentsQueryServiceImpl implements DocumentsQueryService {
 
     @Override
     public ListDTO<AttachmentDTO> readAll(final AttachmentsFilterRequestDTO filter) {
-        filter.setOwningModule(BusinessModule.DOCUMENTS.name());
         filter.setExcludeDeleted(filter.getStatus() != AttachmentStatus.DELETED);
-        return attachmentsService.find(filter);
+        return attachmentsService.find(DocumentsFilter.limitToDocuments(filter));
     }
 
     @Override
