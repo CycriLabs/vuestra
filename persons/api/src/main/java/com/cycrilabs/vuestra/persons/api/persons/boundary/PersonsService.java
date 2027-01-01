@@ -13,6 +13,14 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 public interface PersonsService {
+    /**
+     * Create a natural person, e.g. to prepare it before its first login.
+     *
+     * @throws com.cycrilabs.vuestra.persons.api.persons.entity.InvalidPersonException
+     *         if the person is not a natural person
+     * @throws DuplicateEntityKeyException
+     *         if the email is already used
+     */
     PersonDTO create(CreatePersonDTO dto) throws DuplicateEntityKeyException;
 
     /**
