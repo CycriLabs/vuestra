@@ -10,9 +10,11 @@ import jakarta.ws.rs.core.Response;
 
 import org.junit.jupiter.api.Test;
 
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.service.api.exception.NoSuchEntityException;
 
 class ToolErrorsTest {
     private static WebApplicationException processError(final Object data) {
@@ -26,6 +28,19 @@ class ToolErrorsTest {
     void describesMissingEntities() {
         assertThat(ToolErrors.describe(new DataNotFoundException("Project", "vuestra")))
                 .contains("Entity of type \"Project\" with key \"vuestra\" not found");
+    }
+
+    @Test
+    void describesEntitiesTheUserMayNotRead() {
+        assertThat(ToolErrors.describe(new NoSuchEntityException("Issue \"1\" not found.")))
+                .contains("Issue \"1\" not found.");
+    }
+
+    @Test
+    void describesInvalidQueriesForSessions() {
+        assertThat(ToolErrors.describe(
+                new InvalidAgentSessionException("link", "\"x\" is not the URL of an issue.")))
+                .contains("\"x\" is not the URL of an issue.");
     }
 
     @Test
