@@ -89,7 +89,7 @@ public class AgentSessionsRepository {
     }
 
     /**
-     * Find a session to change its access. Uploads and other changes of the session wait until the
+     * Find a session to change its access or links. Uploads and other changes of the session wait until the
      * end of the transaction, as each of them writes the complete row.
      */
     public AgentSession findByIdForUpdate(final UUID id) throws DataNotFoundException {
@@ -206,7 +206,7 @@ public class AgentSessionsRepository {
             final AccessContext context) {
         final List<Predicate> predicates = new ArrayList<>();
         predicates.add(AclPredicates.atLeast(cb, query, root, AgentSessionAclEntry.class,
-                AgentSessionAclEntry.SESSION, context, Permission.READ));
+                AgentSessionAclEntry.SESSION, context, requiredPermission(filter)));
         if (isNotBlank(filter.getSearch())) {
             final String pattern = LikePatterns.contains(
                     filter.getSearch().toLowerCase(Locale.ROOT));
@@ -304,6 +304,13 @@ public class AgentSessionsRepository {
         }
         orders.add(cb.asc(root.get(AgentSession_.id)));
         return orders;
+    }
+
+    /**
+     * The permission a session needs to match; at least {@code READ}.
+     */
+    static Permission requiredPermission(final AgentSessionsRequestDTO filter) {
+        return filter.getPermission() == null ? Permission.READ : filter.getPermission();
     }
 
     /**

@@ -23,6 +23,7 @@ public final class AgentSessionsRequestParamMapper {
                 .startedTo(requestParams.getStartedTo())
                 .link(requestParams.getLink())
                 .parentId(requestParams.getParentId())
+                .permission(requestParams.getPermission())
                 .build();
     }
 }
