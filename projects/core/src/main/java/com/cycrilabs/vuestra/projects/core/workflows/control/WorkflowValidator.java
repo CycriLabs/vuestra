@@ -18,6 +18,7 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowExcept
  * Validates the rules of workflows. The checks work on data loaded by the caller and do not
  * access the database. The rules are:
  * <ul>
+ *     <li>a workflow has at least one state, as issues need an initial state,</li>
  *     <li>each state has a name that is unique within the workflow,</li>
  *     <li>transitions connect states of the workflow,</li>
  *     <li>states that issues refer to are not removed; deleted issues do not count.</li>
@@ -26,12 +27,18 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowExcept
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class WorkflowValidator {
     /**
-     * Validates the names of the states of a workflow.
+     * Validates that a workflow has states and that their names are valid.
      *
+     * @param states the states, {@code null} counts as none
      * @return the names of the states
-     * @throws InvalidWorkflowException if a name is missing or used more than once
+     * @throws InvalidWorkflowException if there is no state, or a name is missing or used more
+     *         than once
      */
     static Set<String> validateStates(final List<CreateWorkflowStateDTO> states) {
+        if (states == null || states.isEmpty()) {
+            throw new InvalidWorkflowException("A workflow requires at least one state.");
+        }
+
         final Set<String> names = new HashSet<>();
         for (final CreateWorkflowStateDTO state : states) {
             if (state == null || state.getName() == null || state.getName().isBlank()) {
