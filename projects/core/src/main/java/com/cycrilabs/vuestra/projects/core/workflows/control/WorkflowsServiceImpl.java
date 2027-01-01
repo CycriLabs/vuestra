@@ -88,8 +88,9 @@ public class WorkflowsServiceImpl implements WorkflowsService {
      * Updates a workflow. States are matched by name: a state that is sent again keeps its ID and
      * gets the new values, so issues and boards still refer to it. The other states are removed,
      * which is rejected while issues refer to them. Deleted issues do not count, they are moved
-     * to the initial state of the updated workflow, or to none if no state remains. If no
-     * transitions are sent, the ones between the remaining states are kept.
+     * to the initial state of the updated workflow. If no states are sent, the workflow keeps its
+     * states; an empty list is rejected. If no transitions are sent, the ones between the
+     * remaining states are kept.
      */
     @Override
     @Transactional(dontRollbackOn = InvalidWorkflowException.class)
