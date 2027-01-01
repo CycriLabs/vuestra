@@ -4,8 +4,11 @@ import java.text.MessageFormat;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.inject.Inject;
@@ -161,6 +164,24 @@ public class ProjectsRepository {
                         Project.class)
                 .setParameter("workflow", workflow)
                 .getResultList();
+    }
+
+    /**
+     * Find all projects that use one of the workflows, whoever may read them, by the ID of their
+     * workflow; deleted projects and workflows that no project uses are left out.
+     */
+    @NotNull
+    public Map<UUID, List<Project>> findAllByWorkflows(
+            @NotNull final Collection<Workflow> workflows) {
+        if (workflows.isEmpty()) {
+            return Map.of();
+        }
+        return entityManager.createQuery(
+                        "SELECT p FROM Project p WHERE p.workflow IN :workflows AND p.deleted = false",
+                        Project.class)
+                .setParameter("workflows", workflows)
+                .getResultStream()
+                .collect(Collectors.groupingBy(Project::getWorkflowId));
     }
 
     /**

@@ -24,6 +24,11 @@ public class WorkflowDTO extends BaseDTO {
     private String name;
     private String description;
     private boolean standard;
+    /**
+     * Whether the current user may attach the workflow to a project they may change; missing in
+     * the response of the command that creates the workflow.
+     */
+    private Boolean attachable;
     private List<WorkflowStateDTO> states;
     private List<WorkflowTransitionDTO> transitions;
 }

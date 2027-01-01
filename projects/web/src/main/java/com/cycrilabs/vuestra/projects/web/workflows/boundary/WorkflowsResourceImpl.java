@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.projects.web.workflows.boundary;
 
+import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -10,6 +11,7 @@ import jakarta.ws.rs.core.Response;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
@@ -27,6 +29,12 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 @RequiredArgsConstructor
 @RequestScoped
 public class WorkflowsResourceImpl implements WorkflowsResource {
+    /**
+     * The standalone resources know nothing about the user's person, organizations and
+     * permissions, so they only see standard workflows and the ones of projects visible to all
+     * authenticated users; the platform uses the orchestrator.
+     */
+    private static final AccessContext ACCESS_CONTEXT = AccessContext.of(null, List.of());
     private final WorkflowsService controller;
 
     @Override
@@ -41,13 +49,14 @@ public class WorkflowsResourceImpl implements WorkflowsResource {
 
     @Override
     public ListDTO<WorkflowDTO> read(@NotNull final ListRequestParamDTO queryParams) {
-        return controller.read(ListRequestParamMapper.toPageRequest(queryParams));
+        return controller.read(ListRequestParamMapper.toPageRequest(queryParams), ACCESS_CONTEXT,
+                false);
     }
 
     @Override
     public WorkflowDTO read(@NotNull final UUID id) {
         try {
-            return controller.read(id);
+            return controller.read(id, ACCESS_CONTEXT, false);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }
@@ -81,7 +90,7 @@ public class WorkflowsResourceImpl implements WorkflowsResource {
     public ListDTO<WorkflowTransitionDTO> getValidTransitions(@NotNull final UUID id,
             @NotNull final UUID stateId) {
         try {
-            return controller.getValidTransitions(id, stateId);
+            return controller.getValidTransitions(id, stateId, ACCESS_CONTEXT, false);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e.getMessage());
         }

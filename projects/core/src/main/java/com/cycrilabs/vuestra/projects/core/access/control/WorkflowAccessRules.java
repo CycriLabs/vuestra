@@ -19,12 +19,43 @@ import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * The rules who may change and delete a workflow, and who may attach it to a project. Workflows
- * have no access control of their own, the projects that use them decide.
+ * The rules who may read a workflow, who may change and delete it, and who may attach it to a
+ * project. Workflows have no access control of their own, the projects that use them decide.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
-final class WorkflowAccessRules {
+public final class WorkflowAccessRules {
     private static final String ENTITY_NAME = "Workflow";
+
+    /**
+     * Require that the user may read the workflow:
+     * <ul>
+     *     <li>a standard workflow: everyone</li>
+     *     <li>used by one project: {@link Permission#READ} on it</li>
+     *     <li>used by several projects: {@link Permission#READ} on one of them, or
+     *     {@link ProjectsPermissions#WORKFLOWS_MANAGE}</li>
+     *     <li>not used by a project: its creator, or
+     *     {@link ProjectsPermissions#WORKFLOWS_MANAGE}</li>
+     * </ul>
+     * {@code WorkflowsRepository} limits lists by the same rules.
+     *
+     * @param projects
+     *         all projects that use the workflow and are not deleted
+     * @param managesWorkflows
+     *         whether the user holds {@link ProjectsPermissions#WORKFLOWS_MANAGE}
+     * @throws DataNotFoundException
+     *         if the user has no relation to the workflow
+     */
+    public static void requireRead(final Workflow workflow, final Collection<Project> projects,
+            final AccessContext context, final boolean managesWorkflows)
+            throws DataNotFoundException {
+        if (workflow.isStandard()
+                || managesWorkflows && projects.size() != 1
+                || projects.isEmpty() && isCreator(workflow, context)) {
+            return;
+        }
+        AccessGuard.require(highestPermission(projects, context), Permission.READ, ENTITY_NAME,
+                workflow.getId());
+    }
 
     /**
      * Require that the user may change and delete the workflow. The messages do not tell which or
@@ -42,22 +73,16 @@ final class WorkflowAccessRules {
     static void requireChange(final Workflow workflow, final Collection<Project> projects,
             final AccessContext context, final boolean managesWorkflows)
             throws DataNotFoundException {
+        requireRead(workflow, projects, context, managesWorkflows);
         final UUID id = workflow.getId();
         if (!workflow.isStandard() && projects.size() == 1) {
             AccessGuard.require(highestPermission(projects, context), Permission.WRITE,
                     ENTITY_NAME, id);
             return;
         }
-        if (managesWorkflows) {
+        // who may read an unused workflow may also change it
+        if (managesWorkflows || !workflow.isStandard() && projects.isEmpty()) {
             return;
-        }
-        if (!workflow.isStandard()) {
-            if (projects.isEmpty() && isCreator(workflow, context)) {
-                return;
-            }
-            // not found for users that can read none of the projects
-            AccessGuard.require(highestPermission(projects, context), Permission.READ,
-                    ENTITY_NAME, id);
         }
         throw new AccessDeniedException(MessageFormat.format(
                 "{0} \"{1}\" requires the permission {2}.", ENTITY_NAME, id,
@@ -75,6 +100,22 @@ final class WorkflowAccessRules {
             throws DataNotFoundException {
         if (!workflow.isStandard()) {
             requireChange(workflow, projects, context, managesWorkflows);
+        }
+    }
+
+    /**
+     * Whether the user may attach the workflow to a project.
+     *
+     * @see #requireAttach(Workflow, Collection, AccessContext, boolean)
+     */
+    public static boolean isAttachable(final Workflow workflow,
+            final Collection<Project> projects, final AccessContext context,
+            final boolean managesWorkflows) {
+        try {
+            requireAttach(workflow, projects, context, managesWorkflows);
+            return true;
+        } catch (final DataNotFoundException | AccessDeniedException e) {
+            return false;
         }
     }
 

@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.workflows.control;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -10,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.projects.api.workflows.boundary.WorkflowsService;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowStateDTO;
@@ -18,9 +20,12 @@ import com.cycrilabs.vuestra.projects.api.workflows.entity.InvalidWorkflowExcept
 import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowTransitionDTO;
+import com.cycrilabs.vuestra.projects.core.access.control.WorkflowAccessRules;
 import com.cycrilabs.vuestra.projects.core.issues.boundary.IssuesRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.boundary.KanbanBoardsRepository;
 import com.cycrilabs.vuestra.projects.core.kanban.entity.KanbanBoard;
+import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.workflows.boundary.WorkflowsRepository;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
@@ -36,6 +41,7 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public class WorkflowsServiceImpl implements WorkflowsService {
     private final WorkflowsRepository repository;
     private final WorkflowMapper mapper;
+    private final ProjectsRepository projectsRepository;
     private final KanbanBoardsRepository kanbanBoardsRepository;
     private final IssuesRepository issuesRepository;
 
@@ -55,20 +61,27 @@ public class WorkflowsServiceImpl implements WorkflowsService {
     }
 
     @Override
-    public ListDTO<WorkflowDTO> read(@NotNull final PageRequestDTO requestParams) {
-        final List<WorkflowDTO> workflows =
-                repository.findByFilter(requestParams)
-                        .stream()
-                        .map(mapper::toDTO)
-                        .toList();
-        final Long workflowsCount = repository.countByFilter(requestParams);
-        return new ListDTO<>(workflows, workflowsCount);
+    public ListDTO<WorkflowDTO> read(@NotNull final PageRequestDTO requestParams,
+            @NotNull final AccessContext context, final boolean managesWorkflows) {
+        final List<Workflow> workflows =
+                repository.findByFilter(requestParams, context, managesWorkflows);
+        final Map<UUID, List<Project>> projects =
+                projectsRepository.findAllByWorkflows(workflows);
+        final List<WorkflowDTO> dtos = workflows.stream()
+                .map(workflow -> toDTO(workflow,
+                        projects.getOrDefault(workflow.getId(), List.of()), context,
+                        managesWorkflows))
+                .toList();
+        return new ListDTO<>(dtos, repository.countByFilter(context, managesWorkflows));
     }
 
     @Override
-    public WorkflowDTO read(@NotNull final UUID id) throws DataNotFoundException {
+    public WorkflowDTO read(@NotNull final UUID id, @NotNull final AccessContext context,
+            final boolean managesWorkflows) throws DataNotFoundException {
         final Workflow workflow = repository.findById(id);
-        return mapper.toDTO(workflow);
+        final List<Project> projects = projectsRepository.findAllByWorkflow(workflow);
+        WorkflowAccessRules.requireRead(workflow, projects, context, managesWorkflows);
+        return toDTO(workflow, projects, context, managesWorkflows);
     }
 
     /**
@@ -132,8 +145,11 @@ public class WorkflowsServiceImpl implements WorkflowsService {
 
     @Override
     public ListDTO<WorkflowTransitionDTO> getValidTransitions(@NotNull final UUID workflowId,
-            @NotNull final UUID stateId) throws DataNotFoundException {
+            @NotNull final UUID stateId, @NotNull final AccessContext context,
+            final boolean managesWorkflows) throws DataNotFoundException {
         final Workflow workflow = repository.findById(workflowId);
+        WorkflowAccessRules.requireRead(workflow, projectsRepository.findAllByWorkflow(workflow),
+                context, managesWorkflows);
         final WorkflowState state = workflow.getStates()
                 .stream()
                 .filter(s -> s.getId().equals(stateId))
@@ -145,6 +161,14 @@ public class WorkflowsServiceImpl implements WorkflowsService {
                 .map(mapper::toDTO)
                 .toList();
         return new ListDTO<>(transitions, Long.valueOf(transitions.size()));
+    }
+
+    private WorkflowDTO toDTO(final Workflow workflow, final List<Project> projects,
+            final AccessContext context, final boolean managesWorkflows) {
+        final WorkflowDTO dto = mapper.toDTO(workflow);
+        dto.setAttachable(WorkflowAccessRules.isAttachable(workflow, projects, context,
+                managesWorkflows));
+        return dto;
     }
 
     private void addOrUpdateState(final Workflow entity, final CreateWorkflowStateDTO dto) {
