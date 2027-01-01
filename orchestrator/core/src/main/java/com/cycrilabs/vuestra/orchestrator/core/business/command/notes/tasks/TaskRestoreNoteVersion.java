@@ -27,18 +27,15 @@ public class TaskRestoreNoteVersion extends ServiceTask {
         final UUID id = getVariable(ProcessConstants.ENTITY_ID, UUID.class);
         final UUID versionId = getVariable(RestoreNoteVersionProcess.VERSION_ID, UUID.class);
 
-        if (validateOnly) {
+        if (!validateOnly) {
             try {
-                notesService.readVersion(id, versionId);
+                generalVariableAccessor.setProcessResult(
+                        notesService.restoreVersion(id, versionId));
             } catch (final DataNotFoundException e) {
                 throw new ProcessValidationError(MessageFormat.format(
                         "Version with ID \"{0}\" of note with ID \"{1}\" not found.", versionId,
                         id));
             }
-        }
-
-        if (!validateOnly) {
-            generalVariableAccessor.setProcessResult(notesService.restoreVersion(id, versionId));
         }
     }
 }
