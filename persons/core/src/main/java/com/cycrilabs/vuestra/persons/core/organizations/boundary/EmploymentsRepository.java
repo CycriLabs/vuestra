@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.EmployeesRequestDTO;
 import com.cycrilabs.vuestra.persons.api.organizations.entity.OrganizationRole;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonStatus;
@@ -60,7 +61,6 @@ public class EmploymentsRepository {
      */
     private static final Set<String> PERSON_SORT_FIELDS =
             Set.of(Person_.FIRST_NAME, Person_.LAST_NAME, Person_.EMAIL);
-    private static final char LIKE_ESCAPE = '\\';
 
     private final AuthenticatedUser authenticatedUser;
     private final RequestExecutionContext requestExecutionContext;
@@ -156,9 +156,8 @@ public class EmploymentsRepository {
     @NotNull
     public List<Person> findColleagues(@NotNull final UUID personId, final String search,
             @NotNull final LocalDate date, final int limit) {
-        final String pattern = "%" + (search == null ? ""
-                                                     : escapeLike(search.strip().toLowerCase()))
-                + "%";
+        final String pattern = LikePatterns.contains(
+                search == null ? "" : search.strip().toLowerCase());
         return entityManager.createQuery("""
                         SELECT p FROM Person p
                         WHERE p.id <> :personId
@@ -284,14 +283,14 @@ public class EmploymentsRepository {
             predicates.add(cb.equal(root.get(Employment_.role), requestParams.getRole()));
         }
         if (requestParams.getSearch() != null && !requestParams.getSearch().isBlank()) {
-            final String pattern = "%" + escapeLike(requestParams.getSearch().strip()
-                    .toLowerCase()) + "%";
+            final String pattern = LikePatterns.contains(
+                    requestParams.getSearch().strip().toLowerCase());
             predicates.add(cb.or(
-                    cb.like(cb.lower(person.get(Person_.firstName)), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(person.get(Person_.lastName)), pattern, LIKE_ESCAPE),
+                    cb.like(cb.lower(person.get(Person_.firstName)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(person.get(Person_.lastName)), pattern, LikePatterns.ESCAPE),
                     cb.like(cb.lower(cb.concat(cb.concat(person.get(Person_.firstName), " "),
-                            person.get(Person_.lastName))), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(person.get(Person_.email)), pattern, LIKE_ESCAPE)));
+                            person.get(Person_.lastName))), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(person.get(Person_.email)), pattern, LikePatterns.ESCAPE)));
         }
         return predicates.toArray(Predicate[]::new);
     }
@@ -315,9 +314,5 @@ public class EmploymentsRepository {
                                                                    : cb.asc(path);
                 })
                 .toList();
-    }
-
-    private static String escapeLike(final String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

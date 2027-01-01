@@ -19,6 +19,13 @@ public final class LikePatterns {
         return "%" + escape(text) + "%";
     }
 
+    /**
+     * The pattern for values that start with the text.
+     */
+    public static String startsWith(final String text) {
+        return escape(text) + "%";
+    }
+
     private static String escape(final String text) {
         return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

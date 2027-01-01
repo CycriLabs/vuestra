@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.control.AclPredicates;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
 import com.cycrilabs.vuestra.projects.core.projects.entity.ProjectAclEntry;
@@ -47,7 +48,6 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class ProjectsRepository {
-    private static final char LIKE_ESCAPE = '\\';
     private final RequestExecutionContext requestExecutionContext;
 
     @Inject
@@ -201,7 +201,8 @@ public class ProjectsRepository {
         if (Objects.nonNull(filterParams.getTitle()) && !filterParams.getTitle()
                 .isBlank()) {
             predicates.add(cb.like(cb.lower(root.get(Project_.TITLE)),
-                    "%" + escapeLike(filterParams.getTitle().toLowerCase()) + "%", LIKE_ESCAPE));
+                    LikePatterns.contains(filterParams.getTitle().toLowerCase()),
+                    LikePatterns.ESCAPE));
         }
         if (Objects.nonNull(filterParams.getStates()) && !filterParams.getStates().isEmpty()) {
             predicates.add(root.get(Project_.STATE).in(filterParams.getStates()));
@@ -257,10 +258,5 @@ public class ProjectsRepository {
         entityManager.createQuery(query)
                 .setParameter("project", entity)
                 .executeUpdate();
-    }
-
-    /** Escapes the wildcards of LIKE, so the text matches literally. */
-    private static String escapeLike(final String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

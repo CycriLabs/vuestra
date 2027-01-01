@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuePriority;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssueType;
 import com.cycrilabs.vuestra.projects.api.issues.entity.IssuesRequestDTO;
@@ -50,7 +51,6 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class IssuesRepository {
-    private static final char LIKE_ESCAPE = '\\';
     private static final int FIND_BY_IDS_BATCH_SIZE = 500;
 
     private final ProjectsRepository projectsRepository;
@@ -239,9 +239,10 @@ public class IssuesRepository {
         }
         if (Objects.nonNull(requestParams.getSearch()) && !requestParams.getSearch().isBlank()) {
             final String pattern =
-                    "%" + escapeLike(requestParams.getSearch().strip().toLowerCase()) + "%";
-            predicates.add(cb.or(cb.like(cb.lower(root.get(Issue_.title)), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(root.get(Issue_.businessId)), pattern, LIKE_ESCAPE)));
+                    LikePatterns.contains(requestParams.getSearch().strip().toLowerCase());
+            predicates.add(cb.or(
+                    cb.like(cb.lower(root.get(Issue_.title)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(root.get(Issue_.businessId)), pattern, LikePatterns.ESCAPE)));
         }
         return predicates;
     }
@@ -430,10 +431,5 @@ public class IssuesRepository {
                     .getResultList());
         }
         return issues;
-    }
-
-    /** Escapes the wildcards of LIKE, so the text matches literally. */
-    private static String escapeLike(final String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

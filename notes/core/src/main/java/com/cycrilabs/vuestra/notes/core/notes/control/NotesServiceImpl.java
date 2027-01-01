@@ -12,6 +12,7 @@ import jakarta.transaction.Transactional;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jpa.ext.control.SearchTerms;
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteVersionDTO;
