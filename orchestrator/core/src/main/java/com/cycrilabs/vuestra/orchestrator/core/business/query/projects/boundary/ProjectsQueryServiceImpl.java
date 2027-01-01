@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.query.projects.boundary;
 
 import java.io.OutputStream;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -10,15 +11,14 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.persons.control.PersonSummaries;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAccess;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentOwner;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.projects.control.ProjectAttachmentsController;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.access.Principals;
-import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.projects.api.access.boundary.ProjectAccessService;
 import com.cycrilabs.vuestra.projects.api.projects.boundary.ProjectsService;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
@@ -34,7 +34,7 @@ public class ProjectsQueryServiceImpl implements ProjectsQueryService {
     private final ProjectAccessService projectAccessService;
     private final Principals principals;
     private final ProjectsService projectsService;
-    private final PersonsService personsService;
+    private final PersonSummaries personSummaries;
     private final ProjectAttachmentsController attachmentsController;
 
     @Override
@@ -47,22 +47,20 @@ public class ProjectsQueryServiceImpl implements ProjectsQueryService {
         return projectsService.read(slug, projectAccess.context());
     }
 
+    /**
+     * Reads all assignees of the project, as only the persons know the names to order them by.
+     */
     @Override
-    public ListDTO<PersonDTO> getProjectAssignees(final String slug,
+    public ListDTO<PersonSummaryDTO> getProjectAssignees(final String slug,
             final PageRequestDTO requestParams)
             throws DataNotFoundException {
         projectAccess.requireProject(slug, Permission.READ);
-        final ListDTO<String> projectAssignees =
-                projectsService.getProjectAssignees(slug, requestParams);
-        if (projectAssignees.getData().isEmpty()) {
-            return new ListDTO<>();
-        }
-        return personsService.read(PersonsRequestDTO.builder()
-                .personsIds(projectAssignees.getData()
-                        .stream()
-                        .map(UUID::fromString)
-                        .collect(Collectors.toSet()))
-                .build());
+        final Set<UUID> assignees = projectsService.getProjectAssignees(slug,
+                        PageRequestDTO.builder().top(Integer.MAX_VALUE).build()).getData()
+                .stream()
+                .map(UUID::fromString)
+                .collect(Collectors.toSet());
+        return personSummaries.read(assignees, requestParams);
     }
 
     @Override

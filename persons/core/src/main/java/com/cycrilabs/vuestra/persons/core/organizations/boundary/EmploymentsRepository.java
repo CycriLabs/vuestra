@@ -62,6 +62,21 @@ public class EmploymentsRepository {
     private static final Set<String> PERSON_SORT_FIELDS =
             Set.of(Person_.FIRST_NAME, Person_.LAST_NAME, Person_.EMAIL);
 
+    /**
+     * Condition for a person {@code p} who is a colleague of the person {@code :personId} on
+     * {@code :date}: both have an active employment by the same organization.
+     */
+    private static final String IS_COLLEAGUE = """
+            p.id <> :personId
+              AND p.id IN (
+                SELECT e.person.id FROM Employment e
+                WHERE (e.endDate IS NULL OR e.endDate >= :date)
+                  AND e.organization.id IN (
+                    SELECT m.organization.id FROM Employment m
+                    WHERE m.person.id = :personId
+                      AND (m.endDate IS NULL OR m.endDate >= :date)))
+            """;
+
     private final AuthenticatedUser authenticatedUser;
     private final RequestExecutionContext requestExecutionContext;
 
@@ -158,16 +173,7 @@ public class EmploymentsRepository {
             @NotNull final LocalDate date, final int limit) {
         final String pattern = LikePatterns.contains(
                 search == null ? "" : search.strip().toLowerCase());
-        return entityManager.createQuery("""
-                        SELECT p FROM Person p
-                        WHERE p.id <> :personId
-                          AND p.id IN (
-                            SELECT e.person.id FROM Employment e
-                            WHERE (e.endDate IS NULL OR e.endDate >= :date)
-                              AND e.organization.id IN (
-                                SELECT m.organization.id FROM Employment m
-                                WHERE m.person.id = :personId
-                                  AND (m.endDate IS NULL OR m.endDate >= :date)))
+        return entityManager.createQuery("SELECT p FROM Person p WHERE " + IS_COLLEAGUE + """
                           AND (LOWER(p.firstName) LIKE :pattern ESCAPE '\\'
                             OR LOWER(p.lastName) LIKE :pattern ESCAPE '\\'
                             OR LOWER(CONCAT(p.firstName, ' ', p.lastName))
@@ -179,6 +185,25 @@ public class EmploymentsRepository {
                 .setParameter("pattern", pattern)
                 .setMaxResults(limit)
                 .getResultList();
+    }
+
+    /**
+     * Find those of the given persons who are colleagues of the person, see
+     * {@link #findColleagues(UUID, String, LocalDate, int)}.
+     */
+    @NotNull
+    public Set<UUID> findColleagueIds(@NotNull final UUID personId,
+            @NotNull final Collection<UUID> ids, @NotNull final LocalDate date) {
+        if (ids.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(entityManager.createQuery(
+                        "SELECT p.id FROM Person p WHERE " + IS_COLLEAGUE + " AND p.id IN :ids",
+                        UUID.class)
+                .setParameter("personId", personId)
+                .setParameter("date", date)
+                .setParameter("ids", ids)
+                .getResultList());
     }
 
     /**

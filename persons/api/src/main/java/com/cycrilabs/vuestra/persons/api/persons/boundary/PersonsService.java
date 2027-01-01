@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.persons.api.persons.boundary;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
@@ -14,6 +15,9 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 public interface PersonsService {
     PersonDTO create(CreatePersonDTO dto) throws DuplicateEntityKeyException;
 
+    /**
+     * The persons matching the request, ordered by last and first name unless it sorts otherwise.
+     */
     ListDTO<PersonDTO> read(PersonsRequestDTO request);
 
     PersonDTO read(UUID id) throws DataNotFoundException;
@@ -31,6 +35,12 @@ public interface PersonsService {
      *         maximum number of colleagues to return
      */
     List<PersonDTO> readColleagues(String search, int limit);
+
+    /**
+     * Those of the given persons who are colleagues of the current person, by the same rule as
+     * {@link #readColleagues(String, int)}.
+     */
+    Set<UUID> readColleagueIds(Set<UUID> personIds);
 
     /**
      * Resolve the person of a login by its email, ignoring case. A natural person with that email,
