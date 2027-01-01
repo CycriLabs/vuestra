@@ -12,6 +12,9 @@ public class UpdateMilestoneDTO {
     private String description;
     private LocalDate startDate;
     private LocalDate dueDate;
-    private boolean closed;
+    /**
+     * Whether the milestone is closed; {@code null} keeps the setting.
+     */
+    private Boolean closed;
 }
 
