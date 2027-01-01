@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.ConnectLoginDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.InvalidPersonException;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonType;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
@@ -25,9 +26,13 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
+/**
+ * Domain exceptions do not roll back the transaction, so that a process may report them after a
+ * validating run.
+ */
 @RequiredArgsConstructor
 @RequestScoped
-@Transactional
+@Transactional(dontRollbackOn = InvalidPersonException.class)
 public class PersonsServiceImpl implements PersonsService {
     private final PersonMapper mapper;
     private final PersonsRepository repository;
@@ -36,6 +41,7 @@ public class PersonsServiceImpl implements PersonsService {
 
     @Override
     public PersonDTO create(final CreatePersonDTO dto) throws DuplicateEntityKeyException {
+        PersonValidator.validateCreate(dto);
         try {
             final Person person = repository.readByEmail(dto.getEmail());
             if (person != null) {

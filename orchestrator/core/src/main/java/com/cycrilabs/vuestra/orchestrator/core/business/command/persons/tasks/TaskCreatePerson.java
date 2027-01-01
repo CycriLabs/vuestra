@@ -6,9 +6,11 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
+import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.InvalidPersonException;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 import com.cycrilabs.vuestra.service.api.execution.RequestExecutionContext;
@@ -32,8 +34,8 @@ public class TaskCreatePerson extends ServiceTask {
             if (!validateOnly) {
                 setVariable(ProcessConstants.PROCESS_RESULT, person);
             }
-        } catch (final DuplicateEntityKeyException e) {
-            // TODO: Handle the exception
+        } catch (final DuplicateEntityKeyException | InvalidPersonException e) {
+            throw new ProcessValidationError(e.getMessage());
         }
     }
 }
