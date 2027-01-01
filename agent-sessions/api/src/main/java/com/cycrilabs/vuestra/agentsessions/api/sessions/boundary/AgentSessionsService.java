@@ -11,6 +11,7 @@ import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequ
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
+import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
@@ -68,6 +69,29 @@ public interface AgentSessionsService {
     @NotNull
     AgentSessionDTO read(@NotNull UUID id, @NotNull AccessContext context)
             throws DataNotFoundException;
+
+    /**
+     * Link the session to a Vuestra issue; requires {@code WRITE}. Nothing else of the session
+     * changes, and nothing at all if it is linked already. Simultaneous changes of the same session
+     * run one after the other.
+     *
+     * @param issueReadable
+     *         whether the context may read the issue; false also if it does not exist
+     * @throws DataNotFoundException
+     *         if the session or the issue does not exist or is not readable
+     * @throws AccessDeniedException
+     *         if the context may read the session but not change it
+     */
+    void linkIssue(@NotNull UUID id, @NotNull UUID issueId, boolean issueReadable,
+            @NotNull AccessContext context) throws DataNotFoundException;
+
+    /**
+     * Remove the link of the session to a Vuestra issue; the counterpart of {@link #linkIssue} with
+     * the same rules, except that with {@code MANAGE} the issue need not be readable, so that links
+     * to deleted issues can be removed.
+     */
+    void unlinkIssue(@NotNull UUID id, @NotNull UUID issueId, boolean issueReadable,
+            @NotNull AccessContext context) throws DataNotFoundException;
 
     /**
      * Delete a session with its files for good. Sessions that name it as parent stay.

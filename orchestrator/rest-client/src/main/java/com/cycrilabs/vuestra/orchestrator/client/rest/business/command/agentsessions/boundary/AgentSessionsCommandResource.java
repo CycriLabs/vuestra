@@ -58,6 +58,24 @@ public interface AgentSessionsCommandResource {
             @NotNull final UploadAgentSessionFilesRequestDTO request);
 
     /**
+     * Link a session to a Vuestra issue, without a request body; 204 also if it is linked already.
+     * All other links and the metadata stay. 403 without the permission {@code WRITE} on the
+     * session, 404 if the session or the issue does not exist or is not readable.
+     */
+    @PUT
+    @Path("{id}/issues/{issueId}")
+    void linkIssue(@PathParam("id") final UUID id, @PathParam("issueId") final UUID issueId);
+
+    /**
+     * Remove the link of a session to a Vuestra issue; 204 also if there is no such link. Answers
+     * like {@link #linkIssue}, except that with the permission {@code MANAGE} on the session the
+     * issue may be deleted or not readable.
+     */
+    @DELETE
+    @Path("{id}/issues/{issueId}")
+    void unlinkIssue(@PathParam("id") final UUID id, @PathParam("issueId") final UUID issueId);
+
+    /**
      * Replace visibility and entries of a session; 403 without the permission {@code MANAGE}.
      */
     @PUT

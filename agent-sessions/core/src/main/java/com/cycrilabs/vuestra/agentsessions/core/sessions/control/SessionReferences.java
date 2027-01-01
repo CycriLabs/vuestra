@@ -38,7 +38,7 @@ final class SessionReferences {
         }
     }
 
-    private static DataNotFoundException notFound(final String name, final Object id) {
+    static DataNotFoundException notFound(final String name, final Object id) {
         return new DataNotFoundException(
                 MessageFormat.format("{0} \"{1}\" not found.", name, id));
     }

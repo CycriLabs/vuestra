@@ -52,6 +52,19 @@ public interface AgentSessionsCommandService {
             @NotNull final List<UploadedFile> contents) throws DataNotFoundException;
 
     /**
+     * Link a session to a Vuestra issue; requires {@code WRITE} on the session and {@code READ} on
+     * the issue. Everything else of the session stays. Nothing happens if it is linked already.
+     */
+    void linkIssue(final UUID id, final UUID issueId) throws DataNotFoundException;
+
+    /**
+     * Remove the link of a session to a Vuestra issue; requires {@code WRITE} on the session and
+     * {@code READ} on the issue, or {@code MANAGE} on the session. Nothing happens if there is no
+     * such link.
+     */
+    void unlinkIssue(final UUID id, final UUID issueId) throws DataNotFoundException;
+
+    /**
      * Replace visibility and entries of a session; requires {@code MANAGE}.
      *
      * @return the saved access, with names
