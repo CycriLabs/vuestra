@@ -89,8 +89,8 @@ public class AgentSessionsRepository {
     }
 
     /**
-     * Find a session to change its access or links. Uploads and other changes of the session wait until the
-     * end of the transaction, as each of them writes the complete row.
+     * Find a session to change its access or links. Uploads and other changes of the session wait
+     * until the end of the transaction, as each of them writes the complete row.
      */
     public AgentSession findByIdForUpdate(final UUID id) throws DataNotFoundException {
         return require(entityManager.find(AgentSession.class, id,
