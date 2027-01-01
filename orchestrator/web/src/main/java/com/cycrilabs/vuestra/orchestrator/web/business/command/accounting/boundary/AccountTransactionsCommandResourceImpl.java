@@ -10,6 +10,7 @@ import org.jboss.resteasy.reactive.multipart.FileUpload;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.mappers.PayloadTooLargeException;
@@ -52,6 +53,12 @@ public class AccountTransactionsCommandResourceImpl implements AccountTransactio
     public ProcessResponseDTO<TransactionDTO> applyDraftTransaction(final UUID accountId,
             final ProcessRequestDTO<ApplyDraftTransactionDTO> request) {
         return service.applyDraftTransaction(accountId, request);
+    }
+
+    @Override
+    public ProcessResponseDTO<TransactionDTO> updateDraftTransaction(final UUID accountId,
+            final ProcessRequestDTO<UpdateDraftTransactionDTO> request) {
+        return service.updateDraftTransaction(accountId, request);
     }
 
     @Override

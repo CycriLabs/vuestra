@@ -13,6 +13,7 @@ import jakarta.ws.rs.core.MediaType;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
@@ -45,6 +46,16 @@ public interface AccountTransactionsCommandResource {
     ProcessResponseDTO<TransactionDTO> applyDraftTransaction(
             @PathParam("accountId") final UUID accountId,
             @NotNull final ProcessRequestDTO<ApplyDraftTransactionDTO> payload);
+
+    /**
+     * Correct the date, the amount and the description of a draft transaction, and the amounts of
+     * its items. Missing fields and items stay unchanged.
+     */
+    @POST
+    @Path("update-draft-transaction")
+    ProcessResponseDTO<TransactionDTO> updateDraftTransaction(
+            @PathParam("accountId") final UUID accountId,
+            @NotNull @Valid final ProcessRequestDTO<UpdateDraftTransactionDTO> payload);
 
     /**
      * Create a draft transaction from the image of a receipt and attach the receipt to it.

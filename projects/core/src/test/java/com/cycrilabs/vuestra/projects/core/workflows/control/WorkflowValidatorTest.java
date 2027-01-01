@@ -35,6 +35,22 @@ class WorkflowValidatorTest {
     }
 
     @Test
+    void acceptsASingleState() {
+        assertThat(WorkflowValidator.validateStates(List.of(state("Todo"))))
+                .containsExactly("Todo");
+    }
+
+    @Test
+    void rejectsAWorkflowWithoutStates() {
+        assertThatThrownBy(() -> WorkflowValidator.validateStates(List.of()))
+                .isInstanceOf(InvalidWorkflowException.class)
+                .hasMessage("A workflow requires at least one state.");
+        assertThatThrownBy(() -> WorkflowValidator.validateStates(null))
+                .isInstanceOf(InvalidWorkflowException.class)
+                .hasMessage("A workflow requires at least one state.");
+    }
+
+    @Test
     void rejectsStatesWithTheSameName() {
         assertThatThrownBy(() -> WorkflowValidator.validateStates(
                 List.of(state("Todo"), state("Done"), state("Todo"))))
