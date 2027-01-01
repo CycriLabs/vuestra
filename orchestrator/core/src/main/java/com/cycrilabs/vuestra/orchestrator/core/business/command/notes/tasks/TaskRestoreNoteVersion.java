@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.notes.api.notes.boundary.NotesService;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.notes.control.RestoreNoteVersionProcess;
-import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
@@ -32,9 +31,9 @@ public class TaskRestoreNoteVersion extends ServiceTask {
                 generalVariableAccessor.setProcessResult(
                         notesService.restoreVersion(id, versionId));
             } catch (final DataNotFoundException e) {
-                throw new ProcessValidationError(MessageFormat.format(
+                throw new IllegalStateException(MessageFormat.format(
                         "Version with ID \"{0}\" of note with ID \"{1}\" not found.", versionId,
-                        id));
+                        id), e);
             }
         }
     }
