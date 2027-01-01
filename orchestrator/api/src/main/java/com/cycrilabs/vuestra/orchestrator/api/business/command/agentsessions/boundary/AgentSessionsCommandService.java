@@ -23,8 +23,8 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 public interface AgentSessionsCommandService {
     /**
-     * Create the current person's session with the external ID, or replace its metadata and links
-     * if there is one.
+     * Create the current person's session with the external ID, or replace its metadata and
+     * the links from earlier uploads if there is one. Links changed by hand stay as they are.
      *
      * @return the stored session
      */
@@ -53,14 +53,14 @@ public interface AgentSessionsCommandService {
 
     /**
      * Link a session to a Vuestra issue; requires {@code WRITE} on the session and {@code READ} on
-     * the issue. Everything else of the session stays. Nothing happens if it is linked already.
+     * the issue. Everything else of the session stays. Later uploads do not remove the link.
      */
     void linkIssue(final UUID id, final UUID issueId) throws DataNotFoundException;
 
     /**
      * Remove the link of a session to a Vuestra issue; requires {@code WRITE} on the session and
      * {@code READ} on the issue, or {@code MANAGE} on the session. Nothing happens if there is no
-     * such link.
+     * such link; otherwise later uploads do not bring it back.
      */
     void unlinkIssue(final UUID id, final UUID issueId) throws DataNotFoundException;
 

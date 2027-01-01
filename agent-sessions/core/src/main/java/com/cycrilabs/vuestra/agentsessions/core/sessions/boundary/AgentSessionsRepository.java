@@ -33,6 +33,7 @@ import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequ
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSession;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionAclEntry;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink;
+import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLinkOrigin;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSession_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.LinkTarget;
@@ -274,6 +275,9 @@ public class AgentSessionsRepository {
                                 AgentSessionAclEntry.SESSION, context, Permission.READ));
     }
 
+    /**
+     * The visible links of the session to the target.
+     */
     private static Subquery<UUID> linksTo(final CriteriaBuilder cb,
             final CommonAbstractCriteria query, final Root<AgentSession> session,
             final LinkTarget target) {
@@ -281,6 +285,8 @@ public class AgentSessionsRepository {
         final Root<AgentSessionLink> link = subquery.from(AgentSessionLink.class);
         return subquery.select(link.get(AgentSessionLink_.id))
                 .where(cb.equal(link.get(AgentSessionLink_.session), session),
+                        cb.notEqual(link.get(AgentSessionLink_.origin),
+                                AgentSessionLinkOrigin.REMOVED),
                         cb.equal(link.get(AgentSessionLink_.type), target.type()),
                         target.url() != null
                         ? cb.equal(link.get(AgentSessionLink_.url), target.url())

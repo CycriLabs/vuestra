@@ -19,7 +19,8 @@ import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionLinkT
 import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 
 /**
- * A link of a session, see {@link LinkTarget}.
+ * A link of a session, see {@link LinkTarget}, or the marker of one that a user has removed, see
+ * {@link AgentSessionLinkOrigin}. A session has at most one row for each target.
  */
 @Getter
 @Setter
@@ -36,6 +37,9 @@ public class AgentSessionLink extends BaseEntity {
     @Column(length = 512)
     private String url;
     private UUID issueId;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private AgentSessionLinkOrigin origin;
 
     public LinkTarget target() {
         return new LinkTarget(type, url, issueId);

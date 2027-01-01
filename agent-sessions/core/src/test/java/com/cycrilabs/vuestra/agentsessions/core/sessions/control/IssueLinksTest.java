@@ -67,17 +67,33 @@ class IssueLinksTest {
     void unlinkingRemovesOnlyThisLink() throws DataNotFoundException {
         IssueLinks.unlink(session, LINKED, true, writer);
 
-        assertThat(session.getLinks()).containsExactly(before.get(0), before.get(2));
+        assertThat(visibleLinks()).containsExactly(before.get(0), before.get(2));
         assertThat(session.getTitle()).isEqualTo(completed().getTitle());
         assertThat(session.getUpdated()).isAfter(BEFORE);
     }
 
     @Test
-    void repeatingChangesNothing() throws DataNotFoundException {
+    void theUpdateTimeStaysIfTheVisibleLinksDo() throws DataNotFoundException {
+        IssueLinks.link(session, LINKED, true, writer);
         IssueLinks.link(session, LINKED, true, writer);
         IssueLinks.unlink(session, NEW, true, writer);
-
         assertUnchanged();
+
+        IssueLinks.unlink(session, LINKED, true, writer);
+        session.setUpdated(BEFORE);
+        IssueLinks.unlink(session, LINKED, true, writer);
+        assertThat(session.getUpdated()).isEqualTo(BEFORE);
+    }
+
+    @Test
+    void linkingARemovedIssueShowsItAgain() throws DataNotFoundException {
+        IssueLinks.unlink(session, LINKED, true, writer);
+        session.setUpdated(BEFORE);
+
+        IssueLinks.link(session, LINKED, true, writer);
+
+        assertThat(visibleLinks()).containsExactlyElementsOf(before);
+        assertThat(session.getUpdated()).isAfter(BEFORE);
     }
 
     @ParameterizedTest
@@ -130,7 +146,13 @@ class IssueLinksTest {
         assertUnchanged();
 
         IssueLinks.unlink(session, LINKED, false, manager);
-        assertThat(session.getLinks()).containsExactly(before.get(0), before.get(2));
+        assertThat(visibleLinks()).containsExactly(before.get(0), before.get(2));
+    }
+
+    private List<AgentSessionLink> visibleLinks() {
+        return session.getLinks().stream()
+                .filter(link -> link.getOrigin().isVisible())
+                .toList();
     }
 
     private void assertUnchanged() {

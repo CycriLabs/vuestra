@@ -30,8 +30,10 @@ public interface AgentSessionsService {
 
     /**
      * Create the session of the person with the external ID, or update it if there is one. An
-     * update replaces all metadata and links; owner, visibility and ACL entries stay. Simultaneous
-     * calls for the same session run one after the other.
+     * update replaces all metadata and the links that came from uploads. Links that were added or
+     * removed by hand, see {@link #linkIssue} and {@link #unlinkIssue}, stay as they are, and so do
+     * owner, visibility and ACL entries. Simultaneous calls for the same session run one after the
+     * other.
      *
      * @param session
      *         the complete session
@@ -42,6 +44,7 @@ public interface AgentSessionsService {
      * @param unreadable
      *         the references of the session that the owner may not read or that do not exist. The
      *         stored session may keep them, but not get them as new ones.
+     * @return the stored session with its visible links, which may differ from those of the upload
      * @throws InvalidAgentSessionException
      *         if the session violates a rule
      * @throws DataNotFoundException
@@ -72,8 +75,8 @@ public interface AgentSessionsService {
 
     /**
      * Link the session to a Vuestra issue; requires {@code WRITE}. Nothing else of the session
-     * changes, and nothing at all if it is linked already. Simultaneous changes of the same session
-     * run one after the other.
+     * changes. The link then stays when an upload does not contain it, also if it came from an
+     * upload before. Simultaneous changes of the same session run one after the other.
      *
      * @param issueReadable
      *         whether the context may read the issue; false also if it does not exist
@@ -88,7 +91,7 @@ public interface AgentSessionsService {
     /**
      * Remove the link of the session to a Vuestra issue; the counterpart of {@link #linkIssue} with
      * the same rules, except that with {@code MANAGE} the issue need not be readable, so that links
-     * to deleted issues can be removed.
+     * to deleted issues can be removed. Later uploads do not bring the link back.
      */
     void unlinkIssue(@NotNull UUID id, @NotNull UUID issueId, boolean issueReadable,
             @NotNull AccessContext context) throws DataNotFoundException;

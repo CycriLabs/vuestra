@@ -37,7 +37,7 @@ class SessionReferencesTest {
     void storedReferencesMayBecomeUnreadable() {
         final AgentSession session = session();
         session.setProjectSlug("alpha");
-        session.replaceLinks(List.of(LinkTarget.vuestraIssue(STORED)));
+        session.replaceUploadedLinks(List.of(LinkTarget.vuestraIssue(STORED)));
 
         assertThatCode(() -> SessionReferences.requireNoneNew(session,
                 unreadable("alpha", STORED))).doesNotThrowAnyException();
@@ -45,6 +45,16 @@ class SessionReferencesTest {
                 unreadable("beta", STORED))).hasMessage("Project \"beta\" not found.");
         assertThatThrownBy(() -> SessionReferences.requireNoneNew(session,
                 unreadable("alpha", STORED, NEW))).hasMessage("Issue \"" + NEW + "\" not found.");
+    }
+
+    @Test
+    void aLinkRemovedByHandIsNotNew() {
+        final AgentSession session = session();
+        session.replaceUploadedLinks(List.of(LinkTarget.vuestraIssue(STORED)));
+        session.removeLink(LinkTarget.vuestraIssue(STORED));
+
+        assertThatCode(() -> SessionReferences.requireNoneNew(session, unreadable(null, STORED)))
+                .doesNotThrowAnyException();
     }
 
     private static AgentSession session() {

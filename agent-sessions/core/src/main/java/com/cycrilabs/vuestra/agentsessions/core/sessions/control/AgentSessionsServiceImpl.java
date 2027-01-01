@@ -101,12 +101,13 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
     }
 
     /**
-     * Replace metadata and links of the session; owner, visibility and ACL entries stay.
+     * Replace the metadata and the uploaded links of the session; links changed by hand, owner,
+     * visibility and ACL entries stay.
      */
     static void replace(final AgentSession entity, final StoreAgentSessionDTO session,
             final AgentSessionMapper mapper) {
         mapper.replaceMetadata(session, entity);
-        entity.replaceLinks(AgentSessionValidator.targets(session));
+        entity.replaceUploadedLinks(AgentSessionValidator.targets(session));
         // also if only links changed
         entity.setUpdated(Instant.now());
     }

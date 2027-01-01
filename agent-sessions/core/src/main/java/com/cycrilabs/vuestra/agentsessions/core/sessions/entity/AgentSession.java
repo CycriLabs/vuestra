@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import jakarta.persistence.CascadeType;
@@ -85,6 +86,9 @@ public class AgentSession extends BaseEntity implements AccessControlled {
      * session.
      */
     private String parentExternalId;
+    /**
+     * All rows, also the markers of removed links; see {@link AgentSessionLinkOrigin#isVisible()}.
+     */
     @BatchSize(size = 50)
     @OrderBy("type, url, issueId")
     @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -114,39 +118,56 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     }
 
     /**
-     * Replace the links; links that stay keep their rows.
+     * Replace the links that came from uploads; those that stay keep their rows. Links that users
+     * have added or removed by hand do not change.
      */
-    public void replaceLinks(final Collection<LinkTarget> targets) {
+    public void replaceUploadedLinks(final Collection<LinkTarget> targets) {
         final Set<LinkTarget> missing = new LinkedHashSet<>(targets);
-        links.removeIf(link -> !missing.remove(link.target()));
-        missing.forEach(this::addLink);
+        links.removeIf(link -> !missing.remove(link.target())
+                && link.getOrigin() == AgentSessionLinkOrigin.UPLOAD);
+        missing.forEach(target -> createLink(target, AgentSessionLinkOrigin.UPLOAD));
     }
 
     /**
-     * Add a link; all others stay.
+     * Add a link by hand, so that uploads no longer change it; all others stay.
      *
-     * @return whether it was missing
+     * @return whether the visible links have changed
      */
     public boolean addLink(final LinkTarget target) {
-        if (links.stream().anyMatch(link -> target.equals(link.target()))) {
-            return false;
+        final Optional<AgentSessionLink> stored = findLink(target);
+        if (stored.isEmpty()) {
+            createLink(target, AgentSessionLinkOrigin.MANUAL);
+            return true;
         }
+        final boolean wasVisible = stored.get().getOrigin().isVisible();
+        stored.get().setOrigin(AgentSessionLinkOrigin.MANUAL);
+        return !wasVisible;
+    }
+
+    /**
+     * Remove a link by hand, so that uploads do not bring it back; all others stay.
+     *
+     * @return whether the visible links have changed
+     */
+    public boolean removeLink(final LinkTarget target) {
+        final Optional<AgentSessionLink> visible = findLink(target)
+                .filter(link -> link.getOrigin().isVisible());
+        visible.ifPresent(link -> link.setOrigin(AgentSessionLinkOrigin.REMOVED));
+        return visible.isPresent();
+    }
+
+    private Optional<AgentSessionLink> findLink(final LinkTarget target) {
+        return links.stream().filter(link -> target.equals(link.target())).findFirst();
+    }
+
+    private void createLink(final LinkTarget target, final AgentSessionLinkOrigin origin) {
         final AgentSessionLink link = new AgentSessionLink();
         link.setSession(this);
         link.setType(target.type());
         link.setUrl(target.url());
         link.setIssueId(target.issueId());
+        link.setOrigin(origin);
         links.add(link);
-        return true;
-    }
-
-    /**
-     * Remove a link; all others stay.
-     *
-     * @return whether it was there
-     */
-    public boolean removeLink(final LinkTarget target) {
-        return links.removeIf(link -> target.equals(link.target()));
     }
 
     /**
