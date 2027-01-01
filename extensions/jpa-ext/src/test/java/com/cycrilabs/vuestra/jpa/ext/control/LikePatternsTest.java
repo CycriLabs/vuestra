@@ -12,8 +12,15 @@ class LikePatternsTest {
     }
 
     @Test
+    void startsWithAddsAWildcardOnlyAfterTheText() {
+        assertThat(LikePatterns.startsWith("image/")).isEqualTo("image/%");
+        assertThat(LikePatterns.startsWith("")).isEqualTo("%");
+    }
+
+    @Test
     void wildcardsAndTheEscapeCharacterMatchLiterally() {
         assertThat(LikePatterns.contains("100%_a\\b")).isEqualTo("%100\\%\\_a\\\\b%");
         assertThat(LikePatterns.contains("\\%")).isEqualTo("%\\\\\\%%");
+        assertThat(LikePatterns.startsWith("100%_a\\b")).isEqualTo("100\\%\\_a\\\\b%");
     }
 }

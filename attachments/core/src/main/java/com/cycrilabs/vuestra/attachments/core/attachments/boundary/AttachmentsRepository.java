@@ -31,7 +31,6 @@ import com.cycrilabs.vuestra.attachments.api.attachments.entity.DocumentType;
 import com.cycrilabs.vuestra.attachments.api.attachments.entity.TagDTO;
 import com.cycrilabs.vuestra.attachments.core.attachments.control.AttachmentStatistics;
 import com.cycrilabs.vuestra.attachments.core.attachments.control.AttachmentStatusFilter;
-import com.cycrilabs.vuestra.attachments.core.attachments.control.SearchTerms;
 import com.cycrilabs.vuestra.attachments.core.attachments.control.TagNormalizer;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentBinary;
@@ -39,6 +38,8 @@ import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntit
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentEntityLink_;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.AttachmentVersion;
 import com.cycrilabs.vuestra.attachments.core.attachments.entity.Attachment_;
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
+import com.cycrilabs.vuestra.jpa.ext.control.SearchTerms;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 
 import io.quarkus.hibernate.orm.PersistenceUnit;
@@ -253,28 +254,28 @@ public class AttachmentsRepository {
         }
         if (Objects.nonNull(filter.getFileType()) && !filter.getFileType().isBlank()) {
             predicates.add(cb.like(cb.lower(root.get(Attachment_.fileType)),
-                    SearchTerms.prefixPattern(filter.getFileType().trim().toLowerCase(Locale.ROOT)),
-                    SearchTerms.ESCAPE));
+                    LikePatterns.startsWith(filter.getFileType().trim().toLowerCase(Locale.ROOT)),
+                    LikePatterns.ESCAPE));
         }
         final String tag = TagNormalizer.normalize(filter.getTag());
         if (tag != null) {
             predicates.add(cb.isMember(tag, root.get(Attachment_.tags)));
         }
         for (final String word : SearchTerms.words(filter.getSearch())) {
-            final String pattern = SearchTerms.containsPattern(word);
+            final String pattern = LikePatterns.contains(word);
             final Subquery<Integer> tagQuery = cq.subquery(Integer.class);
             final Root<Attachment> tagRoot = tagQuery.correlate(root);
             final Join<Attachment, String> tags = tagRoot.join(Attachment_.tags);
             tagQuery.select(cb.literal(Integer.valueOf(1)))
-                    .where(cb.like(tags, pattern, SearchTerms.ESCAPE));
+                    .where(cb.like(tags, pattern, LikePatterns.ESCAPE));
 
             predicates.add(cb.or(
                     cb.like(cb.lower(root.get(Attachment_.displayName)), pattern,
-                            SearchTerms.ESCAPE),
+                            LikePatterns.ESCAPE),
                     cb.like(cb.lower(root.get(Attachment_.originalName)), pattern,
-                            SearchTerms.ESCAPE),
+                            LikePatterns.ESCAPE),
                     cb.like(cb.lower(root.get(Attachment_.description)), pattern,
-                            SearchTerms.ESCAPE),
+                            LikePatterns.ESCAPE),
                     cb.exists(tagQuery)));
         }
 

@@ -35,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingSlot;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskBookingsRequestDTO;
 import com.cycrilabs.vuestra.persons.api.floorplans.entity.DeskType;
@@ -57,7 +58,6 @@ import io.quarkus.hibernate.orm.PersistenceUnit;
 @RequiredArgsConstructor
 @RequestScoped
 public class DeskBookingsRepository {
-    private static final char LIKE_ESCAPE = '\\';
 
     private final AuthenticatedUser authenticatedUser;
     private final RequestExecutionContext requestExecutionContext;
@@ -351,26 +351,23 @@ public class DeskBookingsRepository {
         }
         if (request.getSearch() != null && !request.getSearch().isBlank()) {
             final String pattern =
-                    "%" + escapeLike(request.getSearch().strip().toLowerCase()) + "%";
+                    LikePatterns.contains(request.getSearch().strip().toLowerCase());
             final List<Predicate> matches = new ArrayList<>(List.of(
-                    cb.like(cb.lower(desk.get(Desk_.deskNumber)), pattern, LIKE_ESCAPE),
-                    cb.like(cb.lower(floorPlan.get(FloorPlan_.name)), pattern, LIKE_ESCAPE)));
+                    cb.like(cb.lower(desk.get(Desk_.deskNumber)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(floorPlan.get(FloorPlan_.name)), pattern,
+                            LikePatterns.ESCAPE)));
             if (owner.personId() == null) {
                 final Path<Person> person = root.get(DeskBooking_.person);
                 matches.add(cb.like(cb.lower(person.get(Person_.firstName)), pattern,
-                        LIKE_ESCAPE));
+                        LikePatterns.ESCAPE));
                 matches.add(cb.like(cb.lower(person.get(Person_.lastName)), pattern,
-                        LIKE_ESCAPE));
+                        LikePatterns.ESCAPE));
                 matches.add(cb.like(cb.lower(cb.concat(cb.concat(person.get(Person_.firstName),
-                        " "), person.get(Person_.lastName))), pattern, LIKE_ESCAPE));
+                        " "), person.get(Person_.lastName))), pattern, LikePatterns.ESCAPE));
             }
             predicates.add(cb.or(matches.toArray(Predicate[]::new)));
         }
         return predicates.toArray(Predicate[]::new);
-    }
-
-    private static String escapeLike(final String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     /**

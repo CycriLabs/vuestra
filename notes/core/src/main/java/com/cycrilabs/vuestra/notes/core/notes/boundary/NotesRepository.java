@@ -29,11 +29,11 @@ import jakarta.persistence.criteria.Subquery;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionKind;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NotesFilterRequestDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO;
-import com.cycrilabs.vuestra.notes.core.notes.control.SearchTerms;
 import com.cycrilabs.vuestra.notes.core.notes.control.TagNormalizer;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 import com.cycrilabs.vuestra.notes.core.notes.entity.NoteVersion;
@@ -484,16 +484,16 @@ public class NotesRepository {
         }
 
         for (final String word : searchWords) {
-            final String pattern = SearchTerms.containsPattern(word);
+            final String pattern = LikePatterns.contains(word);
             final Subquery<Integer> tagQuery = cq.subquery(Integer.class);
             final Root<Note> tagRoot = tagQuery.correlate(root);
             final Join<Note, String> tags = tagRoot.join(Note_.tags);
             tagQuery.select(cb.literal(1))
-                    .where(cb.like(tags, pattern, SearchTerms.ESCAPE));
+                    .where(cb.like(tags, pattern, LikePatterns.ESCAPE));
 
             predicates.add(cb.or(
-                    cb.like(cb.lower(root.get(Note_.name)), pattern, SearchTerms.ESCAPE),
-                    cb.like(cb.lower(root.get(Note_.plainText)), pattern, SearchTerms.ESCAPE),
+                    cb.like(cb.lower(root.get(Note_.name)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(root.get(Note_.plainText)), pattern, LikePatterns.ESCAPE),
                     cb.exists(tagQuery)));
         }
         return predicates;
