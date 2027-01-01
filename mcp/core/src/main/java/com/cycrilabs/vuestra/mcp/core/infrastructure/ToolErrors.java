@@ -10,9 +10,11 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
 
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessErrorResponseDTO;
 import com.cycrilabs.vuestra.service.api.exception.AbstractEntityException;
+import com.cycrilabs.vuestra.service.api.exception.NoSuchEntityException;
 
 /**
  * Turns failures caused by the input of a tool call into a message for the model.
@@ -30,6 +32,8 @@ final class ToolErrors {
     static Optional<String> describe(final Throwable failure) {
         return switch (failure) {
             case final AbstractEntityException e -> Optional.ofNullable(e.getMessage());
+            case final NoSuchEntityException e -> Optional.ofNullable(e.getMessage());
+            case final InvalidAgentSessionException e -> Optional.ofNullable(e.getMessage());
             case final ConstraintViolationException e -> Optional.of(violations(e));
             case final WebApplicationException e when isClientError(e.getResponse()) ->
                     Optional.of(clientError(e));
