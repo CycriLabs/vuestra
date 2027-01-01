@@ -1,5 +1,7 @@
 package com.cycrilabs.vuestra.agentsessions.core.sessions.control;
 
+import java.util.List;
+
 import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -23,12 +25,22 @@ public interface AgentSessionMapper {
     AgentSessionDTO toDTO(final AgentSession entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "id", "creator", "created", "updated",
-            "session" })
+            "session", "origin" })
     AgentSessionLinkDTO toDTO(final AgentSessionLink entity);
 
     /**
+     * The links without those that users have removed.
+     */
+    default List<AgentSessionLinkDTO> toVisibleDTOs(final List<AgentSessionLink> links) {
+        return links.stream()
+                .filter(link -> link.getOrigin().isVisible())
+                .map(this::toDTO)
+                .toList();
+    }
+
+    /**
      * Replace the metadata of the session, also with missing values; blank ones count as missing.
-     * The links are replaced separately; what identifies the session and its access stay.
+     * The links are stored separately; what identifies the session and its access stay.
      */
     @BeanMapping(ignoreUnmappedSourceProperties = { "externalId", "links" })
     @Mapping(target = "id", ignore = true)

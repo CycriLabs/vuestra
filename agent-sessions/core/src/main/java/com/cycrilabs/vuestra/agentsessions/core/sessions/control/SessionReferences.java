@@ -10,7 +10,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 /**
  * The rule for the project and the Vuestra issues of an upload: a session may keep references its
  * owner can no longer read, so that a deleted issue does not block later uploads, but new ones have
- * to be readable.
+ * to be readable. A link that was removed by hand is not new either: the tool may still send it,
+ * and it stays hidden.
  */
 final class SessionReferences {
     private SessionReferences() {

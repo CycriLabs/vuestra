@@ -14,8 +14,9 @@ import lombok.Setter;
 import org.hibernate.validator.constraints.Length;
 
 /**
- * A complete session to store. It replaces the caller's session with the same external ID. Blank
- * values of optional fields count as missing.
+ * A complete session to store. It replaces the caller's session with the same external ID, except
+ * for the links that were added or removed by hand. Blank values of optional fields count as
+ * missing.
  */
 @Getter
 @Setter
@@ -80,5 +81,9 @@ public class StoreAgentSessionDTO {
      */
     @Length(max = MAX_LENGTH)
     private String parentExternalId;
+    /**
+     * The links the tool knows. They replace those of earlier uploads only: a link that was added
+     * by hand stays if it is missing here, and one that was removed by hand stays removed.
+     */
     private List<@NotNull @Valid AgentSessionLinkDTO> links = new ArrayList<>();
 }

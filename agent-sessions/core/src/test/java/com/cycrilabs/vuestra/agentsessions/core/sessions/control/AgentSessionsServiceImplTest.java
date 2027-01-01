@@ -5,6 +5,7 @@ import static com.cycrilabs.vuestra.agentsessions.core.sessions.control.Sessions
 import static com.cycrilabs.vuestra.agentsessions.core.sessions.control.Sessions.vuestraIssue;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,6 +26,7 @@ import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSession
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.TokenUsageDTO;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSession;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink;
+import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.LinkTarget;
 
 class AgentSessionsServiceImplTest {
     private static final Principal OWNER = Principal.person(UUID.randomUUID());
@@ -138,6 +140,35 @@ class AgentSessionsServiceImplTest {
         assertThat(dto.getStartTime()).isEqualTo(Sessions.START);
         assertThat(dto.getLinks()).extracting(AgentSessionLinkDTO::getUrl)
                 .isEqualTo(List.of(PULL_REQUEST + 1));
+    }
+
+    @Test
+    void linksRemovedByHandAreNotReturned() {
+        final UUID removed = UUID.randomUUID();
+        final UUID uploaded = UUID.randomUUID();
+        final UUID manual = UUID.randomUUID();
+        final AgentSession session =
+                store(completed(vuestraIssue(removed), vuestraIssue(uploaded)));
+        session.removeLink(LinkTarget.vuestraIssue(removed));
+        session.addLink(LinkTarget.vuestraIssue(manual));
+
+        assertThat(mapper.toDTO(session).getLinks()).extracting(AgentSessionLinkDTO::getIssueId)
+                .containsExactly(uploaded, manual);
+
+        AgentSessionsServiceImpl.replace(session, completed(vuestraIssue(removed)), mapper);
+        assertThat(mapper.toDTO(session).getLinks()).extracting(AgentSessionLinkDTO::getIssueId)
+                .containsExactly(manual);
+    }
+
+    @Test
+    void anUploadAlwaysSetsTheUpdateTime() {
+        final Instant before = Instant.parse("2026-12-30T10:00:00Z");
+        final AgentSession session = store(completed());
+        session.setUpdated(before);
+
+        AgentSessionsServiceImpl.replace(session, completed(), mapper);
+
+        assertThat(session.getUpdated()).isAfter(before);
     }
 
     @Test
