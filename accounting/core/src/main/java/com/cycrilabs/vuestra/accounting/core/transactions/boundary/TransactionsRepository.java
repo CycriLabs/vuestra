@@ -39,6 +39,7 @@ import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.TransactionItem;
 import com.cycrilabs.vuestra.accounting.core.transactions.control.TransactionTotalsCalculator.DailySum;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction_;
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -205,7 +206,8 @@ public class TransactionsRepository {
         if (Objects.nonNull(filterParams.getDescription()) && !filterParams.getDescription()
                 .isBlank()) {
             predicates.add(cb.like(cb.lower(root.get(Transaction_.NAME)),
-                    "%" + filterParams.getDescription().toLowerCase() + "%"));
+                    LikePatterns.contains(filterParams.getDescription().toLowerCase()),
+                    LikePatterns.ESCAPE));
         }
         if (Objects.nonNull(filterParams.getStartDate())) {
             predicates.add(cb.greaterThanOrEqualTo(root.get(Entry_.date),
