@@ -9,6 +9,7 @@ import com.cycrilabs.vuestra.orchestrator.api.business.query.profile.entity.Prof
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
+import com.cycrilabs.vuestra.security.ext.user.SecurityIdentityConstant;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 import io.quarkus.security.identity.SecurityIdentity;
@@ -27,10 +28,12 @@ public class ProfileQueryServiceImpl implements ProfileQueryService {
 
     /**
      * The roles of the identity are the permissions {@code PersonEntityAugmentor} resolved for
-     * this request.
+     * this request. {@code LimitedClientPolicy} reduces them for a limited token and marks the
+     * identity.
      */
     @Override
     public ProfilePermissionsDTO readPermissions() {
-        return new ProfilePermissionsDTO(identity.getRoles().stream().sorted().toList());
+        return new ProfilePermissionsDTO(identity.getRoles().stream().sorted().toList(),
+                identity.getAttribute(SecurityIdentityConstant.LIMITED_TO));
     }
 }

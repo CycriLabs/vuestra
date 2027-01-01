@@ -17,7 +17,8 @@ public interface ProfileQueryResource {
     PersonDTO read();
 
     /**
-     * The permissions the current user holds through their roles, sorted.
+     * The permissions the current user holds through their roles, sorted. For a token that is
+     * limited to one purpose, only those it can use, and {@code limitedTo} names the purpose.
      */
     @GET
     @Path("me/permissions")
