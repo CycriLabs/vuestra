@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 
@@ -13,6 +14,7 @@ import com.cycrilabs.vuestra.persons.api.dashboards.boundary.DashboardsService;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.CreateDashboardDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.CreateWidgetDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.DashboardDTO;
+import com.cycrilabs.vuestra.persons.api.dashboards.entity.InvalidWidgetException;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.UpdateWidgetDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.WidgetDTO;
 import com.cycrilabs.vuestra.persons.client.rest.dashboards.boundary.DashboardsResource;
@@ -26,7 +28,11 @@ public class DashboardsResourceImpl implements DashboardsResource {
 
     @Override
     public DashboardDTO createDashboard(final CreateDashboardDTO dashboard) {
-        return dashboardsController.createDashboard(dashboard);
+        try {
+            return dashboardsController.createDashboard(dashboard);
+        } catch (final InvalidWidgetException e) {
+            throw new BadRequestException(e);
+        }
     }
 
     @Override
@@ -58,6 +64,8 @@ public class DashboardsResourceImpl implements DashboardsResource {
             return dashboardsController.createWidget(dashboardId, widget);
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
+        } catch (final InvalidWidgetException e) {
+            throw new BadRequestException(e);
         }
     }
 
@@ -68,6 +76,8 @@ public class DashboardsResourceImpl implements DashboardsResource {
             return Response.noContent().build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
+        } catch (final InvalidWidgetException e) {
+            throw new BadRequestException(e);
         }
     }
 
@@ -79,6 +89,8 @@ public class DashboardsResourceImpl implements DashboardsResource {
             return Response.noContent().build();
         } catch (final DataNotFoundException e) {
             throw new NotFoundException(e);
+        } catch (final InvalidWidgetException e) {
+            throw new BadRequestException(e);
         }
     }
 

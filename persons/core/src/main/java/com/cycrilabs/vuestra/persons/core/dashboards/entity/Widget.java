@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.persons.core.dashboards.entity;
 
-import java.io.Serializable;
 import java.util.Map;
 
 import jakarta.persistence.Column;
@@ -50,7 +49,7 @@ public class Widget extends BaseEntity {
     private Integer h;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    private Map<String, Serializable> config;
+    private Map<String, Object> config;
     @NotNull
     @ManyToOne
     @JoinColumn(name = COLUMN_DASHBOARD_ID,
