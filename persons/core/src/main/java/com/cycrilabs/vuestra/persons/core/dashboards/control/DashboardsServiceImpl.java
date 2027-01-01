@@ -2,9 +2,12 @@ package com.cycrilabs.vuestra.persons.core.dashboards.control;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -15,6 +18,7 @@ import com.cycrilabs.vuestra.persons.api.dashboards.boundary.DashboardsService;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.CreateDashboardDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.CreateWidgetDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.DashboardDTO;
+import com.cycrilabs.vuestra.persons.api.dashboards.entity.InvalidWidgetException;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.UpdateWidgetDTO;
 import com.cycrilabs.vuestra.persons.api.dashboards.entity.WidgetDTO;
 import com.cycrilabs.vuestra.persons.core.dashboards.boundary.DashboardsRepository;
@@ -23,6 +27,7 @@ import com.cycrilabs.vuestra.persons.core.dashboards.entity.Dashboard;
 import com.cycrilabs.vuestra.persons.core.dashboards.entity.Widget;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
+import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
 @RequestScoped
@@ -35,6 +40,13 @@ public class DashboardsServiceImpl implements DashboardsService {
 
     @Override
     public DashboardDTO createDashboard(final CreateDashboardDTO dto) {
+        if (dto.getWidgets() != null) {
+            final List<CreateWidgetDTO> widgets = dto.getWidgets();
+            rejectProblems(IntStream.range(0, widgets.size())
+                    .mapToObj(i -> WidgetConfigs.validate(widgets.get(i).getConfig(),
+                            widgets.get(i).getType(), "widgets[" + i + "].config")));
+        }
+
         final Dashboard entity = dashboardMapper.fromDTO(dto);
 
         if (entity.getWidgets() != null) {
@@ -73,6 +85,8 @@ public class DashboardsServiceImpl implements DashboardsService {
     public WidgetDTO createWidget(final UUID dashboardId, final CreateWidgetDTO dto)
             throws DataNotFoundException {
         final Dashboard dashboard = dashboardsRepository.readById(dashboardId);
+        rejectProblems(Stream.of(
+                WidgetConfigs.validate(dto.getConfig(), dto.getType(), "config")));
         final Widget widget = widgetMapper.fromDTO(dto);
         widget.setDashboard(dashboard);
         widgetsRepository.persist(widget);
@@ -83,6 +97,9 @@ public class DashboardsServiceImpl implements DashboardsService {
     public void updateWidgets(final UUID dashboardId, final List<UpdateWidgetDTO> widgets)
             throws DataNotFoundException {
         final Dashboard dashboard = dashboardsRepository.readById(dashboardId);
+        rejectProblems(IntStream.range(0, widgets.size())
+                .mapToObj(i -> WidgetConfigs.validate(widgets.get(i).getConfig(),
+                        widgets.get(i).getType(), "[" + i + "].config")));
         final Map<UUID, Widget> existingWidgets = dashboard.getWidgets()
                 .stream()
                 .collect(Collectors.toMap(Widget::getId, Function.identity()));
@@ -124,6 +141,8 @@ public class DashboardsServiceImpl implements DashboardsService {
             throw new DataNotFoundException("Widget does not belong to the specified dashboard");
         }
 
+        rejectProblems(Stream.of(
+                WidgetConfigs.validate(dto.getConfig(), dto.getType(), "config")));
         widgetMapper.patchDTO(dto, widget);
         widgetsRepository.merge(widget);
     }
@@ -141,5 +160,11 @@ public class DashboardsServiceImpl implements DashboardsService {
 
         widgetsRepository.remove(widget);
     }
-}
 
+    private static void rejectProblems(final Stream<Optional<APIErrorDetailDTO>> problems) {
+        final List<APIErrorDetailDTO> details = problems.flatMap(Optional::stream).toList();
+        if (!details.isEmpty()) {
+            throw new InvalidWidgetException(details);
+        }
+    }
+}

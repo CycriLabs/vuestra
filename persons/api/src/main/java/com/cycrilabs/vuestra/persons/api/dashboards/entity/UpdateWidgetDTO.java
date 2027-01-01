@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.persons.api.dashboards.entity;
 
-import java.io.Serializable;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,6 +31,6 @@ public class UpdateWidgetDTO {
     @NotNull
     @Min(1)
     private Integer h;
-    private Map<String, Serializable> config;
+    private Map<String, Object> config;
 }
 

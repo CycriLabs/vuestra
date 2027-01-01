@@ -25,7 +25,7 @@ public class UserDashboardsCommandResourceImpl implements UserDashboardsCommandR
     @Override
     public ProcessResponseDTO<DashboardDTO> createDashboard(
             final ProcessRequestDTO<CreateDashboardDTO> payload) {
-        return service.createDashboard(payload);
+        return UserDashboardErrors.answer(() -> service.createDashboard(payload));
     }
 
     @Override
@@ -36,19 +36,20 @@ public class UserDashboardsCommandResourceImpl implements UserDashboardsCommandR
     @Override
     public ProcessResponseDTO<WidgetDTO> createWidget(final UUID dashboardId,
             final ProcessRequestDTO<CreateWidgetDTO> payload) {
-        return service.createWidget(dashboardId, payload);
+        return UserDashboardErrors.answer(() -> service.createWidget(dashboardId, payload));
     }
 
     @Override
     public ProcessResponseDTO<String> updateWidgets(final UUID dashboardId,
             final ProcessRequestDTO<List<UpdateWidgetDTO>> payload) {
-        return service.updateWidgets(dashboardId, payload);
+        return UserDashboardErrors.answer(() -> service.updateWidgets(dashboardId, payload));
     }
 
     @Override
     public ProcessResponseDTO<String> updateWidget(final UUID dashboardId, final UUID widgetId,
             final ProcessRequestDTO<UpdateWidgetDTO> payload) {
-        return service.updateWidget(dashboardId, widgetId, payload);
+        return UserDashboardErrors.answer(
+                () -> service.updateWidget(dashboardId, widgetId, payload));
     }
 
     @Override
