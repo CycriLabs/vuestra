@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatus;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 
@@ -72,4 +73,10 @@ public class AgentSessionsRequestParamDTO extends ListRequestParamDTO {
      */
     @QueryParam("parentId")
     private UUID parentId;
+    /**
+     * Only sessions the user has at least this permission on: {@code READ}, {@code WRITE} or
+     * {@code MANAGE}.
+     */
+    @QueryParam("permission")
+    private Permission permission;
 }

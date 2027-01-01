@@ -10,6 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 
 /**
@@ -53,6 +54,10 @@ public class AgentSessionsRequestDTO extends PageRequestDTO {
      * parent. If the user may not read the parent or it does not exist, no session matches.
      */
     private UUID parentId;
+    /**
+     * Only sessions the user has at least this permission on; {@code null} for all readable ones.
+     */
+    private Permission permission;
 
     /**
      * The Vuestra issue of {@link #link}, if it is the ID of one.

@@ -66,6 +66,22 @@ public class AgentSessionsCommandResourceImpl implements AgentSessionsCommandRes
     }
 
     @Override
+    public void linkIssue(final UUID id, final UUID issueId) {
+        AccessErrors.answer(() -> {
+            service.linkIssue(id, issueId);
+            return null;
+        });
+    }
+
+    @Override
+    public void unlinkIssue(final UUID id, final UUID issueId) {
+        AccessErrors.answer(() -> {
+            service.unlinkIssue(id, issueId);
+            return null;
+        });
+    }
+
+    @Override
     public AccessDTO updateAccess(final UUID id, final UpdateAccessDTO request) {
         return AccessErrors.answer(() -> service.updateAccess(id, request));
     }

@@ -119,14 +119,34 @@ public class AgentSession extends BaseEntity implements AccessControlled {
     public void replaceLinks(final Collection<LinkTarget> targets) {
         final Set<LinkTarget> missing = new LinkedHashSet<>(targets);
         links.removeIf(link -> !missing.remove(link.target()));
-        for (final LinkTarget target : missing) {
-            final AgentSessionLink link = new AgentSessionLink();
-            link.setSession(this);
-            link.setType(target.type());
-            link.setUrl(target.url());
-            link.setIssueId(target.issueId());
-            links.add(link);
+        missing.forEach(this::addLink);
+    }
+
+    /**
+     * Add a link; all others stay.
+     *
+     * @return whether it was missing
+     */
+    public boolean addLink(final LinkTarget target) {
+        if (links.stream().anyMatch(link -> target.equals(link.target()))) {
+            return false;
         }
+        final AgentSessionLink link = new AgentSessionLink();
+        link.setSession(this);
+        link.setType(target.type());
+        link.setUrl(target.url());
+        link.setIssueId(target.issueId());
+        links.add(link);
+        return true;
+    }
+
+    /**
+     * Remove a link; all others stay.
+     *
+     * @return whether it was there
+     */
+    public boolean removeLink(final LinkTarget target) {
+        return links.removeIf(link -> target.equals(link.target()));
     }
 
     /**

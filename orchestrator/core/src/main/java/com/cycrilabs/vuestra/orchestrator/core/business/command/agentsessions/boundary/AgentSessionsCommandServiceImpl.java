@@ -22,6 +22,7 @@ import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileCont
 import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.files.entity.StoreAgentSessionFilesDTO;
 import com.cycrilabs.vuestra.agentsessions.api.permissions.AgentSessionsPermissions;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.boundary.AgentSessionsService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.boundary.ProcessStarter;
@@ -38,6 +39,7 @@ import com.cycrilabs.vuestra.orchestrator.core.business.command.agentsessions.co
 import com.cycrilabs.vuestra.orchestrator.core.business.command.agentsessions.entity.AgentSessionProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.shared.control.ContentHashes;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.control.AgentSessionAccess;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.control.SharedSessionReferences;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.access.Principals;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -51,6 +53,8 @@ public class AgentSessionsCommandServiceImpl implements AgentSessionsCommandServ
     private final AgentSessionAccessService accessService;
     private final AgentSessionFilesService filesService;
     private final AgentSessionReferences references;
+    private final SharedSessionReferences sharedReferences;
+    private final AgentSessionsService service;
     private final AuthenticatedUser authenticatedUser;
     private final Principals principals;
     private final ProcessVariableConverter variableConverter;
@@ -92,6 +96,16 @@ public class AgentSessionsCommandServiceImpl implements AgentSessionsCommandServ
                         .toList(),
                 authenticatedUser.getCreator(), access.context()));
         return response;
+    }
+
+    @Override
+    public void linkIssue(final UUID id, final UUID issueId) throws DataNotFoundException {
+        service.linkIssue(id, issueId, sharedReferences.isReadable(issueId), access.context());
+    }
+
+    @Override
+    public void unlinkIssue(final UUID id, final UUID issueId) throws DataNotFoundException {
+        service.unlinkIssue(id, issueId, sharedReferences.isReadable(issueId), access.context());
     }
 
     @Override

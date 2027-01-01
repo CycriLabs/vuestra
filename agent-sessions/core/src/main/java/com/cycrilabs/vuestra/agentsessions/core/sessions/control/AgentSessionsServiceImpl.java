@@ -84,6 +84,18 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
     }
 
     @Override
+    public void linkIssue(final UUID id, final UUID issueId, final boolean issueReadable,
+            final AccessContext context) throws DataNotFoundException {
+        IssueLinks.link(repository.findByIdForUpdate(id), issueId, issueReadable, context);
+    }
+
+    @Override
+    public void unlinkIssue(final UUID id, final UUID issueId, final boolean issueReadable,
+            final AccessContext context) throws DataNotFoundException {
+        IssueLinks.unlink(repository.findByIdForUpdate(id), issueId, issueReadable, context);
+    }
+
+    @Override
     public void delete(final UUID id) throws DataNotFoundException {
         repository.delete(id);
     }
