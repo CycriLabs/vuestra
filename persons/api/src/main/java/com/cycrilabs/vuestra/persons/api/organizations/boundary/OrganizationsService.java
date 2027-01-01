@@ -19,7 +19,8 @@ import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
  */
 public interface OrganizationsService {
     /**
-     * Create an organization owned by the current person.
+     * Create an organization owned by the current person. Its email is a contact address and may
+     * equal the email of a person or of another organization.
      */
     OrganizationDTO create(CreateOrganizationDTO dto)
             throws DataNotFoundException, DuplicateEntityKeyException;
