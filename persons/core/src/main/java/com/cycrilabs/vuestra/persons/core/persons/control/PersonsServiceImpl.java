@@ -96,10 +96,6 @@ public class PersonsServiceImpl implements PersonsService {
         Person person;
         try {
             person = repository.readByEmail(login.getEmail());
-            if (person.getPersonType() != PersonType.NATURAL) {
-                throw new DuplicateEntityKeyException("Email \"" + login.getEmail()
-                        + "\" belongs to an organization and cannot be used for a login.");
-            }
         } catch (final DataNotFoundException e) {
             person = new Person();
             person.setPersonType(PersonType.NATURAL);

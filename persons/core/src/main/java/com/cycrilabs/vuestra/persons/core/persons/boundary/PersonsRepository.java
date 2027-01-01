@@ -106,6 +106,9 @@ public class PersonsRepository {
         return entity;
     }
 
+    /**
+     * The natural person with the given email, ignoring case. Organizations are not found.
+     */
     public Person readByEmail(final String email) throws DataNotFoundException {
         try {
             return entityManager.createNamedQuery(Person.FIND_BY_EMAIL, Person.class)
