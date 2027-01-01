@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.nexus.core.receipts.control;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
@@ -28,15 +29,19 @@ public class ReceiptsServiceImpl implements ReceiptsService {
     @Override
     @Transactional
     public ReceiptDTO parse(final InputStream receipt) throws IOException {
-        final String encodedString = ImageUtil.toBase64(receipt);
-        final String checksum = ImageUtil.calculateChecksum(encodedString);
+        final byte[] fileContent = receipt.readAllBytes();
+        // based on the uploaded file, so that the same file is neither scaled nor parsed again
+        final String checksum =
+                ImageUtil.calculateChecksum(Base64.getEncoder().encodeToString(fileContent));
         final CacheItem cacheItem = cacheItemsRepository.findByChecksum(checksum);
         if (cacheItem != null) {
             return JsonUtil.fromJson(new String(cacheItem.getData(), StandardCharsets.UTF_8),
                     ReceiptDTO.class);
         }
 
-        final Image image = ImageContent.from(encodedString, "image/jpeg")
+        final ModelImage modelImage = ImageUtil.toModelImage(fileContent);
+        final Image image = ImageContent.from(
+                Base64.getEncoder().encodeToString(modelImage.content()), modelImage.mimeType())
                 .image();
         final ReceiptDTO content = service.createTransaction(image).content();
 
