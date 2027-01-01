@@ -22,6 +22,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.accounting.core.accounts.boundary.AccountsRepository;
@@ -230,6 +231,24 @@ public class TransactionsServiceImpl implements TransactionsService {
         for (final TransactionItem item : existingItemMap.values()) {
             transaction.getItems().remove(item);
         }
+    }
+
+    /**
+     * Balances are not recalculated, as drafts do not count for them. For the rollback behaviour
+     * see {@link #apply}.
+     */
+    @Override
+    @Transactional(dontRollbackOn = InvalidTransactionException.class)
+    public void updateDraft(final UpdateDraftTransactionDTO payload)
+            throws DataNotFoundException {
+        final Transaction transaction = repository.findById(payload.getTransactionId());
+        DraftTransactionCorrection.validate(transaction, payload);
+
+        if (requestExecutionContext.isValidateOnly()) {
+            return;
+        }
+
+        DraftTransactionCorrection.apply(transaction, payload);
     }
 
     /**

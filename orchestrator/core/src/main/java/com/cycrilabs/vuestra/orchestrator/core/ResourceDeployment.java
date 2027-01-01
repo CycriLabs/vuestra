@@ -57,6 +57,7 @@ public class ResourceDeployment {
                 .addClasspathResource("bpmn-7/accounting/update-accounts-institution.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-budget-category.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-budget.bpmn")
+                .addClasspathResource("bpmn-7/accounting/update-draft-transaction.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-rule.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-security.bpmn")
                 .addClasspathResource("bpmn-7/accounting/update-transaction.bpmn")

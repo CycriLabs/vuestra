@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessRequestDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessResponseDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.ApplyDraftTransactionDTO;
@@ -32,6 +33,13 @@ public interface AccountTransactionsCommandService {
     ProcessResponseDTO<TransactionDTO> applyDraftTransaction(
             final UUID accountId,
             @NotNull final ProcessRequestDTO<ApplyDraftTransactionDTO> payload);
+
+    /**
+     * Corrects the date, the amount and the description of a draft, and the amounts of its items.
+     */
+    ProcessResponseDTO<TransactionDTO> updateDraftTransaction(
+            final UUID accountId,
+            @NotNull @Valid final ProcessRequestDTO<UpdateDraftTransactionDTO> payload);
 
     /**
      * Creates a draft transaction with the data read from the receipt and attaches the receipt.

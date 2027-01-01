@@ -7,6 +7,7 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactio
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionTotalsDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionsFilterDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionDTO;
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -35,6 +36,14 @@ public interface TransactionsService {
     void createBulk(UUID accountId, List<CreateTransactionDTO> payload);
 
     void update(UUID id, UpdateTransactionDTO payload) throws DataNotFoundException;
+
+    /**
+     * Corrects the date, the amount and the description of a draft, and the amounts of its items.
+     *
+     * @throws com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException
+     *         if the transaction is not a draft, or an item is not part of it or listed twice
+     */
+    void updateDraft(UpdateDraftTransactionDTO payload) throws DataNotFoundException;
 
     void apply(UUID id) throws DataNotFoundException;
 
