@@ -10,7 +10,10 @@ import lombok.Setter;
 public class UpdateWorkflowDTO {
     private String name;
     private String description;
-    private boolean standard;
+    /**
+     * Whether the workflow is a standard workflow; {@code null} keeps the setting.
+     */
+    private Boolean standard;
     private List<CreateWorkflowStateDTO> states;
     private List<CreateWorkflowTransitionDTO> transitions;
 }
