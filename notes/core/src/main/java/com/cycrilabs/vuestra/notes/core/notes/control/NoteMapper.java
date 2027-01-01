@@ -66,10 +66,11 @@ public interface NoteMapper {
     })
     void patchDTO(final UpdateNoteDTO dto, @MappingTarget final Note entity);
 
-    @BeanMapping(ignoreUnmappedSourceProperties = { "content", "body" })
+    @BeanMapping(ignoreUnmappedSourceProperties = { "content", "body", "plainText" })
     @Mapping(target = "size", expression = "java(size(entity))")
     NoteVersionSummaryDTO toVersionSummaryDTO(final NoteVersion entity);
 
+    @BeanMapping(ignoreUnmappedSourceProperties = { "plainText" })
     @Mapping(target = "size", expression = "java(size(entity))")
     NoteVersionDTO toVersionDTO(final NoteVersion entity);
 
