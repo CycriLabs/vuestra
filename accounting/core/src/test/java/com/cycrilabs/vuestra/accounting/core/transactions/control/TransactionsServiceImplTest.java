@@ -11,9 +11,12 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateDraftTransactionDTO;
 import com.cycrilabs.vuestra.accounting.core.balances.control.AccountBalanceSync;
 import com.cycrilabs.vuestra.accounting.core.transactions.boundary.TransactionsRepository;
 import com.cycrilabs.vuestra.accounting.core.transactions.entity.Transaction;
@@ -62,13 +65,62 @@ class TransactionsServiceImplTest {
         assertThat(balanceSync.calls).isEmpty();
     }
 
+    @Test
+    void validatingACorrectionLeavesTheDraftUnchanged() throws DataNotFoundException {
+        final Transaction draft = draft("-10.00");
+
+        correctAmount(draft, true);
+
+        assertThat(draft.getAmount()).isEqualByComparingTo("-10.00");
+        assertThat(draft.getItems().getFirst().getAmount()).isEqualByComparingTo("-10.00");
+    }
+
+    @Test
+    void correctsADraftWithoutRecalculatingBalances() throws DataNotFoundException {
+        final Transaction draft = draft("-10.00");
+
+        correctAmount(draft, true);
+        correctAmount(draft, false);
+
+        assertThat(draft.getAmount()).isEqualByComparingTo("-12.50");
+        assertThat(draft.getItems().getFirst().getAmount()).isEqualByComparingTo("-12.50");
+        assertThat(draft.getStatus()).isEqualTo(TransactionStatus.DRAFT);
+        assertThat(balanceSync.calls).isEmpty();
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = TransactionStatus.class, names = "DRAFT", mode = EnumSource.Mode.EXCLUDE)
+    void rejectsACorrectionOfOtherTransactions(final TransactionStatus status) {
+        final Transaction transaction = draft("-10.00");
+        transaction.setStatus(status);
+
+        assertThatThrownBy(() -> correctAmount(transaction, false))
+                .isInstanceOf(InvalidTransactionException.class)
+                .hasMessageEndingWith("is not a draft.");
+
+        assertThat(transaction.getAmount()).isEqualByComparingTo("-10.00");
+        assertThat(transaction.getStatus()).isEqualTo(status);
+    }
+
     private void apply(final Transaction transaction, final boolean validateOnly)
             throws DataNotFoundException {
+        service(transaction, validateOnly).apply(transaction.getId());
+    }
+
+    private void correctAmount(final Transaction transaction, final boolean validateOnly)
+            throws DataNotFoundException {
+        final UpdateDraftTransactionDTO payload = new UpdateDraftTransactionDTO();
+        payload.setTransactionId(transaction.getId());
+        payload.setAmount(new BigDecimal("-12.50"));
+        service(transaction, validateOnly).updateDraft(payload);
+    }
+
+    private TransactionsServiceImpl service(final Transaction transaction,
+            final boolean validateOnly) {
         executionContext.setValidateOnly(validateOnly);
-        new TransactionsServiceImpl(null, null, null, null,
+        return new TransactionsServiceImpl(null, null, null, null,
                 new TransactionStatusTransitionValidator(), new SingleTransaction(transaction),
-                null, executionContext, balanceSync, null, null, null)
-                .apply(transaction.getId());
+                null, executionContext, balanceSync, null, null, null);
     }
 
     private static Transaction draft(final String... itemAmounts) {
