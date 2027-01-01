@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.transactions.boundary.TransactionsService;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.CreateTransactionDTO;
+import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidStatusTransitionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.InvalidTransactionException;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionDTO;
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.TransactionStatus;
@@ -231,7 +232,14 @@ public class TransactionsServiceImpl implements TransactionsService {
         }
     }
 
+    /**
+     * The rules are checked before anything is changed, so a violated rule does not need to mark
+     * the transaction for rollback. Within the transaction of a calling process, the process can
+     * then report the violation as validation error instead of failing to commit.
+     */
     @Override
+    @Transactional(dontRollbackOn = { InvalidTransactionException.class,
+            InvalidStatusTransitionException.class })
     public void apply(final UUID id) throws DataNotFoundException {
         final Transaction transaction = repository.findById(id);
         transitionValidator.validateTransition(transaction, TransactionStatus.FINAL);
