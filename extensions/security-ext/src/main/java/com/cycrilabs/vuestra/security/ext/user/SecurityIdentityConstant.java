@@ -7,6 +7,4 @@ import lombok.NoArgsConstructor;
 public class SecurityIdentityConstant {
     public static final String PERSON_ID = "vuestra.personId";
     public static final String PERSON = "vuestra.person";
-
-    public static final String HEADER_PERSON_ID = "X-PersonId";
 }
