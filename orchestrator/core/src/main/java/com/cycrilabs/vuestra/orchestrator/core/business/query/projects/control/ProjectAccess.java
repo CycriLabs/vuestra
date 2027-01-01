@@ -93,6 +93,22 @@ public class ProjectAccess {
     }
 
     /**
+     * Require that the current user may attach the workflow to the project.
+     *
+     * @param slug
+     *         the project that should use the workflow; {@code null} for a new project
+     * @see ProjectAccessService#requireAttachableWorkflow(UUID, String, AccessContext, boolean)
+     */
+    public void requireAttachableWorkflow(final UUID workflowId, final String slug) {
+        try {
+            projectAccessService.requireAttachableWorkflow(workflowId, slug, context(),
+                    managesWorkflows());
+        } catch (final DataNotFoundException e) {
+            throw new NoSuchEntityException(e.getMessage());
+        }
+    }
+
+    /**
      * Require that the current user may mark workflows as standard.
      */
     public void requireStandardWorkflows() {

@@ -71,6 +71,19 @@ public class ProjectAccessServiceImpl implements ProjectAccessService {
     }
 
     @Override
+    public void requireAttachableWorkflow(final UUID workflowId, final String slug,
+            final AccessContext context, final boolean managesWorkflows)
+            throws DataNotFoundException {
+        if (slug != null && workflowId.equals(projectsRepository.findBySlug(slug)
+                .getWorkflowId())) {
+            return;
+        }
+        final Workflow workflow = workflowsRepository.findById(workflowId);
+        WorkflowAccessRules.requireAttach(workflow, projectsRepository.findAllByWorkflow(workflow),
+                context, managesWorkflows);
+    }
+
+    @Override
     public Set<String> filterProjects(final Collection<String> slugs, final AccessContext context,
             final Permission required) {
         return projectsRepository.findAccessibleSlugs(slugs, context, required);

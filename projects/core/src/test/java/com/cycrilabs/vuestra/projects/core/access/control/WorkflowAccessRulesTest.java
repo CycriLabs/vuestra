@@ -114,6 +114,62 @@ class WorkflowAccessRulesTest {
         assertAllowed(true, projectOf(OTHER), projectOf(OTHER));
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void everyoneMayAttachAStandardWorkflowHoweverItIsUsed(final boolean managesWorkflows) {
+        workflow.setStandard(true);
+
+        assertAttachable(managesWorkflows);
+        assertAttachable(managesWorkflows, projectOf(OTHER));
+        assertAttachable(managesWorkflows, projectOf(OTHER), projectOf(OTHER));
+    }
+
+    @Test
+    void attachingTheWorkflowOfOneProjectRequiresWriteOnIt() {
+        assertAttachable(false, projectWith(Permission.WRITE));
+        assertAttachDenied(false, projectWith(Permission.READ));
+        assertAttachDenied(true, projectWith(Permission.READ));
+        assertAttachNotFound(false, projectOf(OTHER));
+        assertAttachNotFound(true, projectOf(OTHER));
+    }
+
+    @Test
+    void attachingASharedWorkflowRequiresThePermission() {
+        assertAttachable(true, projectOf(OTHER), projectOf(OTHER));
+        assertAttachDenied(false, projectOf(ME), projectOf(ME));
+        assertAttachDenied(false, projectOf(OTHER), projectWith(Permission.READ));
+        assertAttachNotFound(false, projectOf(OTHER), projectOf(OTHER));
+    }
+
+    @Test
+    void anUnusedWorkflowCanBeAttachedByItsCreatorOrWithThePermission() {
+        assertAttachNotFound(false);
+        assertAttachable(true);
+
+        workflow.setCreator(ME.toString());
+        assertAttachable(false);
+    }
+
+    private void assertAttachable(final boolean managesWorkflows, final Project... projects) {
+        assertThatCode(() -> requireAttach(managesWorkflows, projects)).doesNotThrowAnyException();
+    }
+
+    private void assertAttachDenied(final boolean managesWorkflows, final Project... projects) {
+        assertThatThrownBy(() -> requireAttach(managesWorkflows, projects))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    private void assertAttachNotFound(final boolean managesWorkflows, final Project... projects) {
+        assertThatThrownBy(() -> requireAttach(managesWorkflows, projects))
+                .isInstanceOf(DataNotFoundException.class)
+                .hasMessage("Workflow \"%s\" not found.", workflow.getId());
+    }
+
+    private void requireAttach(final boolean managesWorkflows, final Project... projects)
+            throws DataNotFoundException {
+        WorkflowAccessRules.requireAttach(workflow, List.of(projects), CONTEXT, managesWorkflows);
+    }
+
     private void assertAllowed(final boolean managesWorkflows, final Project... projects) {
         assertThatCode(() -> require(managesWorkflows, projects)).doesNotThrowAnyException();
     }
