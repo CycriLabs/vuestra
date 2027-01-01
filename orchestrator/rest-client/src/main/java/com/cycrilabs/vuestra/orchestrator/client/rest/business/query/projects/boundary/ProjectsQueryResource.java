@@ -15,8 +15,8 @@ import jakarta.ws.rs.core.Response;
 
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -33,7 +33,7 @@ public interface ProjectsQueryResource {
 
     @GET
     @Path("{slug}/assignees")
-    ListDTO<PersonDTO> getProjectAssignees(@PathParam("slug") final String slug,
+    ListDTO<PersonSummaryDTO> getProjectAssignees(@PathParam("slug") final String slug,
             @BeanParam @Valid final ListRequestParamDTO requestParams);
 
     /**

@@ -39,6 +39,7 @@ public class PersonsResourceImpl implements PersonsResource {
         return personsController.read(
                 ListRequestParamMapper.apply(PersonsRequestDTO.builder(), queryParams)
                         .personsIds(queryParams.getPersonsIds())
+                        .search(queryParams.getSearch())
                         .build());
     }
 

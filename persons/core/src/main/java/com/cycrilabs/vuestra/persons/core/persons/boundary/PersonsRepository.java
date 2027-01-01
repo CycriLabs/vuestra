@@ -1,9 +1,11 @@
 package com.cycrilabs.vuestra.persons.core.persons.boundary;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -16,7 +18,9 @@ import jakarta.persistence.PersistenceException;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.transaction.Transactional;
@@ -25,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.hibernate.exception.ConstraintViolationException;
 
+import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person;
 import com.cycrilabs.vuestra.persons.core.persons.entity.Person_;
@@ -151,23 +156,44 @@ public class PersonsRepository {
                 .isEmpty()) {
             predicates.add(root.get(Person_.ID).in(requestParams.getPersonsIds()));
         }
+        if (requestParams.getPersonType() != null) {
+            predicates.add(cb.equal(root.get(Person_.personType), requestParams.getPersonType()));
+        }
+        if (requestParams.getSearch() != null && !requestParams.getSearch().isBlank()) {
+            final String pattern = LikePatterns.contains(
+                    requestParams.getSearch().strip().toLowerCase(Locale.ROOT));
+            predicates.add(cb.or(
+                    cb.like(cb.lower(root.get(Person_.firstName)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(root.get(Person_.lastName)), pattern, LikePatterns.ESCAPE),
+                    cb.like(cb.lower(cb.concat(cb.concat(root.get(Person_.firstName), " "),
+                            root.get(Person_.lastName))), pattern, LikePatterns.ESCAPE)));
+        }
         return predicates;
     }
 
+    /**
+     * Orders by the requested fields, or by last and first name. Names are compared ignoring
+     * case; the ID keeps the order of equal persons stable across pages.
+     */
     private List<Order> createOrderByClauses(final CriteriaBuilder cb, final Root<Person> root,
             final PageRequestDTO filterParams) {
-        final Order issueDateOrder = cb.desc(root.get(Person_.CREATED));
-
+        final List<Order> orders = new ArrayList<>();
         if (Objects.isNull(filterParams.getSort()) || filterParams.getSort().isEmpty()) {
-            return List.of(issueDateOrder);
+            orders.add(cb.asc(cb.lower(root.get(Person_.lastName))));
+            orders.add(cb.asc(cb.lower(root.get(Person_.firstName))));
+        } else {
+            filterParams.getSort().forEach(sort -> {
+                final Expression<?> field = sortExpression(cb, root, sort.getField());
+                orders.add(sort.getOrder() == SortOrder.DESC ? cb.desc(field) : cb.asc(field));
+            });
         }
+        orders.add(cb.asc(root.get(Person_.id)));
+        return orders;
+    }
 
-        return filterParams.getSort()
-                .stream()
-                .map(sortParams -> sortParams.getOrder() == SortOrder.DESC
-                                   ? cb.desc(root.get(sortParams.getField()))
-                                   : cb.asc(root.get(sortParams.getField()))
-                )
-                .toList();
+    private static Expression<?> sortExpression(final CriteriaBuilder cb,
+            final Root<Person> root, final String field) {
+        final Path<?> path = root.get(field);
+        return path.getJavaType() == String.class ? cb.lower(path.as(String.class)) : path;
     }
 }

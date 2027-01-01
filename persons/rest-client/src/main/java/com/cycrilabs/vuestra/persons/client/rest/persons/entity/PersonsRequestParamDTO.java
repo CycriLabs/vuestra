@@ -19,4 +19,9 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 public class PersonsRequestParamDTO extends ListRequestParamDTO {
     @QueryParam("id")
     private Set<UUID> personsIds;
+    /**
+     * Case-insensitive search in the name of the persons: first name, last name or both.
+     */
+    @QueryParam("search")
+    private String search;
 }
