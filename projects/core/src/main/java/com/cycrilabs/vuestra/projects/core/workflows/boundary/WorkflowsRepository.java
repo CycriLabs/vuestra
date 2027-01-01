@@ -1,6 +1,7 @@
 package com.cycrilabs.vuestra.projects.core.workflows.boundary;
 
 import java.text.MessageFormat;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,11 +16,18 @@ import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.transaction.Transactional;
 import jakarta.validation.constraints.NotNull;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
+import com.cycrilabs.vuestra.acl.ext.entity.Permission;
+import com.cycrilabs.vuestra.projects.core.access.control.WorkflowAccessRules;
+import com.cycrilabs.vuestra.projects.core.projects.boundary.ProjectsRepository;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project;
+import com.cycrilabs.vuestra.projects.core.projects.entity.Project_;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow_;
 import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
@@ -80,13 +88,18 @@ public class WorkflowsRepository {
         return results.isEmpty() ? null : results.getFirst();
     }
 
+    /**
+     * Find the workflows matching the filter that the user may read.
+     */
     @NotNull
-    public List<Workflow> findByFilter(final PageRequestDTO filterParams) {
+    public List<Workflow> findByFilter(final PageRequestDTO filterParams,
+            final AccessContext context, final boolean managesWorkflows) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
         final CriteriaQuery<Workflow> cq = cb.createQuery(Workflow.class);
         final Root<Workflow> root = cq.from(Workflow.class);
 
         final Set<Predicate> predicates = createPredicates(cb, root);
+        predicates.add(readable(cb, cq, root, context, managesWorkflows));
 
         cq.select(root).where(predicates.toArray(Predicate[]::new))
                 .orderBy(createOrderByClauses(cb, root, filterParams));
@@ -99,18 +112,63 @@ public class WorkflowsRepository {
         return query.getResultList();
     }
 
+    /**
+     * Count the workflows that the user may read.
+     */
     @NotNull
-    public Long countByFilter(final PageRequestDTO filterParams) {
+    public Long countByFilter(final AccessContext context, final boolean managesWorkflows) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
 
         final CriteriaQuery<Long> query = cb.createQuery(Long.class);
         final Root<Workflow> root = query.from(Workflow.class);
 
         final Set<Predicate> predicates = createPredicates(cb, root);
+        predicates.add(readable(cb, query, root, context, managesWorkflows));
 
         query.select(cb.count(root)).where(predicates.toArray(Predicate[]::new));
 
         return entityManager.createQuery(query).getSingleResult();
+    }
+
+    /**
+     * The predicate for workflows the user may read; the same rules as
+     * {@link WorkflowAccessRules#requireRead}:
+     * <pre>
+     * standard
+     * OR EXISTS (project that uses it and the user may read)
+     * OR not used by exactly one project (only with workflows.manage)
+     * OR created by the person AND not used by a project
+     * </pre>
+     */
+    private static Predicate readable(final CriteriaBuilder cb, final CriteriaQuery<?> query,
+            final Root<Workflow> workflow, final AccessContext context,
+            final boolean managesWorkflows) {
+        final List<Predicate> anyOf = new ArrayList<>();
+        anyOf.add(cb.isTrue(workflow.get(Workflow_.standard)));
+
+        final Subquery<UUID> readableProjects = query.subquery(UUID.class);
+        final Root<Project> project = readableProjects.from(Project.class);
+        anyOf.add(cb.exists(readableProjects.select(project.get(Project_.id))
+                .where(uses(cb, project, workflow), ProjectsRepository.accessible(cb,
+                        readableProjects, project, context, Permission.READ))));
+
+        final Subquery<Long> projectsCount = query.subquery(Long.class);
+        final Root<Project> countedProject = projectsCount.from(Project.class);
+        projectsCount.select(cb.count(countedProject)).where(uses(cb, countedProject, workflow));
+        if (managesWorkflows) {
+            anyOf.add(cb.notEqual(projectsCount, 1L));
+        } else {
+            context.personId().ifPresent(personId -> anyOf.add(cb.and(
+                    cb.equal(workflow.get(Workflow_.creator), personId.toString()),
+                    cb.equal(projectsCount, 0L))));
+        }
+        return cb.or(anyOf.toArray(Predicate[]::new));
+    }
+
+    private static Predicate uses(final CriteriaBuilder cb, final Root<Project> project,
+            final Root<Workflow> workflow) {
+        return cb.and(cb.equal(project.get(Project_.workflow), workflow),
+                cb.isFalse(project.get(Project_.deleted)));
     }
 
     private Set<Predicate> createPredicates(final CriteriaBuilder cb,

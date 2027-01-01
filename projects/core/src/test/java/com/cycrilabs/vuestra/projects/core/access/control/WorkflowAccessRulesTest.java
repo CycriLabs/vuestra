@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.projects.core.access.control;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -150,16 +151,81 @@ class WorkflowAccessRulesTest {
         assertAttachable(false);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void everyoneMayReadAStandardWorkflowHoweverItIsUsed(final boolean managesWorkflows) {
+        workflow.setStandard(true);
+
+        assertReadable(managesWorkflows);
+        assertReadable(managesWorkflows, projectOf(OTHER));
+        assertReadable(managesWorkflows, projectOf(OTHER), projectOf(OTHER));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void readingTheWorkflowOfOneProjectRequiresReadOnIt(final boolean managesWorkflows) {
+        workflow.setCreator(ME.toString());
+
+        assertReadable(managesWorkflows, projectWith(Permission.READ));
+        assertNotReadable(managesWorkflows, projectOf(OTHER));
+    }
+
+    @Test
+    void readingASharedWorkflowRequiresReadOnOneProjectOrThePermission() {
+        assertReadable(false, projectOf(OTHER), projectWith(Permission.READ));
+        assertReadable(true, projectOf(OTHER), projectOf(OTHER));
+        assertNotReadable(false, projectOf(OTHER), projectOf(OTHER));
+    }
+
+    @Test
+    void theCreatorMayNotReadASharedWorkflowOfForeignProjects() {
+        workflow.setCreator(ME.toString());
+
+        assertNotReadable(false, projectOf(OTHER), projectOf(OTHER));
+    }
+
+    @Test
+    void anUnusedWorkflowCanBeReadByItsCreatorOrWithThePermission() {
+        assertNotReadable(false);
+        assertReadable(true);
+
+        workflow.setCreator(ME.toString());
+        assertReadable(false);
+    }
+
+    private void assertReadable(final boolean managesWorkflows, final Project... projects) {
+        assertThatCode(() -> requireRead(managesWorkflows, projects)).doesNotThrowAnyException();
+    }
+
+    private void assertNotReadable(final boolean managesWorkflows, final Project... projects) {
+        assertThatThrownBy(() -> requireRead(managesWorkflows, projects))
+                .isInstanceOf(DataNotFoundException.class)
+                .hasMessage("Workflow \"%s\" not found.", workflow.getId());
+    }
+
+    private void requireRead(final boolean managesWorkflows, final Project... projects)
+            throws DataNotFoundException {
+        WorkflowAccessRules.requireRead(workflow, List.of(projects), CONTEXT, managesWorkflows);
+    }
+
+    private boolean isAttachable(final boolean managesWorkflows, final Project... projects) {
+        return WorkflowAccessRules.isAttachable(workflow, List.of(projects), CONTEXT,
+                managesWorkflows);
+    }
+
     private void assertAttachable(final boolean managesWorkflows, final Project... projects) {
+        assertThat(isAttachable(managesWorkflows, projects)).isTrue();
         assertThatCode(() -> requireAttach(managesWorkflows, projects)).doesNotThrowAnyException();
     }
 
     private void assertAttachDenied(final boolean managesWorkflows, final Project... projects) {
+        assertThat(isAttachable(managesWorkflows, projects)).isFalse();
         assertThatThrownBy(() -> requireAttach(managesWorkflows, projects))
                 .isInstanceOf(AccessDeniedException.class);
     }
 
     private void assertAttachNotFound(final boolean managesWorkflows, final Project... projects) {
+        assertThat(isAttachable(managesWorkflows, projects)).isFalse();
         assertThatThrownBy(() -> requireAttach(managesWorkflows, projects))
                 .isInstanceOf(DataNotFoundException.class)
                 .hasMessage("Workflow \"%s\" not found.", workflow.getId());

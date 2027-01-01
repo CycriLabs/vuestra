@@ -136,9 +136,10 @@ public class ProjectAccess {
     }
 
     /**
-     * The permissions of the user's roles are the roles of the identity.
+     * Whether the current user holds {@link ProjectsPermissions#WORKFLOWS_MANAGE}. The
+     * permissions of the user's roles are the roles of the identity.
      */
-    private boolean managesWorkflows() {
+    public boolean managesWorkflows() {
         return identity.hasRole(ProjectsPermissions.WORKFLOWS_MANAGE);
     }
 }

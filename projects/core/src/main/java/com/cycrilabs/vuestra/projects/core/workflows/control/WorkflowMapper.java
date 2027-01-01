@@ -23,6 +23,7 @@ import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowTransition;
 @Mapper(componentModel = MappingConstants.ComponentModel.JAKARTA_CDI)
 public interface WorkflowMapper {
     @BeanMapping(ignoreUnmappedSourceProperties = { "deleted", "projects" })
+    @Mapping(target = "attachable", ignore = true)
     WorkflowDTO toDTO(final Workflow entity);
 
     @BeanMapping(ignoreUnmappedSourceProperties = { "states", "transitions" })
