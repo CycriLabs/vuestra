@@ -7,7 +7,9 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.cycrilabs.vuestra.projects.api.workflows.entity.CreateWorkflowStateDTO;
+import com.cycrilabs.vuestra.projects.api.workflows.entity.UpdateWorkflowDTO;
 import com.cycrilabs.vuestra.projects.api.workflows.entity.WorkflowStateCategory;
+import com.cycrilabs.vuestra.projects.core.workflows.entity.Workflow;
 import com.cycrilabs.vuestra.projects.core.workflows.entity.WorkflowState;
 
 class WorkflowMapperTest {
@@ -18,6 +20,30 @@ class WorkflowMapperTest {
         payload.setName("Done");
         payload.setCategory(category);
         return payload;
+    }
+
+    private Workflow patched(final boolean before, final Boolean standard) {
+        final Workflow workflow = new Workflow();
+        workflow.setName("Old");
+        workflow.setStandard(before);
+        final UpdateWorkflowDTO payload = new UpdateWorkflowDTO();
+        payload.setName("New");
+        payload.setStandard(standard);
+        mapper.patchDTO(payload, workflow);
+        return workflow;
+    }
+
+    @Test
+    void keepsTheStandardFlagIfItIsLeftOut() {
+        assertThat(patched(true, null).isStandard()).isTrue();
+        assertThat(patched(false, null).isStandard()).isFalse();
+        assertThat(patched(true, null).getName()).isEqualTo("New");
+    }
+
+    @Test
+    void setsAndRemovesTheStandardFlag() {
+        assertThat(patched(false, true).isStandard()).isTrue();
+        assertThat(patched(true, false).isStandard()).isFalse();
     }
 
     @Test

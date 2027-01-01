@@ -52,7 +52,7 @@ public class WorkflowsCommandServiceImpl implements WorkflowsCommandService {
     public ProcessResponseDTO<String> update(final UUID id,
             final ProcessRequestDTO<UpdateWorkflowDTO> payload) {
         projectAccess.requireWorkflow(id);
-        if (payload.getData().isStandard()) {
+        if (Boolean.TRUE.equals(payload.getData().getStandard())) {
             projectAccess.requireStandardWorkflows();
         }
         final Map<String, Object> variables = Map.ofEntries(
