@@ -19,8 +19,8 @@ import com.cycrilabs.vuestra.service.api.exception.AccessDeniedException;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 /**
- * The rules who may change and delete a workflow. Workflows have no access control of their own,
- * the projects that use them decide.
+ * The rules who may change and delete a workflow, and who may attach it to a project. Workflows
+ * have no access control of their own, the projects that use them decide.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class WorkflowAccessRules {
@@ -62,6 +62,20 @@ final class WorkflowAccessRules {
         throw new AccessDeniedException(MessageFormat.format(
                 "{0} \"{1}\" requires the permission {2}.", ENTITY_NAME, id,
                 ProjectsPermissions.WORKFLOWS_MANAGE));
+    }
+
+    /**
+     * Require that the user may attach the workflow to a project: everyone may attach a standard
+     * workflow, others require that the user may change them.
+     *
+     * @see #requireChange(Workflow, Collection, AccessContext, boolean)
+     */
+    static void requireAttach(final Workflow workflow, final Collection<Project> projects,
+            final AccessContext context, final boolean managesWorkflows)
+            throws DataNotFoundException {
+        if (!workflow.isStandard()) {
+            requireChange(workflow, projects, context, managesWorkflows);
+        }
     }
 
     private static boolean isCreator(final Workflow workflow, final AccessContext context) {

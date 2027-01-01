@@ -54,6 +54,10 @@ public class ProjectsCommandServiceImpl implements ProjectsCommandService {
         final CreateProjectPayloadDTO payload = request.getData();
         if (payload != null && payload.getProject() != null) {
             ProjectAccessDefaults.apply(payload.getProject(), projectAccess.context());
+            if (payload.getProject().getWorkflowId() != null) {
+                projectAccess.requireAttachableWorkflow(payload.getProject().getWorkflowId(),
+                        null);
+            }
         }
         return processStarter.startProcess(CreateProjectProcess.class, request);
     }
@@ -62,6 +66,10 @@ public class ProjectsCommandServiceImpl implements ProjectsCommandService {
     public ProcessResponseDTO<String> update(final String slug,
             final ProcessRequestDTO<UpdateProjectDTO> request) {
         projectAccess.requireProject(slug, Permission.WRITE);
+        final UpdateProjectDTO payload = request.getData();
+        if (payload != null && payload.getWorkflowId() != null) {
+            projectAccess.requireAttachableWorkflow(payload.getWorkflowId(), slug);
+        }
         final Map<String, Object> variables = Map.of(ProjectProcessConstants.PROJECT_SLUG, slug);
         return processStarter.startProcess(UpdateProjectProcess.class, request, variables);
     }

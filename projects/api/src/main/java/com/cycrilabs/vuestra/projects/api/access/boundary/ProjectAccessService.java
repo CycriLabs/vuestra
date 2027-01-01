@@ -71,6 +71,21 @@ public interface ProjectAccessService {
             boolean managesWorkflows) throws DataNotFoundException;
 
     /**
+     * Require that the user may attach the workflow to a project: it is a standard workflow, or
+     * the user may change it, see {@link #requireWorkflow(UUID, AccessContext, boolean)}. The
+     * workflow the project already uses requires nothing. The caller checks the access to the
+     * project.
+     *
+     * @param slug
+     *         the project that should use the workflow; {@code null} for a new project
+     * @param managesWorkflows
+     *         whether the user holds {@link ProjectsPermissions#WORKFLOWS_MANAGE}
+     */
+    void requireAttachableWorkflow(@NotNull UUID workflowId, String slug,
+            @NotNull AccessContext context, boolean managesWorkflows)
+            throws DataNotFoundException;
+
+    /**
      * The slugs of the given ones whose project the context holds at least the required permission
      * on; projects that do not exist are left out.
      */
