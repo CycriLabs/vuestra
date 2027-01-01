@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.mcp.core.projects.control;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -12,9 +13,12 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import lombok.RequiredArgsConstructor;
 
+import com.cycrilabs.vuestra.acl.ext.dto.PrincipalDTO;
+import com.cycrilabs.vuestra.acl.ext.entity.PrincipalType;
 import com.cycrilabs.vuestra.mcp.core.infrastructure.Names;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.access.boundary.PrincipalsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.boundary.PersonsQueryService;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
@@ -32,33 +36,51 @@ public class PersonLookups {
      */
     public static final String ME = "me";
     /**
-     * Persons can only be read by ID or page by page, so names are matched within this many.
+     * Maximum number of persons read whose name contains the searched one.
      */
     private static final int MAX_PERSONS = 1000;
 
     private final PersonsQueryService personsQueryService;
+    private final PrincipalsQueryService principalsQueryService;
     private final AuthenticatedUser authenticatedUser;
 
     /**
-     * Finds the person with the given email or name, or the calling user for {@value #ME}.
+     * Finds the person with the given email or name, or the calling user for {@value #ME}. An email
+     * has to match completely.
      *
      * @return the ID of the person
      */
     public String resolve(final String name) {
-        if (ME.equalsIgnoreCase(name.strip())) {
+        final String wanted = name.strip();
+        if (ME.equalsIgnoreCase(wanted)) {
             if (authenticatedUser.getPersonId() == null) {
                 throw new ToolCallException("The person of the calling user is unknown.");
             }
             return authenticatedUser.getPersonId();
         }
-        final List<PersonDTO> persons = personsQueryService.read(
-                PersonsRequestDTO.builder().top(MAX_PERSONS).build()).getData();
-        return persons.stream()
-                .filter(person -> name.strip().equalsIgnoreCase(person.getEmail()))
-                .findFirst()
-                .orElseGet(() -> Names.resolve("assignee", name, persons, PersonLookups::nameOf))
-                .getId()
-                .toString();
+        return findByEmail(wanted).orElseGet(() -> findByName(wanted)).toString();
+    }
+
+    private Optional<UUID> findByEmail(final String email) {
+        if (!email.contains("@")) {
+            return Optional.empty();
+        }
+        return principalsQueryService.search(email).getData().stream()
+                .filter(principal -> principal.getType() == PrincipalType.PERSON)
+                .filter(principal -> email.equalsIgnoreCase(principal.getEmail()))
+                .map(PrincipalDTO::getId)
+                .findFirst();
+    }
+
+    private UUID findByName(final String name) {
+        final List<PersonSummaryDTO> persons = personsQueryService.read(
+                PersonsRequestDTO.builder().search(name).top(MAX_PERSONS).build()).getData();
+        if (persons.isEmpty()) {
+            throw new ToolCallException(String.format(
+                    "Unknown assignee '%s'. Pass the name or the complete email of a person.",
+                    name));
+        }
+        return Names.resolve("assignee", name, persons, PersonLookups::nameOf).id();
     }
 
     /**
@@ -78,10 +100,10 @@ public class PersonLookups {
         }
     }
 
-    private static String nameOf(final PersonDTO person) {
-        final String name = Stream.of(person.getFirstName(), person.getLastName())
+    private static String nameOf(final PersonSummaryDTO person) {
+        final String name = Stream.of(person.firstName(), person.lastName())
                 .filter(part -> part != null && !part.isBlank())
                 .collect(Collectors.joining(" "));
-        return name.isEmpty() ? person.getEmail() : name;
+        return name.isEmpty() ? person.id().toString() : name;
     }
 }

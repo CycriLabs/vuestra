@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
 import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.boundary.ProjectsQueryService;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.IssueRelationshipsQueryResource;
@@ -29,7 +30,6 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.bo
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.projects.boundary.WorkflowsQueryResource;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
 import com.cycrilabs.vuestra.orchestrator.web.infrastructure.ContentDispositions;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.projects.client.rest.projects.entity.ProjectsRequestParamDTO;
@@ -71,7 +71,7 @@ public class ProjectsQueryResourceImpl implements ProjectsQueryResource {
     }
 
     @Override
-    public ListDTO<PersonDTO> getProjectAssignees(final String slug,
+    public ListDTO<PersonSummaryDTO> getProjectAssignees(final String slug,
             final ListRequestParamDTO requestParams) {
         try {
             return service.getProjectAssignees(slug,

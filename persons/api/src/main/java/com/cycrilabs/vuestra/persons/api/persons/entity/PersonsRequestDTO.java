@@ -19,4 +19,12 @@ import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 public class PersonsRequestDTO extends PageRequestDTO {
     @QueryParam("id")
     private Set<UUID> personsIds;
+    /**
+     * Only persons whose first name, last name or full name contains the text, ignoring case.
+     */
+    private String search;
+    /**
+     * Only persons of this type. If {@code null}, persons of all types are returned.
+     */
+    private PersonType personType;
 }

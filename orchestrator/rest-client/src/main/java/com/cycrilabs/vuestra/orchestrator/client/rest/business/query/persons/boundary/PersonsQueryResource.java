@@ -12,7 +12,7 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.persons.client.rest.persons.entity.PersonsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -21,8 +21,12 @@ import com.cycrilabs.vuestra.service.api.common.ListDTO;
 public interface PersonsQueryResource {
     @GET
     @Path("{id}")
-    PersonDTO read(@PathParam("id") final @NotNull UUID id);
+    PersonSummaryDTO read(@PathParam("id") final @NotNull UUID id);
 
+    /**
+     * List persons, ordered by last and first name. {@code $sort} accepts {@code firstName} and
+     * {@code lastName}; any other field answers 400.
+     */
     @GET
-    ListDTO<PersonDTO> read(@BeanParam @Valid final PersonsRequestParamDTO requestParams);
+    ListDTO<PersonSummaryDTO> read(@BeanParam @Valid final PersonsRequestParamDTO requestParams);
 }

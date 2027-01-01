@@ -3,6 +3,7 @@ package com.cycrilabs.vuestra.persons.core.persons.control;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.RequestScoped;
@@ -80,6 +81,14 @@ public class PersonsServiceImpl implements PersonsService {
                         .map(mapper::toDTO)
                         .toList())
                 .orElse(List.of());
+    }
+
+    @Override
+    public Set<UUID> readColleagueIds(final Set<UUID> personIds) {
+        return organizationAccess.currentPersonId()
+                .map(personId -> employmentsRepository.findColleagueIds(personId, personIds,
+                        LocalDate.now()))
+                .orElse(Set.of());
     }
 
     @Override

@@ -6,8 +6,8 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
+import com.cycrilabs.vuestra.orchestrator.api.business.query.persons.entity.PersonSummaryDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.projects.entity.ProjectAttachmentDTO;
-import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectDTO;
 import com.cycrilabs.vuestra.projects.api.projects.entity.ProjectsRequestDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
@@ -19,7 +19,14 @@ public interface ProjectsQueryService {
 
     ProjectDTO read(final String slug) throws DataNotFoundException;
 
-    ListDTO<PersonDTO> getProjectAssignees(final String slug,
+    /**
+     * The persons assigned to issues of a project, ordered by last and first name unless the
+     * request sorts otherwise.
+     *
+     * @throws jakarta.ws.rs.BadRequestException
+     *         if the request sorts by another field than {@code firstName} or {@code lastName}
+     */
+    ListDTO<PersonSummaryDTO> getProjectAssignees(final String slug,
             @Valid final PageRequestDTO requestParams) throws DataNotFoundException;
 
     /**
