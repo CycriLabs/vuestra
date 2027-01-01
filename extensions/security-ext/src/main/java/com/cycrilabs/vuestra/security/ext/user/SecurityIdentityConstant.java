@@ -7,4 +7,8 @@ import lombok.NoArgsConstructor;
 public class SecurityIdentityConstant {
     public static final String PERSON_ID = "vuestra.personId";
     public static final String PERSON = "vuestra.person";
+    /**
+     * What the token of the identity is limited to; absent if it is not limited.
+     */
+    public static final String LIMITED_TO = "vuestra.limitedTo";
 }

@@ -20,4 +20,9 @@ public class ProfilePermissionsDTO {
      * Permission keys, sorted.
      */
     private List<String> permissions = new ArrayList<>();
+    /**
+     * What the token of the request is limited to, e.g. {@code agent-session-upload}. Left out if
+     * the token is not limited.
+     */
+    private String limitedTo;
 }
