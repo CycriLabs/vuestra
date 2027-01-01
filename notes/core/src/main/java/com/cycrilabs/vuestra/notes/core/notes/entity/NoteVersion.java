@@ -16,7 +16,7 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionKind;
 
 /**
- * Snapshot of the name, content and body of a note.
+ * Snapshot of the name, content, body and search text of a note.
  */
 @Getter
 @Setter
@@ -35,4 +35,9 @@ public class NoteVersion extends BaseEntity {
     private String content;
     @Column(columnDefinition = "text")
     private String body;
+    /**
+     * Search text of the note. {@code null} for versions that were created before it was stored.
+     */
+    @Column(columnDefinition = "text")
+    private String plainText;
 }

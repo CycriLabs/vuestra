@@ -232,7 +232,9 @@ public class NotesServiceImpl implements NotesService {
         entity.setName(version.getName());
         entity.setContent(version.getContent());
         entity.setBody(version.getBody());
-        entity.setPlainText(NotePlainText.fromHtml(version.getContent()));
+        entity.setPlainText(version.getPlainText() != null
+                            ? version.getPlainText()
+                            : NotePlainText.fromHtml(version.getContent()));
         updateLinks(entity);
         return mapper.toDTO(entity);
     }
@@ -261,6 +263,7 @@ public class NotesServiceImpl implements NotesService {
         version.setName(entity.getName());
         version.setContent(entity.getContent());
         version.setBody(entity.getBody());
+        version.setPlainText(entity.getPlainText());
         repository.persist(version);
         if (kind == NoteVersionKind.AUTO) {
             // make sure the new version is taken into account
