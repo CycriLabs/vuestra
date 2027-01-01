@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.notes.api.notebooks.boundary.NotebooksService;
 import com.cycrilabs.vuestra.notes.api.notebooks.entity.CreateNotebookDTO;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
@@ -20,6 +21,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskCreateNotebook extends ServiceTask {
     private final NotebooksService notebooksService;
+    private final AuthenticatedUser authenticatedUser;
 
     @Override
     protected void execute() throws DataNotFoundException {
@@ -32,6 +34,10 @@ public class TaskCreateNotebook extends ServiceTask {
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
+            }
+            // a notebook belongs to its creator
+            if (authenticatedUser.getCreator() == null) {
+                throw new ProcessValidationError("No person is connected to the login.");
             }
 
             if (payload.getParentId() != null) {

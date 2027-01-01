@@ -34,7 +34,11 @@ public class NotebooksServiceImpl implements NotebooksService {
 
     @Override
     public ListDTO<NotebookDTO> readAll() {
-        final List<Notebook> notebooks = repository.findAll(authenticatedUser.getCreator());
+        final String user = authenticatedUser.getCreator();
+        if (user == null) {
+            return new ListDTO<>(List.of(), 0L);
+        }
+        final List<Notebook> notebooks = repository.findAll(user);
         final Map<UUID, Long> noteCounts = notesRepository.countByNotebook(
                 notebooks.stream()
                         .map(Notebook::getId)

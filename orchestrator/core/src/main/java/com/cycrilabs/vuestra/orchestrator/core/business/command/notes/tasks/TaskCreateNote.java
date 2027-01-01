@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.CreateNoteDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteDTO;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
+import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 
 @RequiredArgsConstructor
@@ -19,6 +20,7 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDetailDTO;
 @Dependent
 public class TaskCreateNote extends ServiceTask {
     private final NotesService notesService;
+    private final AuthenticatedUser authenticatedUser;
 
     @Override
     protected void execute() {
@@ -30,6 +32,10 @@ public class TaskCreateNote extends ServiceTask {
                     beanValidationService.validate(payload);
             if (!validationResult.isEmpty()) {
                 throw new ProcessValidationError(validationResult);
+            }
+            // a standalone note belongs to its creator
+            if (payload.getBusinessModule() == null && authenticatedUser.getCreator() == null) {
+                throw new ProcessValidationError("No person is connected to the login.");
             }
         }
 

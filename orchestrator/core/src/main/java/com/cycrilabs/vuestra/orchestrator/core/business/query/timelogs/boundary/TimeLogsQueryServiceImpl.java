@@ -8,6 +8,7 @@ import jakarta.enterprise.context.RequestScoped;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.orchestrator.api.business.query.timelogs.boundary.TimeLogsQueryService;
+import com.cycrilabs.vuestra.orchestrator.core.business.query.timelogs.control.TimeLogUser;
 import com.cycrilabs.vuestra.security.ext.user.AuthenticatedUser;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 import com.cycrilabs.vuestra.timelogs.api.logs.boundary.TimeLogService;
@@ -32,23 +33,11 @@ public class TimeLogsQueryServiceImpl implements TimeLogsQueryService {
 
     @Override
     public ListDTO<TimeLogDTO> getMyTimeLogs(final TimeLogRequestDTO queryParams) {
-        final String userId = getUserId();
+        final String userId = TimeLogUser.getId(authenticatedUser);
         if (userId == null) {
             return new ListDTO<>(List.of(), Long.valueOf(0));
         }
         queryParams.setUserId(userId);
         return service.getTimeLogs(queryParams);
-    }
-
-    /**
-     * Get the ID new time logs of the current user are stored with: the person ID, or the
-     * preferred username if there is no person (see the process creator variable).
-     *
-     * @return the user ID, or {@code null} without an authenticated user
-     */
-    private String getUserId() {
-        return authenticatedUser.getPersonId() != null
-               ? authenticatedUser.getPersonId()
-               : authenticatedUser.getPreferredUsername();
     }
 }

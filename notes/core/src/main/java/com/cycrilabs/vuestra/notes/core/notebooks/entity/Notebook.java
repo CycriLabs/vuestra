@@ -21,7 +21,7 @@ import com.cycrilabs.vuestra.jpa.ext.entity.BaseEntity;
 @Table(name = "notebooks")
 @NamedQuery(name = Notebook.FIND_ALL, query = """
         SELECT n FROM Notebook n
-        WHERE :user IS NULL OR n.creator IS NULL OR n.creator = :user
+        WHERE n.creator = :user
         ORDER BY n.orderIndex, n.name, n.id""")
 @NamedQuery(name = Notebook.MOVE_CHILDREN, query = """
         UPDATE Notebook n SET n.parentId = :newParentId WHERE n.parentId = :parentId""")

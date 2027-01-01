@@ -38,7 +38,7 @@ public class NotebooksRepository {
      * Finds a notebook visible to the given user. Notebooks are private to their creator.
      *
      * @param id the ID of the notebook
-     * @param user the current user, {@code null} disables the ownership check
+     * @param user the current user, {@code null} sees no notebook
      * @return the notebook
      * @throws DataNotFoundException if the notebook does not exist or belongs to another user
      */
@@ -54,8 +54,6 @@ public class NotebooksRepository {
 
     /**
      * Finds all notebooks of the given user ordered by order index and name.
-     *
-     * @param user the current user, {@code null} disables the ownership check
      */
     public List<Notebook> findAll(final String user) {
         return entityManager.createNamedQuery(Notebook.FIND_ALL, Notebook.class)
@@ -73,7 +71,7 @@ public class NotebooksRepository {
                 .executeUpdate();
     }
 
-    private boolean isVisible(final Notebook entity, final String user) {
-        return user == null || entity.getCreator() == null || user.equals(entity.getCreator());
+    static boolean isVisible(final Notebook entity, final String user) {
+        return user != null && user.equals(entity.getCreator());
     }
 }

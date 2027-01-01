@@ -34,6 +34,7 @@ import com.cycrilabs.vuestra.notes.api.notes.entity.NoteStatus;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NoteVersionKind;
 import com.cycrilabs.vuestra.notes.api.notes.entity.NotesFilterRequestDTO;
 import com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO;
+import com.cycrilabs.vuestra.notes.core.notes.control.NoteVisibility;
 import com.cycrilabs.vuestra.notes.core.notes.control.TagNormalizer;
 import com.cycrilabs.vuestra.notes.core.notes.entity.Note;
 import com.cycrilabs.vuestra.notes.core.notes.entity.NoteVersion;
@@ -88,7 +89,7 @@ public class NotesRepository {
     /**
      * Finds the notes that are visible to the given user and not deleted.
      *
-     * @param user the current user, {@code null} only sees shared notes
+     * @param user the current user, {@code null} only sees notes on business entities
      */
     public Stream<Note> findAll(final String user, final Integer top, final Integer skip) {
         final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
@@ -166,7 +167,7 @@ public class NotesRepository {
      *
      * @param filter the filter including paging and sorting
      * @param searchWords the lower-cased search words
-     * @param user the current user, {@code null} disables the ownership check
+     * @param user the current user, {@code null} only sees notes on business entities
      * @param now the current time used to exclude expired notes
      * @return the matching notes
      */
@@ -219,10 +220,7 @@ public class NotesRepository {
         predicates.add(cb.equal(links, target));
         predicates.add(cb.notEqual(root.get(Note_.STATUS), NoteStatus.DELETED));
         predicates.add(createNotExpiredPredicate(cb, root, now));
-        final Predicate visible = createVisiblePredicate(cb, root, user);
-        if (visible != null) {
-            predicates.add(visible);
-        }
+        predicates.add(createVisiblePredicate(cb, root, user));
         cq.select(root)
                 .distinct(true)
                 .where(predicates.toArray(Predicate[]::new))
@@ -231,13 +229,15 @@ public class NotesRepository {
     }
 
     /**
-     * Finds the notes visited by the given user, most recently visited first.
+     * Finds the notes visited by the given user that are visible to the user, most recently
+     * visited first.
      */
     public List<Note> findRecent(final String user, final Instant now, final int top,
             final int skip) {
         final TypedQuery<Note> query = entityManager.createQuery("""
                 SELECT n FROM NoteVisit v, Note n
                 WHERE n.id = v.noteId AND v.creator = :user AND n.status <> :deleted
+                  AND (n.businessModule IS NOT NULL OR n.creator = :user)
                   AND (n.status <> :active OR n.expiresAt IS NULL OR n.expiresAt >= :now)
                 ORDER BY v.visited DESC, n.id
                 """, Note.class)
@@ -256,6 +256,7 @@ public class NotesRepository {
         return entityManager.createQuery("""
                         SELECT COUNT(n) FROM NoteVisit v, Note n
                         WHERE n.id = v.noteId AND v.creator = :user AND n.status <> :deleted
+                          AND (n.businessModule IS NOT NULL OR n.creator = :user)
                           AND (n.status <> :active OR n.expiresAt IS NULL OR n.expiresAt >= :now)
                         """, Long.class)
                 .setParameter("user", user)
@@ -271,24 +272,19 @@ public class NotesRepository {
      * @return the tags, most used first, then by name
      */
     public List<TagDTO> findTags(final String user, final Instant now) {
-        final String ownership = user == null
-                                 ? ""
-                                 : " AND (n.creator IS NULL OR n.creator = :user)";
-        final TypedQuery<TagDTO> query = entityManager.createQuery("""
+        return entityManager.createQuery("""
                 SELECT new com.cycrilabs.vuestra.notes.api.notes.entity.TagDTO(t, COUNT(n))
                 FROM Note n JOIN n.tags t
                 WHERE n.status = :active AND n.businessModule IS NULL
+                  AND n.creator = :user
                   AND (n.expiresAt IS NULL OR n.expiresAt >= :now)
-                """ + ownership + """
-                 GROUP BY t
-                 ORDER BY COUNT(n) DESC, t ASC
+                GROUP BY t
+                ORDER BY COUNT(n) DESC, t ASC
                 """, TagDTO.class)
                 .setParameter("active", NoteStatus.ACTIVE)
-                .setParameter("now", now);
-        if (user != null) {
-            query.setParameter("user", user);
-        }
-        return query.getResultList();
+                .setParameter("user", user)
+                .setParameter("now", now)
+                .getResultList();
     }
 
     /**
@@ -420,10 +416,7 @@ public class NotesRepository {
             final String user) {
         final List<Predicate> predicates = new ArrayList<>();
         predicates.add(cb.notEqual(root.get(Note_.STATUS), NoteStatus.DELETED));
-        predicates.add(user == null
-                       ? cb.or(cb.isNotNull(root.get(Note_.BUSINESS_MODULE)),
-                               cb.isNull(root.get(Note_.CREATOR)))
-                       : createVisiblePredicate(cb, root, user));
+        predicates.add(createVisiblePredicate(cb, root, user));
         return predicates;
     }
 
@@ -457,10 +450,7 @@ public class NotesRepository {
         if (!Boolean.FALSE.equals(filter.getStandalone())) {
             predicates.add(cb.isNull(root.get(Note_.BUSINESS_MODULE)));
         }
-        final Predicate visible = createVisiblePredicate(cb, root, user);
-        if (visible != null) {
-            predicates.add(visible);
-        }
+        predicates.add(createVisiblePredicate(cb, root, user));
 
         if (Boolean.TRUE.equals(filter.getInbox())) {
             predicates.add(cb.isNull(root.get(Note_.NOTEBOOK_ID)));
@@ -512,19 +502,14 @@ public class NotesRepository {
     }
 
     /**
-     * Standalone notes are private to their creator; notes attached to a business entity are
-     * visible to everyone.
-     *
-     * @return the predicate or {@code null} if no user is known
+     * The query counterpart of {@link NoteVisibility#isVisible}.
      */
     private Predicate createVisiblePredicate(final CriteriaBuilder cb, final Root<Note> root,
             final String user) {
-        if (user == null) {
-            return null;
-        }
-        return cb.or(cb.isNotNull(root.get(Note_.BUSINESS_MODULE)),
-                cb.isNull(root.get(Note_.CREATOR)),
-                cb.equal(root.get(Note_.CREATOR), user));
+        final Predicate onBusinessEntity = cb.isNotNull(root.get(Note_.BUSINESS_MODULE));
+        return user == null
+               ? onBusinessEntity
+               : cb.or(onBusinessEntity, cb.equal(root.get(Note_.CREATOR), user));
     }
 
     private List<Order> createSummaryOrder(final CriteriaBuilder cb, final Root<Note> root,
