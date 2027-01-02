@@ -22,6 +22,13 @@ import com.cycrilabs.vuestra.service.api.common.PageRequestDTO;
 @NoArgsConstructor
 public class AgentSessionsRequestDTO extends PageRequestDTO {
     /**
+     * The sort field for the sum of all token numbers, which is no attribute of a session. A
+     * missing number counts as 0; sessions without any number come last in descending and first in
+     * ascending order.
+     */
+    public static final String SORT_TOTAL_TOKENS = "totalTokens";
+
+    /**
      * Text contained in the title or the handoff summary, case ignored.
      */
     private String search;

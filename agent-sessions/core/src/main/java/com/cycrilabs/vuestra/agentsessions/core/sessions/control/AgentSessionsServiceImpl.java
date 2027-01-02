@@ -17,6 +17,8 @@ import com.cycrilabs.vuestra.acl.ext.entity.Principal;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.boundary.AgentSessionsService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionReferencesDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
@@ -32,6 +34,8 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
         InvalidAgentSessionException.class })
 @RequestScoped
 public class AgentSessionsServiceImpl implements AgentSessionsService {
+    private static final int TOP_SESSIONS = 10;
+
     private final AgentSessionsRepository repository;
     private final AgentSessionMapper mapper;
 
@@ -67,6 +71,16 @@ public class AgentSessionsServiceImpl implements AgentSessionsService {
                         .map(session -> toDTO(session, context))
                         .toList();
         return new ListDTO<>(sessions, repository.countByFilter(requestParams, link, context));
+    }
+
+    @Override
+    public AgentSessionStatisticsDTO readStatistics(
+            final AgentSessionStatisticsRequestDTO request, final AccessContext context) {
+        final StatisticsPeriod period = AgentSessionValidator.statisticsPeriod(request);
+        final LinkTarget link = AgentSessionValidator.linkFilter(request).orElse(null);
+        return AgentSessionStatistics.of(period,
+                repository.findTokensByFilter(request, link, context),
+                repository.findTopByTokens(request, link, context, TOP_SESSIONS));
     }
 
     @Override

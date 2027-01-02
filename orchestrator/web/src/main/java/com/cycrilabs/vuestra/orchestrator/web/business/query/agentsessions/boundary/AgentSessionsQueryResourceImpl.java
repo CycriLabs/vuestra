@@ -13,9 +13,11 @@ import lombok.RequiredArgsConstructor;
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.agentsessions.boundary.AgentSessionsQueryService;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.boundary.AgentSessionsQueryResource;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionStatisticsRequestParamDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamMapper;
 import com.cycrilabs.vuestra.orchestrator.web.business.command.access.boundary.AccessErrors;
@@ -33,6 +35,17 @@ public class AgentSessionsQueryResourceImpl implements AgentSessionsQueryResourc
     public ListDTO<AgentSessionDTO> read(final AgentSessionsRequestParamDTO requestParams) {
         try {
             return service.read(AgentSessionsRequestParamMapper.toRequest(requestParams));
+        } catch (final InvalidAgentSessionException e) {
+            throw AgentSessionErrors.badRequest(e);
+        }
+    }
+
+    @Override
+    public AgentSessionStatisticsDTO readStatistics(
+            final AgentSessionStatisticsRequestParamDTO requestParams) {
+        try {
+            return service.readStatistics(
+                    AgentSessionsRequestParamMapper.toRequest(requestParams));
         } catch (final InvalidAgentSessionException e) {
             throw AgentSessionErrors.badRequest(e);
         }

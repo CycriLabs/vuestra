@@ -18,4 +18,11 @@ public class TokenUsage {
     private Long cacheRead;
     @Column(name = "cache_write_tokens")
     private Long cacheWrite;
+
+    /**
+     * Whether any of the numbers is known; 0 is a number.
+     */
+    public boolean hasNumber() {
+        return input != null || output != null || cacheRead != null || cacheWrite != null;
+    }
 }

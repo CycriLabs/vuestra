@@ -7,6 +7,8 @@ import jakarta.validation.constraints.NotNull;
 import com.cycrilabs.vuestra.acl.ext.context.AccessContext;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionReferencesDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.InvalidAgentSessionException;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.StoreAgentSessionDTO;
@@ -63,6 +65,18 @@ public interface AgentSessionsService {
      */
     @NotNull
     ListDTO<AgentSessionDTO> read(@NotNull AgentSessionsRequestDTO requestParams,
+            @NotNull AccessContext context);
+
+    /**
+     * Summarize the sessions that {@link #read(AgentSessionsRequestDTO, AccessContext)} finds with
+     * the same filters.
+     *
+     * @throws InvalidAgentSessionException
+     *         if the period is missing, empty or too long, or the time zone, the interval or the
+     *         link filter is invalid
+     */
+    @NotNull
+    AgentSessionStatisticsDTO readStatistics(@NotNull AgentSessionStatisticsRequestDTO request,
             @NotNull AccessContext context);
 
     /**

@@ -15,6 +15,8 @@ import jakarta.ws.rs.core.Response;
 import com.cycrilabs.vuestra.acl.ext.dto.AccessDTO;
 import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsDTO;
+import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionStatisticsRequestParamDTO;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.query.agentsessions.entity.AgentSessionsRequestParamDTO;
 import com.cycrilabs.vuestra.service.api.common.ListDTO;
 
@@ -30,6 +32,17 @@ public interface AgentSessionsQueryResource {
     @GET
     ListDTO<AgentSessionDTO> read(
             @BeanParam @Valid final AgentSessionsRequestParamDTO requestParams);
+
+    /**
+     * Totals of the sessions that the list returns with the same filters; see
+     * {@link AgentSessionStatisticsRequestParamDTO} for the parameters. 400 if the period is
+     * missing, empty or longer than 366 days, or if the interval, the time zone or the link is
+     * invalid.
+     */
+    @GET
+    @Path("statistics")
+    AgentSessionStatisticsDTO readStatistics(
+            @BeanParam @Valid final AgentSessionStatisticsRequestParamDTO requestParams);
 
     /**
      * Read a session, with the same references left out as in the list. Unlike the list, it has the
