@@ -14,6 +14,8 @@ import com.cycrilabs.vuestra.agentsessions.api.files.boundary.AgentSessionFilesS
 import com.cycrilabs.vuestra.agentsessions.api.files.entity.AgentSessionFileDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.boundary.AgentSessionsService;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsDTO;
+import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionStatisticsRequestDTO;
 import com.cycrilabs.vuestra.agentsessions.api.sessions.entity.AgentSessionsRequestDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.query.agentsessions.boundary.AgentSessionsQueryService;
 import com.cycrilabs.vuestra.orchestrator.core.business.query.agentsessions.control.AgentSessionAccess;
@@ -34,11 +36,22 @@ public class AgentSessionsQueryServiceImpl implements AgentSessionsQueryService 
 
     @Override
     public ListDTO<AgentSessionDTO> read(final AgentSessionsRequestDTO requestParams) {
-        requestParams.setLinkedIssueReadable(
-                requestParams.linkedIssueId().filter(references::isReadable).isPresent());
+        checkLinkedIssue(requestParams);
         final ListDTO<AgentSessionDTO> sessions = service.read(requestParams, access.context());
         references.hideUnreadable(sessions.getData());
         return sessions;
+    }
+
+    @Override
+    public AgentSessionStatisticsDTO readStatistics(
+            final AgentSessionStatisticsRequestDTO request) {
+        checkLinkedIssue(request);
+        return service.readStatistics(request, access.context());
+    }
+
+    private void checkLinkedIssue(final AgentSessionsRequestDTO request) {
+        request.setLinkedIssueReadable(
+                request.linkedIssueId().filter(references::isReadable).isPresent());
     }
 
     @Override

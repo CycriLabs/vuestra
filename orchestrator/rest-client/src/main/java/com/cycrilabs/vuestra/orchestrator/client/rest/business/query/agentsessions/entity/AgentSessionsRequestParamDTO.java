@@ -19,9 +19,11 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamDTO;
  * Query parameters of the agent sessions; all given filters must match. The times are ISO 8601
  * instants, e.g. {@code 2026-11-12T00:00:00Z}. Sortable with {@code $sort} by {@code title},
  * {@code tool}, {@code agentRole}, {@code repository}, {@code branch}, {@code model},
- * {@code status}, {@code startTime}, {@code endTime}, {@code created} and {@code updated}; without
- * a sort, the sessions started last come first. Sessions without a value in the sort field come last
- * in ascending and first in descending order.
+ * {@code status}, {@code startTime}, {@code endTime}, {@code created}, {@code updated} and
+ * {@code totalTokens}; without a sort, the sessions started last come first. Sessions without a
+ * value in the sort field come last in ascending and first in descending order. With
+ * {@code totalTokens}, the sum of the four token numbers, it is the other way round: sessions
+ * without any number come first in ascending and last in descending order.
  */
 @Getter
 @Setter

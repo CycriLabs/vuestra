@@ -1,5 +1,6 @@
 package com.cycrilabs.vuestra.agentsessions.core.sessions.boundary;
 
+import java.math.BigDecimal;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,6 +19,7 @@ import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CommonAbstractCriteria;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
@@ -37,6 +39,9 @@ import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSessionLink_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.AgentSession_;
 import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.LinkTarget;
+import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.SessionTokens;
+import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.TokenUsage;
+import com.cycrilabs.vuestra.agentsessions.core.sessions.entity.TokenUsage_;
 import com.cycrilabs.vuestra.jpa.ext.control.LikePatterns;
 import com.cycrilabs.vuestra.service.api.common.SortOrder;
 import com.cycrilabs.vuestra.service.api.common.SortRequestDTO;
@@ -201,6 +206,43 @@ public class AgentSessionsRepository {
         return entityManager.createQuery(cq).getSingleResult();
     }
 
+    /**
+     * Find what statistics need of the sessions matching the filter that the context may read,
+     * without loading the sessions themselves. Paging and sort of the filter have no effect.
+     */
+    public List<SessionTokens> findTokensByFilter(final AgentSessionsRequestDTO filter,
+            final LinkTarget link, final AccessContext context) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<SessionTokens> cq = cb.createQuery(SessionTokens.class);
+        final Root<AgentSession> root = cq.from(AgentSession.class);
+        cq.select(cb.construct(SessionTokens.class,
+                        root.get(AgentSession_.startTime),
+                        root.get(AgentSession_.agentRole),
+                        root.get(AgentSession_.repository),
+                        root.get(AgentSession_.model),
+                        root.get(AgentSession_.tokenUsage)))
+                .where(createPredicates(cb, cq, root, filter, link, context));
+        return entityManager.createQuery(cq).getResultList();
+    }
+
+    /**
+     * Find the sessions with the most tokens among those matching the filter that the context may
+     * read, then the latest start; sessions without any token number are left out.
+     */
+    public List<AgentSession> findTopByTokens(final AgentSessionsRequestDTO filter,
+            final LinkTarget link, final AccessContext context, final int limit) {
+        final CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        final CriteriaQuery<AgentSession> cq = cb.createQuery(AgentSession.class);
+        final Root<AgentSession> root = cq.from(AgentSession.class);
+        cq.select(root)
+                .where(cb.and(createPredicates(cb, cq, root, filter, link, context)),
+                        cb.not(hasNoTokens(cb, root)))
+                .orderBy(cb.desc(totalTokens(cb, root)),
+                        cb.desc(root.get(AgentSession_.startTime)),
+                        cb.asc(root.get(AgentSession_.id)));
+        return entityManager.createQuery(cq).setMaxResults(limit).getResultList();
+    }
+
     private static Predicate[] createPredicates(final CriteriaBuilder cb,
             final CommonAbstractCriteria query, final Root<AgentSession> root,
             final AgentSessionsRequestDTO filter, final LinkTarget link,
@@ -301,15 +343,44 @@ public class AgentSessionsRepository {
         final List<Order> orders = new ArrayList<>();
         if (isNotEmpty(filter.getSort())) {
             for (final SortRequestDTO sort : filter.getSort()) {
-                orders.add(sort.getOrder() == SortOrder.DESC
-                           ? cb.desc(root.get(sort.getField()))
-                           : cb.asc(root.get(sort.getField())));
+                final Expression<?> value =
+                        AgentSessionsRequestDTO.SORT_TOTAL_TOKENS.equals(sort.getField())
+                        ? totalTokens(cb, root)
+                        : root.get(sort.getField());
+                orders.add(sort.getOrder() == SortOrder.DESC ? cb.desc(value) : cb.asc(value));
             }
         } else {
             orders.add(cb.desc(root.get(AgentSession_.startTime)));
         }
         orders.add(cb.asc(root.get(AgentSession_.id)));
         return orders;
+    }
+
+    /**
+     * The sum of the token numbers, a missing one as 0. Sessions without any number get -1, so that
+     * they are also behind those that used 0 tokens.
+     */
+    private static Expression<BigDecimal> totalTokens(final CriteriaBuilder cb,
+            final Root<AgentSession> root) {
+        final Expression<BigDecimal> sum = tokenNumbers(root).stream()
+                // the sum can exceed a BIGINT, which would fail the query
+                .map(number -> cb.toBigDecimal(cb.coalesce(number, Long.valueOf(0))))
+                .reduce(cb::sum)
+                .orElseThrow();
+        return cb.<BigDecimal> selectCase()
+                .when(hasNoTokens(cb, root), BigDecimal.ONE.negate())
+                .otherwise(sum);
+    }
+
+    private static Predicate hasNoTokens(final CriteriaBuilder cb,
+            final Root<AgentSession> root) {
+        return cb.and(tokenNumbers(root).stream().map(cb::isNull).toArray(Predicate[]::new));
+    }
+
+    private static List<Path<Long>> tokenNumbers(final Root<AgentSession> root) {
+        final Path<TokenUsage> usage = root.get(AgentSession_.tokenUsage);
+        return List.of(usage.get(TokenUsage_.input), usage.get(TokenUsage_.output),
+                usage.get(TokenUsage_.cacheRead), usage.get(TokenUsage_.cacheWrite));
     }
 
     /**
