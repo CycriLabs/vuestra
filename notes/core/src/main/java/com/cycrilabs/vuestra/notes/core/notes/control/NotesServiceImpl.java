@@ -164,8 +164,11 @@ public class NotesServiceImpl implements NotesService {
 
     @Override
     public ListDTO<TagDTO> readTags() {
-        final List<TagDTO> tags =
-                repository.findTags(authenticatedUser.getCreator(), Instant.now());
+        final String user = authenticatedUser.getCreator();
+        if (user == null) {
+            return new ListDTO<>(List.of(), 0L);
+        }
+        final List<TagDTO> tags = repository.findTags(user, Instant.now());
         return new ListDTO<>(tags, Long.valueOf(tags.size()));
     }
 
@@ -238,14 +241,12 @@ public class NotesServiceImpl implements NotesService {
     }
 
     /**
-     * Finds a note that is visible to the current user. Standalone notes are private to their
-     * creator; notes of other users are reported as not found.
+     * Finds a note that is visible to the current user, see {@link NoteVisibility}. Other notes
+     * are reported as not found.
      */
     private Note findVisible(final UUID id) throws DataNotFoundException {
         final Note entity = repository.findById(id);
-        final String user = authenticatedUser.getCreator();
-        if (entity.getBusinessModule() == null && entity.getCreator() != null && user != null
-                && !user.equals(entity.getCreator())) {
+        if (!NoteVisibility.isVisible(entity, authenticatedUser.getCreator())) {
             throw new DataNotFoundException(
                     MessageFormat.format("No note with given ID \"{0}\" found", id));
         }

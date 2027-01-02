@@ -41,6 +41,16 @@ class PrincipalSearchTest {
     }
 
     @Test
+    void findsThePersonIfAnOrganizationHasTheSameEmail() {
+        final OrganizationDTO organization = organization("Umbrella");
+        organization.setEmail("sam@example.com");
+
+        assertThat(PrincipalSearch.combine("sam@example.com", List.of(organization), List.of(),
+                Optional.of(STRANGER)))
+                .extracting(PrincipalDTO::getName).containsExactly("Sam");
+    }
+
+    @Test
     void colleaguesFoundByEmailAreOfferedOnce() {
         assertThat(PrincipalSearch.combine("carol@example.com", List.of(), List.of(COLLEAGUE),
                 Optional.of(COLLEAGUE)))

@@ -12,6 +12,7 @@ import com.cycrilabs.vuestra.jax.rs.ext.list.ListRequestParamMapper;
 import com.cycrilabs.vuestra.jax.rs.ext.params.ExecutionParamDTO;
 import com.cycrilabs.vuestra.persons.api.persons.boundary.PersonsService;
 import com.cycrilabs.vuestra.persons.api.persons.entity.CreatePersonDTO;
+import com.cycrilabs.vuestra.persons.api.persons.entity.InvalidPersonException;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO;
 import com.cycrilabs.vuestra.persons.api.persons.entity.PersonsRequestDTO;
 import com.cycrilabs.vuestra.persons.client.rest.persons.boundary.PersonsResource;
@@ -29,7 +30,7 @@ public class PersonsResourceImpl implements PersonsResource {
     public PersonDTO create(final CreatePersonDTO dto, final ExecutionParamDTO executionParams) {
         try {
             return personsController.create(dto);
-        } catch (final DuplicateEntityKeyException e) {
+        } catch (final DuplicateEntityKeyException | InvalidPersonException e) {
             throw new BadRequestException(e);
         }
     }

@@ -39,8 +39,6 @@ public class AuthenticatedUserInitializer {
                 .containsKey(SecurityIdentityConstant.PERSON_ID)) {
             return false;
         }
-        // In case we are within e.g. api-composition service, we may have more user info
-        // available in the SecurityIdentity because of prior user augmentation.
         final Map<String, Object> attributes = identity.getAttributes();
         authenticatedUser.setPersonId(
                 attributes.get(SecurityIdentityConstant.PERSON_ID).toString());

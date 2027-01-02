@@ -19,9 +19,7 @@ public class AuthenticatedUser {
      */
     private String preferredUsername;
     /**
-     * The ID of the person that created the original request. Typically, this is the same person
-     * ID as the authenticated user, but in some cases (e.g. service accounts acting on behalf of
-     * users) it may differ.
+     * ID of the person of the login, taken from the security identity.
      */
     private String personId;
     private Map<String, Object> personData;

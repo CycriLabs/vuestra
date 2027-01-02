@@ -13,6 +13,14 @@ import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 import com.cycrilabs.vuestra.service.api.exception.DuplicateEntityKeyException;
 
 public interface PersonsService {
+    /**
+     * Create a natural person, e.g. to prepare it before its first login.
+     *
+     * @throws com.cycrilabs.vuestra.persons.api.persons.entity.InvalidPersonException
+     *         if the person is not a natural person
+     * @throws DuplicateEntityKeyException
+     *         if the email is already used
+     */
     PersonDTO create(CreatePersonDTO dto) throws DuplicateEntityKeyException;
 
     /**
@@ -22,6 +30,10 @@ public interface PersonsService {
 
     PersonDTO read(UUID id) throws DataNotFoundException;
 
+    /**
+     * The natural person with the given email, ignoring case. The email of an organization is only
+     * a contact address, so organizations are not found.
+     */
     PersonDTO readByEmail(String email) throws DataNotFoundException;
 
     /**
@@ -49,8 +61,8 @@ public interface PersonsService {
      * {@link com.cycrilabs.vuestra.persons.api.persons.entity.PersonDTO#getLoginConnectedAt()}.
      *
      * @throws DuplicateEntityKeyException
-     *         if the email belongs to a juristic person, or if a concurrent request created the
-     *         person meanwhile; in the latter case, a retry resolves the created person
+     *         if a concurrent request created the person meanwhile; a retry resolves the created
+     *         person
      */
     PersonDTO connectLogin(ConnectLoginDTO login) throws DuplicateEntityKeyException;
 }

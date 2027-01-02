@@ -56,7 +56,6 @@ public class OrganizationsServiceImpl implements OrganizationsService {
         final Person organization = new Person();
         organization.setPersonType(PersonType.JURISTIC);
         applyDTO(organization, dto.getName(), dto.getEmail(), dto.getAddress());
-        requireUniqueEmail(organization);
 
         final Employment employment = new Employment();
         employment.setOrganization(organization);
@@ -98,7 +97,6 @@ public class OrganizationsServiceImpl implements OrganizationsService {
         final Employment employment = organizationAccess.requireAdmin(id);
         final Person organization = employment.getOrganization();
         requireActive(organization);
-        requireUniqueEmail(id, normalizeEmail(dto.getEmail()));
         if (requestExecutionContext.isValidateOnly()) {
             return toDTO(employment);
         }
@@ -153,30 +151,6 @@ public class OrganizationsServiceImpl implements OrganizationsService {
 
     private static String normalizeEmail(final String email) {
         return email == null || email.isBlank() ? null : email.strip();
-    }
-
-    private void requireUniqueEmail(final Person organization) throws DuplicateEntityKeyException {
-        requireUniqueEmail(organization.getId(), organization.getEmail());
-    }
-
-    /**
-     * Reject an email of another person before anything is written, so that the duplicate is also
-     * reported in validate only mode.
-     */
-    private void requireUniqueEmail(final UUID organizationId, final String email)
-            throws DuplicateEntityKeyException {
-        if (email == null) {
-            return;
-        }
-        try {
-            final Person person = personsRepository.readByEmail(email);
-            if (!person.getId().equals(organizationId)) {
-                throw new DuplicateEntityKeyException(
-                        MessageFormat.format("Person with email \"{0}\" already exists.", email));
-            }
-        } catch (final DataNotFoundException e) {
-            // the email is not used yet
-        }
     }
 
     private OrganizationDTO toDTO(final Employment employment) {
