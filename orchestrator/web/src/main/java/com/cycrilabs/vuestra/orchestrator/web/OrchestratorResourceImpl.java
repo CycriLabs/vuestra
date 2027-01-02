@@ -7,11 +7,11 @@ import com.cycrilabs.vuestra.orchestrator.client.rest.Resources;
 import com.cycrilabs.vuestra.orchestrator.client.rest.business.BusinessResource;
 
 @RequestScoped
-public class ApiCompositionResourceImpl implements Resources {
+public class OrchestratorResourceImpl implements Resources {
     private final BusinessResource businessResource;
 
     @Inject
-    public ApiCompositionResourceImpl(final BusinessResource businessResource) {
+    public OrchestratorResourceImpl(final BusinessResource businessResource) {
         this.businessResource = businessResource;
     }
 
