@@ -34,7 +34,7 @@ public class ProjectIssuesResourceImpl implements ProjectIssuesResource {
         try {
             return controller.create(projectSlug, issue);
         } catch (final DataNotFoundException e) {
-            throw new InternalServerErrorException(e.getMessage());
+            throw new InternalServerErrorException(e.getMessage(), e);
         }
     }
 

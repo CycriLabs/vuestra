@@ -21,6 +21,14 @@ public class UncaughtExceptionMapper extends AbstractExceptionMapper<Exception> 
         return "Uncaught exception";
     }
 
+    /**
+     * The message of the exception is only logged.
+     */
+    @Override
+    protected String getMessage(final Exception exception) {
+        return UNEXPECTED_ERROR_MESSAGE;
+    }
+
     @Override
     protected Response.Status getStatus() {
         return Response.Status.INTERNAL_SERVER_ERROR;
