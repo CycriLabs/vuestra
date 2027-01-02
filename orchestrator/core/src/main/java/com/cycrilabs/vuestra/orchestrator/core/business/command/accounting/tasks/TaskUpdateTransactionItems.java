@@ -2,6 +2,7 @@ package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.task
 
 import java.text.MessageFormat;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Named;
@@ -18,10 +19,8 @@ import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactio
 import com.cycrilabs.vuestra.accounting.api.transactions.entity.UpdateTransactionItemDTO;
 import com.cycrilabs.vuestra.orchestrator.api.business.command.accounting.entity.AttachReceiptDTO;
 import com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.entity.AccountingProcessConstants;
-import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.task.ServiceTask;
-
-import io.quarkus.logging.Log;
+import com.cycrilabs.vuestra.service.api.exception.DataNotFoundException;
 
 @RequiredArgsConstructor
 @Named
@@ -50,21 +49,22 @@ public class TaskUpdateTransactionItems extends ServiceTask {
                 })
                 .toList());
 
-        try {
-            transactionsService.update(payload.getTransactionId(), updateTransaction);
-        } catch (final InvalidTransactionException e) {
-            // the transaction is already marked for rollback, so the process cannot end with a
-            // validation error
-            throw new BadRequestException(e.getMessage());
-        } catch (final Exception e) {
-            Log.errorf("Failed to update transaction items for transaction ID {}: {}",
-                    payload.getTransactionId(), e.getMessage(), e);
-            throw new ProcessValidationError(MessageFormat.format(
-                            "Failed to update transaction items for transaction ID \"{0}\": {1}",
-                            payload.getTransactionId(), e.getMessage()));
-        }
+        AccountingTaskErrors.reportExpected(MessageFormat.format(
+                        "Failed to update transaction items for transaction ID \"{0}\"",
+                        payload.getTransactionId()),
+                () -> updateItems(payload.getTransactionId(), updateTransaction));
 
         generalVariableAccessor.setProcessResult(
                 transactionsService.read(payload.getTransactionId()));
+    }
+
+    private void updateItems(final UUID transactionId, final UpdateTransactionDTO update)
+            throws DataNotFoundException {
+        try {
+            transactionsService.update(transactionId, update);
+        } catch (final InvalidTransactionException e) {
+            // the message is complete without the name of the failed step
+            throw new BadRequestException(e.getMessage(), e);
+        }
     }
 }

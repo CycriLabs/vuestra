@@ -31,7 +31,7 @@ public class CategoriesResourceImpl implements CategoriesResource {
     public ListDTO<CategoryDTO> createDefaults() {
         try {
             return controller.createDefaults();
-        } catch (final IllegalStateException e) {
+        } catch (final InvalidCategoryException e) {
             throw new BadRequestException(e.getMessage());
         }
     }

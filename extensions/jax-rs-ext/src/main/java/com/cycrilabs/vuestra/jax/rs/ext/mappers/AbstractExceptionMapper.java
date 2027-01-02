@@ -25,6 +25,12 @@ import com.cycrilabs.vuestra.validation.mapper.APIErrorDTO;
 @Log
 public abstract class AbstractExceptionMapper<T extends Throwable> implements ExceptionMapper<T> {
     /**
+     * Message for errors that nobody expected. Their own message is written for developers and can
+     * contain internals, such as a statement of the database, so it is only logged.
+     */
+    protected static final String UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred.";
+
+    /**
      * Specifies whether to log and what amount of into to the servers log.
      */
     protected enum LogType {

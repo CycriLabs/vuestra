@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
+import java.util.List;
 
 import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.RedirectionException;
@@ -123,29 +124,64 @@ class WebApplicationExceptionMapperTest extends AbstractExceptionMapperTestBase 
     }
 
     @Test
+    void logsServerErrorsWithBody() {
+        final WebApplicationException exception = new WebApplicationException(
+                Response.status(Response.Status.BAD_GATEWAY).entity("text").build());
+
+        try (final MapperLog log = new MapperLog();
+                final Response result = createMapper().toResponse(exception)) {
+            assertSame(exception.getResponse(), result);
+            assertEquals(List.of(exception), log.exceptions());
+        }
+    }
+
+    @Test
+    void logsRestClientExceptions() {
+        final RestClientException exception =
+                new RestClientException(Response.status(Response.Status.NOT_FOUND).build());
+
+        try (final MapperLog log = new MapperLog(); final Response result = handle(exception)) {
+            assertEquals(Response.Status.INTERNAL_SERVER_ERROR.getStatusCode(),
+                    result.getStatus());
+            assertEquals(List.of(exception), log.exceptions());
+        }
+    }
+
+    @Test
     void answersRestClientExceptionsWithInternalServerError() {
         final Response response = Response.status(Response.Status.NOT_FOUND).build();
         try (final Response result = handle(new RestClientException(response))) {
-            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR, "Error");
+            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR,
+                    "An unexpected error occurred.");
         }
         try (final Response result = handle(new SpecialRestClientException(response))) {
-            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR, "Error");
+            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR,
+                    "An unexpected error occurred.");
         }
     }
 
     @Test
     void hidesBodyOfRestClientExceptions() {
+        final Response response =
+                Response.status(Response.Status.CONFLICT).entity("internal").build();
+
+        try (final Response result = createMapper().toResponse(new RestClientException(response))) {
+            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR,
+                    "An unexpected error occurred.");
+        }
+    }
+
+    /**
+     * The exception handler of the test base answers exceptions with a body itself, so the mapper
+     * is called directly.
+     */
+    private static WebApplicationExceptionMapper createMapper() {
         final WebApplicationExceptionMapper mapper = new WebApplicationExceptionMapper();
         mapper.uriInfo = mock(UriInfo.class);
         when(mapper.uriInfo.getRequestUri()).thenReturn(URI.create("/projects"));
         mapper.request = mock(Request.class);
         mapper.httpHeaders = mock(HttpHeaders.class);
-        final Response response =
-                Response.status(Response.Status.CONFLICT).entity("internal").build();
-
-        try (final Response result = mapper.toResponse(new RestClientException(response))) {
-            assertThat(result).hasApiError(Response.Status.INTERNAL_SERVER_ERROR, "Error");
-        }
+        return mapper;
     }
 
     private Response handle(final WebApplicationException exception) {

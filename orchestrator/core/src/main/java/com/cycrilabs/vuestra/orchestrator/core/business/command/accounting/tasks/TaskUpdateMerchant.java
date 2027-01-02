@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
 
-import java.text.MessageFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +9,6 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.merchants.boundary.MerchantsService;
-import com.cycrilabs.vuestra.accounting.api.merchants.entity.MerchantDTO;
 import com.cycrilabs.vuestra.accounting.api.merchants.entity.UpdateMerchantDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -41,20 +39,13 @@ public class TaskUpdateMerchant extends ServiceTask {
                 throw new ProcessValidationError(validationResult);
             }
 
-            final MerchantDTO result = merchantsService.read(merchantId);
-            if (result == null) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Merchant with ID \"{0}\" not found.", merchantId));
-            }
+            AccountingTaskErrors.requireExisting("Merchant", merchantId,
+                    () -> merchantsService.read(merchantId));
         }
 
         if (!validateOnly) {
-            try {
-                merchantsService.update(merchantId, payload);
-            } catch (final Exception e) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Could not update merchatn: {0}", e.getMessage()));
-            }
+            AccountingTaskErrors.reportExpected("Could not update merchatn",
+                    () -> merchantsService.update(merchantId, payload));
         }
     }
 }

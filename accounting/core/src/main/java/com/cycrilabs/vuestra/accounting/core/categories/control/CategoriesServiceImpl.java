@@ -39,7 +39,8 @@ public class CategoriesServiceImpl implements CategoriesService {
         final Long categoryCount = repository.count();
         // create defaults only if the repository is empty
         if (categoryCount.longValue() > 0) {
-            throw new IllegalStateException("Categories already exist. Cannot create defaults.");
+            throw new InvalidCategoryException(
+                    "Categories already exist. Cannot create defaults.");
         }
 
         for (final DefaultCategory defaultCategory : DefaultCategory.values()) {

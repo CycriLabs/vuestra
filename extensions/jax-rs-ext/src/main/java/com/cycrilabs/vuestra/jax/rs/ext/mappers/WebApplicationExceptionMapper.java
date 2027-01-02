@@ -32,6 +32,9 @@ public class WebApplicationExceptionMapper extends AbstractExceptionMapper<WebAp
             return super.toResponse(exception);
         }
         final Response response = exception.getResponse();
+        if (isServerError(response)) {
+            logException(exception);
+        }
         // informational, successful and redirecting responses are no errors and get no error body
         if (response.hasEntity()
                 || response.getStatus() < Response.Status.BAD_REQUEST.getStatusCode()) {
@@ -46,16 +49,27 @@ public class WebApplicationExceptionMapper extends AbstractExceptionMapper<WebAp
 
     private APIErrorDTO buildEntity(final WebApplicationException exception,
             final Response.StatusType status) {
-        final boolean serverError = status.getStatusCode()
-                >= Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
-        if (serverError) {
-            logException(exception);
-        }
         return APIErrorDTO.builder()
-                // the message of a server error is written for the log and can contain internals
-                .message(serverError ? "HTTP " + status.getStatusCode() : getMessage(exception))
+                .message(getMessage(exception))
                 .status(status)
                 .build();
+    }
+
+    /**
+     * The message of a server error is written for the log and can contain internals.
+     */
+    @Override
+    protected String getMessage(final WebApplicationException exception) {
+        if (isRestClientProblem(exception.getClass())) {
+            return UNEXPECTED_ERROR_MESSAGE;
+        }
+        return isServerError(exception.getResponse())
+               ? "HTTP " + exception.getResponse().getStatus()
+               : super.getMessage(exception);
+    }
+
+    private static boolean isServerError(final Response response) {
+        return response.getStatus() >= Response.Status.INTERNAL_SERVER_ERROR.getStatusCode();
     }
 
     /**
