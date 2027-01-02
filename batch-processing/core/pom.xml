@@ -47,20 +47,15 @@
             <artifactId>quarkus-quartz</artifactId>
         </dependency>
 
-        <!-- TODO: Check those if needed -->
+        <!-- Calls to other modules if this one runs as its own service -->
         <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-rest-client-jsonb</artifactId>
         </dependency>
         <dependency>
-            <groupId>io.quarkus</groupId>
-            <artifactId>quarkus-rest-jsonb</artifactId>
-        </dependency>
-        <dependency>
             <groupId>io.smallrye.stork</groupId>
             <artifactId>stork-service-discovery-consul</artifactId>
         </dependency>
-        <!-- /TODO: Check those if needed -->
 
         <dependency>
             <groupId>org.mapstruct</groupId>
