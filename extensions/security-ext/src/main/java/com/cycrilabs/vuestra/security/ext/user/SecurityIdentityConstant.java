@@ -11,6 +11,4 @@ public class SecurityIdentityConstant {
      * What the token of the identity is limited to; absent if it is not limited.
      */
     public static final String LIMITED_TO = "vuestra.limitedTo";
-
-    public static final String HEADER_PERSON_ID = "X-PersonId";
 }
