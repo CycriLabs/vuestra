@@ -18,7 +18,7 @@ public interface ValidationGroups {
      * </pre>
      *
      * All fields are validated now, even those with <code>ValidationGroups.All.class</code>. However, in the
-     * <code>api-composition</code>, an endpoint looks like this:
+     * <code>orchestrator</code>, an endpoint looks like this:
      *
      * <pre>
      *     \@POST
