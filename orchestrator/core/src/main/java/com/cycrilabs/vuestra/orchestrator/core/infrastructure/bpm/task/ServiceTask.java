@@ -39,6 +39,8 @@ public abstract class ServiceTask implements JavaDelegate {
             // transaction including this variable is rolled back.
             generalVariableAccessor.setErrorPayload(toErrorPayload(e));
             throw e;
+        } catch (final Exception e) {
+            throw ExpectedExceptions.translate(e);
         }
     }
 

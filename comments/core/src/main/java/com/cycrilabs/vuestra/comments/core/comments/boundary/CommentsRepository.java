@@ -144,7 +144,11 @@ public class CommentsRepository {
         try {
             entityManager.persist(post);
         } catch (final ConstraintViolationException e) {
-            throw new DuplicateEntityKeyException(e.getMessage());
+            // the message of the violation is written for developers
+            final DuplicateEntityKeyException exception =
+                    new DuplicateEntityKeyException("The comment cannot be stored.");
+            exception.initCause(e);
+            throw exception;
         }
     }
 }
