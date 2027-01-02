@@ -63,13 +63,8 @@ public class TaskUpdateTransaction extends ServiceTask {
             update.setMerchantId(payload.getMerchantId());
             update.setClearCategory(payload.isClearCategory());
             update.setClearMerchant(payload.isClearMerchant());
-            try {
-                transactionsService.update(transactionId, update);
-            } catch (final Exception e) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Could not update transaction: {0}",
-                                e.getMessage()));
-            }
+            AccountingTaskErrors.reportExpected("Could not update transaction",
+                    () -> transactionsService.update(transactionId, update));
             generalVariableAccessor.setProcessResult(transactionsService.read(transactionId));
         }
     }

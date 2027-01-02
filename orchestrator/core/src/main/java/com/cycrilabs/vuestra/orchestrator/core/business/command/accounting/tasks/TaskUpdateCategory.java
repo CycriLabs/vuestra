@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
 
-import java.text.MessageFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +9,6 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.categories.boundary.CategoriesService;
-import com.cycrilabs.vuestra.accounting.api.categories.entity.CategoryDTO;
 import com.cycrilabs.vuestra.accounting.api.categories.entity.UpdateCategoryDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -41,20 +39,13 @@ public class TaskUpdateCategory extends ServiceTask {
                 throw new ProcessValidationError(validationResult);
             }
 
-            final CategoryDTO result = categoriesService.read(categoryId);
-            if (result == null) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Category with ID \"{0}\" not found.", categoryId));
-            }
+            AccountingTaskErrors.requireExisting("Category", categoryId,
+                    () -> categoriesService.read(categoryId));
         }
 
         if (!validateOnly) {
-            try {
-                categoriesService.update(categoryId, payload);
-            } catch (final Exception e) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Could not update category: {0}", e.getMessage()));
-            }
+            AccountingTaskErrors.reportExpected("Could not update category",
+                    () -> categoriesService.update(categoryId, payload));
         }
     }
 }

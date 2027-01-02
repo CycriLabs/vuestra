@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
 
-import java.text.MessageFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +9,6 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.tags.boundary.TagsService;
-import com.cycrilabs.vuestra.accounting.api.tags.entity.TagDTO;
 import com.cycrilabs.vuestra.accounting.api.tags.entity.UpdateTagDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -40,20 +38,13 @@ public class TaskUpdateTag extends ServiceTask {
                 throw new ProcessValidationError(validationResult);
             }
 
-            final TagDTO result = tagsService.read(tagId);
-            if (result == null) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Tag with ID \"{0}\" not found.", tagId));
-            }
+            AccountingTaskErrors.requireExisting("Tag", tagId,
+                    () -> tagsService.read(tagId));
         }
 
         if (!validateOnly) {
-            try {
-                tagsService.update(tagId, payload);
-            } catch (final Exception e) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Could not update tag: {0}", e.getMessage()));
-            }
+            AccountingTaskErrors.reportExpected("Could not update tag",
+                    () -> tagsService.update(tagId, payload));
         }
     }
 }

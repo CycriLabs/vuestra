@@ -1,6 +1,5 @@
 package com.cycrilabs.vuestra.orchestrator.core.business.command.accounting.tasks;
 
-import java.text.MessageFormat;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +9,6 @@ import jakarta.inject.Named;
 import lombok.RequiredArgsConstructor;
 
 import com.cycrilabs.vuestra.accounting.api.institutions.boundary.InstitutionsService;
-import com.cycrilabs.vuestra.accounting.api.institutions.entity.InstitutionDTO;
 import com.cycrilabs.vuestra.accounting.api.institutions.entity.UpdateInstitutionDTO;
 import com.cycrilabs.vuestra.bpm.api.processes.entity.ProcessConstants;
 import com.cycrilabs.vuestra.orchestrator.core.infrastructure.bpm.entity.ProcessValidationError;
@@ -41,21 +39,13 @@ public class TaskUpdateInstitution extends ServiceTask {
                 throw new ProcessValidationError(validationResult);
             }
 
-            final InstitutionDTO result = institutionsService.read(institutionId);
-            if (result == null) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Institution with ID \"{0}\" not found.",
-                                institutionId));
-            }
+            AccountingTaskErrors.requireExisting("Institution", institutionId,
+                    () -> institutionsService.read(institutionId));
         }
 
         if (!validateOnly) {
-            try {
-                institutionsService.update(institutionId, payload);
-            } catch (final Exception e) {
-                throw new ProcessValidationError(
-                        MessageFormat.format("Could not update institution: {0}", e.getMessage()));
-            }
+            AccountingTaskErrors.reportExpected("Could not update institution",
+                    () -> institutionsService.update(institutionId, payload));
         }
     }
 }
